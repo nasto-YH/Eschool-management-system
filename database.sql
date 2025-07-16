@@ -53,7 +53,7 @@ CREATE TABLE academic_subsessions (
 -- User Roles
 CREATE TABLE user_roles (
     id INT PRIMARY KEY AUTO_INCREMENT,
-    name VARCHAR(50) NOT NULL UNIQUE, -- 'student', 'teacher', 'parent', 'admin', 'super_admin'
+    name VARCHAR(50) NOT NULL UNIQUE, -- 'student', 'teacher', 'admin', 'super_admin'
     description TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -90,12 +90,25 @@ CREATE TABLE user_role_assignments (
 -- ACADEMIC STRUCTURE
 -- =====================================================
 
--- Classes
+-- Classes (Academic Levels)
 CREATE TABLE classes (
     id INT PRIMARY KEY AUTO_INCREMENT,
-    name VARCHAR(50) NOT NULL, -- e.g., "Class 10A", "Class 11B"
+    name VARCHAR(100) NOT NULL, -- e.g., "2eme science", "1ere math", "3eme info"
     description TEXT,
     capacity INT DEFAULT 30,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Salles (Physical Classrooms)
+CREATE TABLE salles (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL, -- e.g., "Salle 204", "Salle 105", "Lab 1"
+    capacity INT DEFAULT 30,
+    room_type ENUM('classroom', 'laboratory', 'computer_lab', 'auditorium', 'other') DEFAULT 'classroom',
+    building VARCHAR(50),
+    floor VARCHAR(10),
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -191,19 +204,6 @@ CREATE TABLE students (
     FOREIGN KEY (academic_session_id) REFERENCES academic_sessions(id) ON DELETE CASCADE
 );
 
--- Parent-Student Relationships
-CREATE TABLE parent_student_relationships (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    parent_user_id INT NOT NULL,
-    student_id INT NOT NULL,
-    relationship_type ENUM('father', 'mother', 'guardian', 'other'),
-    is_primary_contact BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (parent_user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
-    UNIQUE KEY unique_parent_student (parent_user_id, student_id)
-);
-
 -- =====================================================
 -- SCHEDULE MANAGEMENT
 -- =====================================================
@@ -223,14 +223,15 @@ CREATE TABLE class_schedules (
     class_id INT NOT NULL,
     subject_id INT NOT NULL,
     teacher_id INT NOT NULL,
+    salle_id INT NOT NULL,
     time_slot_id INT NOT NULL,
-    room VARCHAR(50),
     academic_session_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
     FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE CASCADE,
     FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE,
+    FOREIGN KEY (salle_id) REFERENCES salles(id) ON DELETE CASCADE,
     FOREIGN KEY (time_slot_id) REFERENCES time_slots(id) ON DELETE CASCADE,
     FOREIGN KEY (academic_session_id) REFERENCES academic_sessions(id) ON DELETE CASCADE,
     UNIQUE KEY unique_schedule (class_id, time_slot_id, academic_session_id)
@@ -280,13 +281,13 @@ CREATE TABLE exam_schedules (
     title VARCHAR(255) NOT NULL,
     subject_id INT NOT NULL,
     class_id INT NOT NULL,
+    salle_id INT NOT NULL,
     exam_type_id INT NOT NULL,
     academic_session_id INT NOT NULL,
     academic_subsession_id INT NOT NULL,
     exam_date DATE NOT NULL,
     start_time TIME NOT NULL,
     end_time TIME NOT NULL,
-    room VARCHAR(50),
     total_marks DECIMAL(5,2) NOT NULL,
     passing_marks DECIMAL(5,2) NOT NULL,
     instructions TEXT,
@@ -294,6 +295,7 @@ CREATE TABLE exam_schedules (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE CASCADE,
     FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+    FOREIGN KEY (salle_id) REFERENCES salles(id) ON DELETE CASCADE,
     FOREIGN KEY (exam_type_id) REFERENCES exam_types(id) ON DELETE CASCADE,
     FOREIGN KEY (academic_session_id) REFERENCES academic_sessions(id) ON DELETE CASCADE,
     FOREIGN KEY (academic_subsession_id) REFERENCES academic_subsessions(id) ON DELETE CASCADE
@@ -391,7 +393,7 @@ CREATE TABLE events (
     end_time TIME,
     location VARCHAR(255),
     event_type ENUM('academic', 'sports', 'cultural', 'meeting', 'other'),
-    target_audience ENUM('all', 'students', 'teachers', 'parents', 'specific_class'),
+    target_audience ENUM('all', 'students', 'teachers', 'specific_class'),
     class_id INT NULL,
     is_active BOOLEAN DEFAULT TRUE,
     created_by INT NOT NULL, -- admin_id
@@ -451,7 +453,7 @@ CREATE TABLE ticket_responses (
 CREATE TABLE chat_rooms (
     id INT PRIMARY KEY AUTO_INCREMENT,
     room_name VARCHAR(255),
-    room_type ENUM('student_teacher', 'parent_teacher', 'admin_user') NOT NULL,
+    room_type ENUM('student_teacher', 'admin_user') NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -516,8 +518,7 @@ INSERT INTO user_roles (name, description) VALUES
 ('super_admin', 'Super Administrator with full system access'),
 ('admin', 'Administrator with limited system access'),
 ('teacher', 'Teacher with class and subject management access'),
-('student', 'Student with limited access to their own data'),
-('parent', 'Parent with access to their children data');
+('student', 'Student with limited access to their own data');
 
 -- Insert default platform settings
 INSERT INTO platform_settings (logo_url, primary_color, secondary_color, home_page_content, about_us_content) VALUES
@@ -589,6 +590,21 @@ INSERT INTO payment_categories (name, description, amount, is_recurring) VALUES
 ('Library Fee', 'Annual library membership fee', 50.00, FALSE),
 ('Sports Fee', 'Annual sports facility fee', 75.00, FALSE);
 
+-- Insert sample classes
+INSERT INTO classes (name, description, capacity) VALUES
+('2eme science', 'Second year science class', 30),
+('1ere math', 'First year mathematics class', 25),
+('3eme info', 'Third year computer science class', 20),
+('2eme math', 'Second year mathematics class', 28);
+
+-- Insert sample salles
+INSERT INTO salles (name, capacity, room_type, building, floor) VALUES
+('Salle 204', 30, 'classroom', 'Building A', '2'),
+('Salle 105', 25, 'classroom', 'Building A', '1'),
+('Lab 1', 20, 'laboratory', 'Building B', '1'),
+('Salle 301', 35, 'classroom', 'Building A', '3'),
+('Computer Lab', 15, 'computer_lab', 'Building C', '1');
+
 -- =====================================================
 -- CREATE INDEXES FOR PERFORMANCE
 -- =====================================================
@@ -611,6 +627,7 @@ CREATE INDEX idx_teachers_user_id ON teachers(user_id);
 CREATE INDEX idx_class_schedules_class ON class_schedules(class_id);
 CREATE INDEX idx_class_schedules_teacher ON class_schedules(teacher_id);
 CREATE INDEX idx_class_schedules_session ON class_schedules(academic_session_id);
+CREATE INDEX idx_class_schedules_salle ON class_schedules(salle_id);
 
 -- Grade indexes
 CREATE INDEX idx_student_grades_student ON student_grades(student_id);
@@ -688,16 +705,17 @@ SELECT
     c.name as class_name,
     s.name as subject_name,
     CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
+    sal.name as salle_name,
     ts.start_time,
     ts.end_time,
     ts.day_of_week,
-    cs.room,
     acs.name as session_name
 FROM class_schedules cs
 JOIN classes c ON cs.class_id = c.id
 JOIN subjects s ON cs.subject_id = s.id
 JOIN teachers t ON cs.teacher_id = t.id
 JOIN users u ON t.user_id = u.id
+JOIN salles sal ON cs.salle_id = sal.id
 JOIN time_slots ts ON cs.time_slot_id = ts.id
 JOIN academic_sessions acs ON cs.academic_session_id = acs.id;
 
@@ -945,9 +963,9 @@ DELIMITER ;
 This database schema provides a comprehensive foundation for the Scratch E-School management system.
 
 Key Features:
-1. Multi-role user management (Super Admin, Admin, Teacher, Student, Parent)
+1. Multi-role user management (Super Admin, Admin, Teacher, Student)
 2. Academic session and subsession management
-3. Class and subject management with teacher assignments
+3. Class (academic level) and Salle (physical classroom) management
 4. Comprehensive schedule management
 5. Course content management
 6. Examination and grading system
@@ -957,7 +975,6 @@ Key Features:
 10. Ticket/Service system
 11. Real-time chat system
 12. Notification system
-13. Parent-student relationships
 
 The schema includes:
 - 25 main tables
@@ -971,7 +988,7 @@ To use this database:
 1. Run this SQL script to create the database and all tables
 2. The system will be ready with default roles, settings, and categories
 3. Create your first super admin user manually or through your application
-4. Start adding academic sessions, classes, subjects, and other data through your application
+4. Start adding academic sessions, classes, salles, subjects, and other data through your application
 
 Security considerations:
 - All passwords should be hashed before storing
