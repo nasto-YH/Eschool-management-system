@@ -243,9 +243,16 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
                     <input type="hidden" id="schedule_date" name="schedule_date">
                     
                     <div class="mb-3">
-                        <label class="form-label">Subject</label>
-                        <input type="text" class="form-control" id="subject_name" readonly>
-                        <input type="hidden" id="subject_id" name="subject_id">
+                        <label for="subject_id" class="form-label">Subject</label>
+                        <select class="form-control" id="subject_id" name="subject_id" required>
+                            <option value="">Select Subject</option>
+                            <?php foreach (
+                                $subjects as $subject): ?>
+                                <option value="<?php echo $subject['id']; ?>">
+                                    <?php echo htmlspecialchars($subject['name']); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
                     
                     <div class="mb-3">
@@ -786,11 +793,18 @@ class TimetableBuilder {
     }
 
     openScheduleModal(subjectData, cell, existingSchedule = null) {
-        // Restore your original modal logic here
         const modal = new bootstrap.Modal(document.getElementById('scheduleModal'));
         // Fill form data
-        document.getElementById('subject_id').value = subjectData.subjectId;
-        document.getElementById('subject_name').value = subjectData.subjectName;
+        const subjectSelect = document.getElementById('subject_id');
+        subjectSelect.value = subjectData.subjectId || '';
+        // Only trigger change if a subject is pre-selected
+        if (subjectSelect.value) {
+            subjectSelect.dispatchEvent(new Event('change'));
+        } else {
+            // Clear teacher dropdown if no subject
+            const teacherSelect = document.getElementById('teacher_id');
+            teacherSelect.innerHTML = '<option value="">Select Teacher</option>';
+        }
         document.getElementById('time_slot_id').value = cell.dataset.timeSlot;
         document.getElementById('day_of_week').value = cell.dataset.day;
         document.getElementById('start_time').value = cell.dataset.startTime;
@@ -811,8 +825,10 @@ class TimetableBuilder {
         // Reset form validation
         document.getElementById('teacher_id').classList.remove('is-invalid');
         document.getElementById('salle_id').classList.remove('is-invalid');
-        // Load teachers for this subject
-        this.loadTeachersForSubject(subjectData.subjectId);
+        // Only load teachers if a subject is selected
+        if (subjectSelect.value) {
+            this.loadTeachersForSubject(subjectSelect.value);
+        }
         modal.show();
     }
     async loadTeachersForSubject(subjectId) {
@@ -923,7 +939,18 @@ class TimetableBuilder {
 
 // Initialize the timetable builder when the page loads
 document.addEventListener('DOMContentLoaded', () => {
-    new TimetableBuilder();
+    window.timetableBuilderInstance = new TimetableBuilder();
+    // Add subject change event to update teachers
+    document.getElementById('subject_id').addEventListener('change', function() {
+        const builder = window.timetableBuilderInstance;
+        if (builder && this.value) {
+            builder.loadTeachersForSubject(this.value);
+        } else {
+            // Clear teacher dropdown if no subject is selected
+            const teacherSelect = document.getElementById('teacher_id');
+            teacherSelect.innerHTML = '<option value="">Select Teacher</option>';
+        }
+    });
 });
 </script>
 
