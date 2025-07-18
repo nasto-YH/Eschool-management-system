@@ -2,10 +2,10 @@
 -- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
--- Host: 127.0.0.1
--- Generation Time: Jul 17, 2025 at 02:23 AM
--- Server version: 10.4.32-MariaDB
--- PHP Version: 8.2.12
+-- Hôte : 127.0.0.1
+-- Généré le : ven. 18 juil. 2025 à 02:51
+-- Version du serveur : 10.4.32-MariaDB
+-- Version de PHP : 8.3.22
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,96 +18,13 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `scratch_eschool`
+-- Base de données : `scratch_eschool`
 --
-
-DELIMITER $$
---
--- Procedures
---
-CREATE DEFINER=`root`@`localhost` PROCEDURE `CreateStudent` (IN `p_username` VARCHAR(50), IN `p_email` VARCHAR(100), IN `p_password_hash` VARCHAR(255), IN `p_first_name` VARCHAR(50), IN `p_last_name` VARCHAR(50), IN `p_phone` VARCHAR(20), IN `p_student_id` VARCHAR(20), IN `p_class_id` INT, IN `p_session_id` INT, IN `p_enrollment_date` DATE, IN `p_date_of_birth` DATE, IN `p_gender` ENUM('male','female','other'))   BEGIN
-    DECLARE v_user_id INT;
-    DECLARE v_student_role_id INT;
-    
-    -- Start transaction
-    START TRANSACTION;
-    
-    -- Create user account
-    INSERT INTO users (username, email, password_hash, first_name, last_name, phone)
-    VALUES (p_username, p_email, p_password_hash, p_first_name, p_last_name, p_phone);
-    
-    SET v_user_id = LAST_INSERT_ID();
-    
-    -- Assign student role
-    SELECT id INTO v_student_role_id FROM user_roles WHERE name = 'student';
-    INSERT INTO user_role_assignments (user_id, role_id) VALUES (v_user_id, v_student_role_id);
-    
-    -- Create student record
-    INSERT INTO students (user_id, student_id, class_id, academic_session_id, enrollment_date, date_of_birth, gender)
-    VALUES (v_user_id, p_student_id, p_class_id, p_session_id, p_enrollment_date, p_date_of_birth, p_gender);
-    
-    COMMIT;
-END$$
-
-CREATE DEFINER=`root`@`localhost` PROCEDURE `CreateTeacher` (IN `p_username` VARCHAR(50), IN `p_email` VARCHAR(100), IN `p_password_hash` VARCHAR(255), IN `p_first_name` VARCHAR(50), IN `p_last_name` VARCHAR(50), IN `p_phone` VARCHAR(20), IN `p_employee_id` VARCHAR(20), IN `p_hire_date` DATE, IN `p_qualification` TEXT, IN `p_specialization` TEXT)   BEGIN
-    DECLARE v_user_id INT;
-    DECLARE v_teacher_role_id INT;
-    
-    -- Start transaction
-    START TRANSACTION;
-    
-    -- Create user account
-    INSERT INTO users (username, email, password_hash, first_name, last_name, phone)
-    VALUES (p_username, p_email, p_password_hash, p_first_name, p_last_name, p_phone);
-    
-    SET v_user_id = LAST_INSERT_ID();
-    
-    -- Assign teacher role
-    SELECT id INTO v_teacher_role_id FROM user_roles WHERE name = 'teacher';
-    INSERT INTO user_role_assignments (user_id, role_id) VALUES (v_user_id, v_teacher_role_id);
-    
-    -- Create teacher record
-    INSERT INTO teachers (user_id, employee_id, hire_date, qualification, specialization)
-    VALUES (v_user_id, p_employee_id, p_hire_date, p_qualification, p_specialization);
-    
-    COMMIT;
-END$$
-
-CREATE DEFINER=`root`@`localhost` PROCEDURE `MarkAttendance` (IN `p_class_id` INT, IN `p_subject_id` INT, IN `p_teacher_id` INT, IN `p_date` DATE, IN `p_attendance_data` JSON)   BEGIN
-    DECLARE i INT DEFAULT 0;
-    DECLARE v_student_id INT;
-    DECLARE v_status VARCHAR(20);
-    DECLARE v_remarks TEXT;
-    
-    -- Start transaction
-    START TRANSACTION;
-    
-    -- Loop through attendance data
-    WHILE i < JSON_LENGTH(p_attendance_data) DO
-        SET v_student_id = JSON_EXTRACT(p_attendance_data, CONCAT('$[', i, '].student_id'));
-        SET v_status = JSON_EXTRACT(p_attendance_data, CONCAT('$[', i, '].status'));
-        SET v_remarks = JSON_EXTRACT(p_attendance_data, CONCAT('$[', i, '].remarks'));
-        
-        -- Insert or update attendance record
-        INSERT INTO student_attendance (student_id, class_id, subject_id, teacher_id, date, status, remarks, created_by)
-        VALUES (v_student_id, p_class_id, p_subject_id, p_teacher_id, p_date, v_status, v_remarks, p_teacher_id)
-        ON DUPLICATE KEY UPDATE
-        status = v_status,
-        remarks = v_remarks,
-        updated_at = CURRENT_TIMESTAMP;
-        
-        SET i = i + 1;
-    END WHILE;
-    
-    COMMIT;
-END$$
-
-DELIMITER ;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `academic_sessions`
+-- Structure de la table `academic_sessions`
 --
 
 CREATE TABLE `academic_sessions` (
@@ -121,16 +38,16 @@ CREATE TABLE `academic_sessions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `academic_sessions`
+-- Déchargement des données de la table `academic_sessions`
 --
 
 INSERT INTO `academic_sessions` (`id`, `name`, `start_date`, `end_date`, `is_active`, `created_at`, `updated_at`) VALUES
-(1, '2025/2026', '2025-09-01', '2026-06-30', 1, '2025-07-16 23:53:19', '2025-07-16 23:53:19');
+(1, '2025/2026', '2025-09-01', '2026-06-30', 1, '2025-07-16 23:56:22', '2025-07-16 23:56:22');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `academic_subsessions`
+-- Structure de la table `academic_subsessions`
 --
 
 CREATE TABLE `academic_subsessions` (
@@ -144,16 +61,24 @@ CREATE TABLE `academic_subsessions` (
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Déchargement des données de la table `academic_subsessions`
+--
+
+INSERT INTO `academic_subsessions` (`id`, `session_id`, `name`, `start_date`, `end_date`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 1, 'S1', '2025-09-01', '2026-01-01', 1, '2025-07-18 00:39:08', '2025-07-18 00:39:53'),
+(2, 1, 'S2', '2026-01-02', '2026-06-30', 0, '2025-07-18 00:39:45', '2025-07-18 00:39:53');
+
 -- --------------------------------------------------------
 
 --
--- Stand-in structure for view `attendance_summary_view`
--- (See below for the actual view)
+-- Doublure de structure pour la vue `attendance_summary_view`
+-- (Voir ci-dessous la vue réelle)
 --
 CREATE TABLE `attendance_summary_view` (
 `student_id` int(11)
 ,`student_name` varchar(101)
-,`class_name` varchar(50)
+,`class_name` varchar(100)
 ,`subject_name` varchar(100)
 ,`date` date
 ,`present_count` bigint(21)
@@ -166,7 +91,7 @@ CREATE TABLE `attendance_summary_view` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `chat_messages`
+-- Structure de la table `chat_messages`
 --
 
 CREATE TABLE `chat_messages` (
@@ -183,20 +108,20 @@ CREATE TABLE `chat_messages` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `chat_rooms`
+-- Structure de la table `chat_rooms`
 --
 
 CREATE TABLE `chat_rooms` (
   `id` int(11) NOT NULL,
   `room_name` varchar(255) DEFAULT NULL,
-  `room_type` enum('student_teacher','parent_teacher','admin_user') NOT NULL,
+  `room_type` enum('student_teacher','admin_user') NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `chat_room_participants`
+-- Structure de la table `chat_room_participants`
 --
 
 CREATE TABLE `chat_room_participants` (
@@ -209,12 +134,12 @@ CREATE TABLE `chat_room_participants` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `classes`
+-- Structure de la table `classes`
 --
 
 CREATE TABLE `classes` (
   `id` int(11) NOT NULL,
-  `name` varchar(50) NOT NULL,
+  `name` varchar(100) NOT NULL,
   `description` text DEFAULT NULL,
   `capacity` int(11) DEFAULT 30,
   `is_active` tinyint(1) DEFAULT 1,
@@ -223,16 +148,26 @@ CREATE TABLE `classes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `classes`
+-- Déchargement des données de la table `classes`
 --
 
 INSERT INTO `classes` (`id`, `name`, `description`, `capacity`, `is_active`, `created_at`, `updated_at`) VALUES
-(1, 'Class 10A', 'Default Demo Class', 30, 1, '2025-07-16 23:53:19', '2025-07-16 23:53:19');
+(1, '2eme science', 'Second year science class', 30, 1, '2025-07-16 23:56:18', '2025-07-16 23:56:18'),
+(2, '1ere math', 'First year mathematics class', 25, 1, '2025-07-16 23:56:18', '2025-07-16 23:56:18'),
+(3, '3eme info', 'Third year computer science class', 20, 1, '2025-07-16 23:56:18', '2025-07-16 23:56:18'),
+(4, '2eme math', 'Second year mathematics class', 28, 1, '2025-07-16 23:56:18', '2025-07-16 23:56:18'),
+(5, 'Class 9A', 'Grade 9 Section A', 30, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(6, 'Class 9B', 'Grade 9 Section B', 28, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(7, 'Class 10B', 'Grade 10 Section B', 32, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(8, 'Class 11A', 'Grade 11 Section A', 25, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(9, 'Class 11B', 'Grade 11 Section B', 27, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(10, 'Class 12A', 'Grade 12 Section A', 30, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(11, 'Class 12B', 'Grade 12 Section B', 29, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `class_schedules`
+-- Structure de la table `class_schedules`
 --
 
 CREATE TABLE `class_schedules` (
@@ -240,36 +175,44 @@ CREATE TABLE `class_schedules` (
   `class_id` int(11) NOT NULL,
   `subject_id` int(11) NOT NULL,
   `teacher_id` int(11) NOT NULL,
+  `salle_id` int(11) NOT NULL,
   `time_slot_id` int(11) NOT NULL,
-  `room` varchar(50) DEFAULT NULL,
   `academic_session_id` int(11) NOT NULL,
+  `schedule_date` date DEFAULT NULL,
+  `academic_subsession_id` int(11) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `salle_id` int(11) DEFAULT NULL
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Déchargement des données de la table `class_schedules`
+--
+
+INSERT INTO `class_schedules` (`id`, `class_id`, `subject_id`, `teacher_id`, `salle_id`, `time_slot_id`, `academic_session_id`, `schedule_date`, `academic_subsession_id`, `created_at`, `updated_at`) VALUES
+(4, 2, 4, 3, 1, 3, 1, '2025-09-02', NULL, '2025-07-18 02:44:57', '2025-07-18 02:44:57');
 
 -- --------------------------------------------------------
 
 --
--- Stand-in structure for view `class_schedule_view`
--- (See below for the actual view)
+-- Doublure de structure pour la vue `class_schedule_view`
+-- (Voir ci-dessous la vue réelle)
 --
 CREATE TABLE `class_schedule_view` (
 `id` int(11)
-,`class_name` varchar(50)
+,`class_name` varchar(100)
 ,`subject_name` varchar(100)
 ,`teacher_name` varchar(101)
+,`salle_name` varchar(50)
 ,`start_time` time
 ,`end_time` time
 ,`day_of_week` enum('monday','tuesday','wednesday','thursday','friday','saturday','sunday')
-,`room` varchar(50)
 ,`session_name` varchar(50)
 );
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `class_subjects`
+-- Structure de la table `class_subjects`
 --
 
 CREATE TABLE `class_subjects` (
@@ -282,7 +225,7 @@ CREATE TABLE `class_subjects` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `courses`
+-- Structure de la table `courses`
 --
 
 CREATE TABLE `courses` (
@@ -302,7 +245,7 @@ CREATE TABLE `courses` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Triggers `courses`
+-- Déclencheurs `courses`
 --
 DELIMITER $$
 CREATE TRIGGER `after_course_insert` AFTER INSERT ON `courses` FOR EACH ROW BEGIN
@@ -335,7 +278,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Table structure for table `events`
+-- Structure de la table `events`
 --
 
 CREATE TABLE `events` (
@@ -347,7 +290,7 @@ CREATE TABLE `events` (
   `end_time` time DEFAULT NULL,
   `location` varchar(255) DEFAULT NULL,
   `event_type` enum('academic','sports','cultural','meeting','other') DEFAULT NULL,
-  `target_audience` enum('all','students','teachers','parents','specific_class') DEFAULT NULL,
+  `target_audience` enum('all','students','teachers','specific_class') DEFAULT NULL,
   `class_id` int(11) DEFAULT NULL,
   `is_active` tinyint(1) DEFAULT 1,
   `created_by` int(11) NOT NULL,
@@ -358,7 +301,7 @@ CREATE TABLE `events` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `exam_schedules`
+-- Structure de la table `exam_schedules`
 --
 
 CREATE TABLE `exam_schedules` (
@@ -366,25 +309,24 @@ CREATE TABLE `exam_schedules` (
   `title` varchar(255) NOT NULL,
   `subject_id` int(11) NOT NULL,
   `class_id` int(11) NOT NULL,
+  `salle_id` int(11) NOT NULL,
   `exam_type_id` int(11) NOT NULL,
   `academic_session_id` int(11) NOT NULL,
   `academic_subsession_id` int(11) NOT NULL,
   `exam_date` date NOT NULL,
   `start_time` time NOT NULL,
   `end_time` time NOT NULL,
-  `room` varchar(50) DEFAULT NULL,
   `total_marks` decimal(5,2) NOT NULL,
   `passing_marks` decimal(5,2) NOT NULL,
   `instructions` text DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `salle_id` int(11) DEFAULT NULL
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `exam_types`
+-- Structure de la table `exam_types`
 --
 
 CREATE TABLE `exam_types` (
@@ -395,19 +337,19 @@ CREATE TABLE `exam_types` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `exam_types`
+-- Déchargement des données de la table `exam_types`
 --
 
 INSERT INTO `exam_types` (`id`, `name`, `description`, `created_at`) VALUES
-(1, 'Quiz', 'Short assessment test', '2025-07-16 23:52:49'),
-(2, 'Mid-term', 'Mid-semester examination', '2025-07-16 23:52:49'),
-(3, 'Final', 'End of semester examination', '2025-07-16 23:52:49'),
-(4, 'Assignment', 'Project or assignment evaluation', '2025-07-16 23:52:49');
+(1, 'Quiz', 'Short assessment test', '2025-07-16 23:56:18'),
+(2, 'Mid-term', 'Mid-semester examination', '2025-07-16 23:56:18'),
+(3, 'Final', 'End of semester examination', '2025-07-16 23:56:18'),
+(4, 'Assignment', 'Project or assignment evaluation', '2025-07-16 23:56:18');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `notifications`
+-- Structure de la table `notifications`
 --
 
 CREATE TABLE `notifications` (
@@ -425,7 +367,7 @@ CREATE TABLE `notifications` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `notification_types`
+-- Structure de la table `notification_types`
 --
 
 CREATE TABLE `notification_types` (
@@ -436,24 +378,24 @@ CREATE TABLE `notification_types` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `notification_types`
+-- Déchargement des données de la table `notification_types`
 --
 
 INSERT INTO `notification_types` (`id`, `name`, `description`, `created_at`) VALUES
-(1, 'grade_update', 'Notification when grades are updated', '2025-07-16 23:52:49'),
-(2, 'course_update', 'Notification when new courses are added', '2025-07-16 23:52:49'),
-(3, 'attendance_update', 'Notification when attendance is marked', '2025-07-16 23:52:49'),
-(4, 'schedule_update', 'Notification when schedule changes', '2025-07-16 23:52:49'),
-(5, 'exam_update', 'Notification when exam schedule changes', '2025-07-16 23:52:49'),
-(6, 'chat_message', 'Notification for new chat messages', '2025-07-16 23:52:49'),
-(7, 'ticket_update', 'Notification for ticket status changes', '2025-07-16 23:52:49'),
-(8, 'payment_update', 'Notification for payment status changes', '2025-07-16 23:52:49'),
-(9, 'event_update', 'Notification for new events', '2025-07-16 23:52:49');
+(1, 'grade_update', 'Notification when grades are updated', '2025-07-16 23:56:18'),
+(2, 'course_update', 'Notification when new courses are added', '2025-07-16 23:56:18'),
+(3, 'attendance_update', 'Notification when attendance is marked', '2025-07-16 23:56:18'),
+(4, 'schedule_update', 'Notification when schedule changes', '2025-07-16 23:56:18'),
+(5, 'exam_update', 'Notification when exam schedule changes', '2025-07-16 23:56:18'),
+(6, 'chat_message', 'Notification for new chat messages', '2025-07-16 23:56:18'),
+(7, 'ticket_update', 'Notification for ticket status changes', '2025-07-16 23:56:18'),
+(8, 'payment_update', 'Notification for payment status changes', '2025-07-16 23:56:18'),
+(9, 'event_update', 'Notification for new events', '2025-07-16 23:56:18');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `parent_student_relationships`
+-- Structure de la table `parent_student_relationships`
 --
 
 CREATE TABLE `parent_student_relationships` (
@@ -466,7 +408,7 @@ CREATE TABLE `parent_student_relationships` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `parent_student_relationships`
+-- Déchargement des données de la table `parent_student_relationships`
 --
 
 INSERT INTO `parent_student_relationships` (`id`, `parent_user_id`, `student_id`, `relationship_type`, `is_primary_contact`, `created_at`) VALUES
@@ -475,7 +417,7 @@ INSERT INTO `parent_student_relationships` (`id`, `parent_user_id`, `student_id`
 -- --------------------------------------------------------
 
 --
--- Table structure for table `payment_categories`
+-- Structure de la table `payment_categories`
 --
 
 CREATE TABLE `payment_categories` (
@@ -488,19 +430,19 @@ CREATE TABLE `payment_categories` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `payment_categories`
+-- Déchargement des données de la table `payment_categories`
 --
 
 INSERT INTO `payment_categories` (`id`, `name`, `description`, `amount`, `is_recurring`, `created_at`) VALUES
-(1, 'Tuition Fee', 'Monthly tuition fee', 500.00, 1, '2025-07-16 23:52:49'),
-(2, 'Exam Fee', 'Examination fee per semester', 100.00, 0, '2025-07-16 23:52:49'),
-(3, 'Library Fee', 'Annual library membership fee', 50.00, 0, '2025-07-16 23:52:49'),
-(4, 'Sports Fee', 'Annual sports facility fee', 75.00, 0, '2025-07-16 23:52:49');
+(1, 'Tuition Fee', 'Monthly tuition fee', 500.00, 1, '2025-07-16 23:56:18'),
+(2, 'Exam Fee', 'Examination fee per semester', 100.00, 0, '2025-07-16 23:56:18'),
+(3, 'Library Fee', 'Annual library membership fee', 50.00, 0, '2025-07-16 23:56:18'),
+(4, 'Sports Fee', 'Annual sports facility fee', 75.00, 0, '2025-07-16 23:56:18');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `platform_settings`
+-- Structure de la table `platform_settings`
 --
 
 CREATE TABLE `platform_settings` (
@@ -515,16 +457,16 @@ CREATE TABLE `platform_settings` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `platform_settings`
+-- Déchargement des données de la table `platform_settings`
 --
 
 INSERT INTO `platform_settings` (`id`, `logo_url`, `primary_color`, `secondary_color`, `home_page_content`, `about_us_content`, `created_at`, `updated_at`) VALUES
-(1, '/assets/images/logo.png', '#007bff', '#6c757d', 'Welcome to Scratch E-School', 'About Scratch E-School', '2025-07-16 23:52:49', '2025-07-16 23:52:49');
+(1, '/assets/images/logo.png', '#007bff', '#6c757d', 'Welcome to Scratch E-School', 'About Scratch E-School', '2025-07-16 23:56:18', '2025-07-16 23:56:18');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `salles`
+-- Structure de la table `salles`
 --
 
 CREATE TABLE `salles` (
@@ -540,20 +482,25 @@ CREATE TABLE `salles` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `salles`
+-- Déchargement des données de la table `salles`
 --
 
 INSERT INTO `salles` (`id`, `name`, `capacity`, `room_type`, `building`, `floor`, `is_active`, `created_at`, `updated_at`) VALUES
-(1, 'Salle 204', 30, 'classroom', 'Building A', '2', 1, '2025-07-17 00:19:27', '2025-07-17 00:19:27'),
-(2, 'Salle 105', 25, 'classroom', 'Building A', '1', 1, '2025-07-17 00:19:27', '2025-07-17 00:19:27'),
-(3, 'Lab 1', 20, 'laboratory', 'Building B', '1', 1, '2025-07-17 00:19:27', '2025-07-17 00:19:27'),
-(4, 'Salle 301', 35, 'computer_lab', 'Building A', '3', 1, '2025-07-17 00:19:27', '2025-07-17 00:19:27'),
-(5, 'Computer Lab', 15, 'computer_lab', 'Building C', '1', 1, '2025-07-17 00:19:27', '2025-07-17 00:19:27');
+(1, 'Salle 204', 30, 'classroom', 'Building A', '2', 1, '2025-07-16 23:56:18', '2025-07-16 23:56:18'),
+(2, 'Salle 105', 25, 'classroom', 'Building A', '1', 1, '2025-07-16 23:56:18', '2025-07-16 23:56:18'),
+(3, 'Lab 1', 20, 'laboratory', 'Building B', '1', 1, '2025-07-16 23:56:18', '2025-07-16 23:56:18'),
+(4, 'Salle 301', 35, 'classroom', 'Building A', '3', 1, '2025-07-16 23:56:18', '2025-07-16 23:56:18'),
+(5, 'Computer Lab', 15, 'computer_lab', 'Building C', '1', 1, '2025-07-16 23:56:18', '2025-07-16 23:56:18'),
+(6, 'Salle 204', 30, 'classroom', 'Building A', '2', 1, '2025-07-17 00:20:59', '2025-07-17 00:20:59'),
+(7, 'Salle 105', 25, 'classroom', 'Building A', '1', 1, '2025-07-17 00:20:59', '2025-07-17 00:20:59'),
+(8, 'Lab 1', 20, 'laboratory', 'Building B', '1', 1, '2025-07-17 00:20:59', '2025-07-17 00:20:59'),
+(9, 'Salle 301', 35, 'computer_lab', 'Building A', '3', 1, '2025-07-17 00:20:59', '2025-07-17 00:20:59'),
+(10, 'Computer Lab', 15, 'computer_lab', 'Building C', '1', 1, '2025-07-17 00:20:59', '2025-07-17 00:20:59');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `students`
+-- Structure de la table `students`
 --
 
 CREATE TABLE `students` (
@@ -573,16 +520,23 @@ CREATE TABLE `students` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `students`
+-- Déchargement des données de la table `students`
 --
 
 INSERT INTO `students` (`id`, `user_id`, `student_id`, `class_id`, `academic_session_id`, `enrollment_date`, `date_of_birth`, `gender`, `emergency_contact`, `emergency_contact_name`, `is_active`, `created_at`, `updated_at`) VALUES
-(1, 3, 'STU0003', 1, 1, '2025-07-17', NULL, NULL, NULL, NULL, 1, '2025-07-16 23:53:19', '2025-07-16 23:53:19');
+(1, 3, 'STU0003', 1, 1, '2025-07-17', NULL, NULL, NULL, NULL, 1, '2025-07-16 23:56:22', '2025-07-16 23:56:22'),
+(2, 14, 'STU0004', 1, 1, '2025-07-17', '2010-06-03', 'female', NULL, NULL, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(3, 15, 'STU0005', 2, 1, '2025-07-17', '2010-07-07', 'male', NULL, NULL, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(4, 16, 'STU0006', 3, 1, '2025-07-17', '2010-08-12', 'female', NULL, NULL, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(5, 17, 'STU0007', 4, 1, '2025-07-17', '2010-09-15', 'male', NULL, NULL, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(6, 18, 'STU0008', 5, 1, '2025-07-17', '2010-10-20', 'female', NULL, NULL, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(7, 19, 'STU0009', 6, 1, '2025-07-17', '2010-11-25', 'male', NULL, NULL, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(8, 20, 'STU0010', 7, 1, '2025-07-17', '2010-12-30', 'female', NULL, NULL, 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `student_attendance`
+-- Structure de la table `student_attendance`
 --
 
 CREATE TABLE `student_attendance` (
@@ -602,7 +556,7 @@ CREATE TABLE `student_attendance` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `student_grades`
+-- Structure de la table `student_grades`
 --
 
 CREATE TABLE `student_grades` (
@@ -619,7 +573,7 @@ CREATE TABLE `student_grades` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Triggers `student_grades`
+-- Déclencheurs `student_grades`
 --
 DELIMITER $$
 CREATE TRIGGER `after_grade_insert` AFTER INSERT ON `student_grades` FOR EACH ROW BEGIN
@@ -642,15 +596,15 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Stand-in structure for view `student_grades_view`
--- (See below for the actual view)
+-- Doublure de structure pour la vue `student_grades_view`
+-- (Voir ci-dessous la vue réelle)
 --
 CREATE TABLE `student_grades_view` (
 `id` int(11)
 ,`student_id` varchar(20)
 ,`student_name` varchar(101)
 ,`subject_name` varchar(100)
-,`class_name` varchar(50)
+,`class_name` varchar(100)
 ,`exam_type` varchar(100)
 ,`exam_title` varchar(255)
 ,`marks_obtained` decimal(5,2)
@@ -664,8 +618,8 @@ CREATE TABLE `student_grades_view` (
 -- --------------------------------------------------------
 
 --
--- Stand-in structure for view `student_info_view`
--- (See below for the actual view)
+-- Doublure de structure pour la vue `student_info_view`
+-- (Voir ci-dessous la vue réelle)
 --
 CREATE TABLE `student_info_view` (
 `id` int(11)
@@ -674,7 +628,7 @@ CREATE TABLE `student_info_view` (
 ,`last_name` varchar(50)
 ,`email` varchar(100)
 ,`phone` varchar(20)
-,`class_name` varchar(50)
+,`class_name` varchar(100)
 ,`session_name` varchar(50)
 ,`enrollment_date` date
 ,`is_active` tinyint(1)
@@ -683,7 +637,7 @@ CREATE TABLE `student_info_view` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `student_payments`
+-- Structure de la table `student_payments`
 --
 
 CREATE TABLE `student_payments` (
@@ -706,7 +660,7 @@ CREATE TABLE `student_payments` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `subjects`
+-- Structure de la table `subjects`
 --
 
 CREATE TABLE `subjects` (
@@ -719,10 +673,32 @@ CREATE TABLE `subjects` (
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Déchargement des données de la table `subjects`
+--
+
+INSERT INTO `subjects` (`id`, `name`, `code`, `description`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 'Mathematics', 'MATH101', 'Advanced mathematics including algebra, calculus, and geometry', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(2, 'English Literature', 'ENG101', 'Study of English literature and composition', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(3, 'Physics', 'PHYS101', 'Fundamental principles of physics and mechanics', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(4, 'Chemistry', 'CHEM101', 'Study of chemical reactions and molecular structures', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(5, 'Biology', 'BIO101', 'Study of living organisms and biological systems', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(6, 'History', 'HIST101', 'World history and historical analysis', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(7, 'Computer Science', 'CS101', 'Programming and computer fundamentals', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(8, 'Art', 'ART101', 'Creative arts and design principles', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(9, 'Physical Education', 'PE101', 'Physical fitness and sports activities', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(10, 'French', 'FRENCH101', 'French language and culture', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(16, 'French', 'FRE101', 'Sample subject for timetable testing', 1, '2025-07-17 23:40:08', '2025-07-17 23:40:08'),
+(17, 'Arabic', 'ARB101', 'Sample subject for timetable testing', 1, '2025-07-17 23:40:08', '2025-07-17 23:40:08'),
+(19, 'Geography', 'GEO101', 'Sample subject for timetable testing', 1, '2025-07-17 23:40:08', '2025-07-17 23:40:08'),
+(23, 'Music', 'MUS101', 'Sample subject for timetable testing', 1, '2025-07-17 23:40:08', '2025-07-17 23:40:08'),
+(24, 'Economics', 'ECO101', 'Sample subject for timetable testing', 1, '2025-07-17 23:40:08', '2025-07-17 23:40:08'),
+(25, 'Philosophy', 'PHIL101', 'Sample subject for timetable testing', 1, '2025-07-17 23:40:08', '2025-07-17 23:40:08');
+
 -- --------------------------------------------------------
 
 --
--- Table structure for table `teachers`
+-- Structure de la table `teachers`
 --
 
 CREATE TABLE `teachers` (
@@ -738,16 +714,26 @@ CREATE TABLE `teachers` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `teachers`
+-- Déchargement des données de la table `teachers`
 --
 
 INSERT INTO `teachers` (`id`, `user_id`, `employee_id`, `hire_date`, `qualification`, `specialization`, `is_active`, `created_at`, `updated_at`) VALUES
-(1, 2, 'EMP0002', '2025-07-17', 'Master of Education', 'Mathematics', 1, '2025-07-16 23:53:19', '2025-07-16 23:53:19');
+(1, 2, 'EMP0002', '2025-07-17', 'Master of Education', 'Mathematics', 1, '2025-07-16 23:56:22', '2025-07-16 23:56:22'),
+(2, 5, 'EMP0003', '2025-08-01', 'Master of Arts', 'English Literature', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(3, 6, 'EMP0004', '2025-08-01', 'Master of Science', 'Physics', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(4, 7, 'EMP0005', '2025-08-01', 'Master of Science', 'Chemistry', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(5, 8, 'EMP0006', '2025-08-01', 'Master of Science', 'Biology', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(6, 9, 'EMP0007', '2025-08-01', 'Master of Arts', 'History', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(7, 10, 'EMP0008', '2025-08-01', 'Master of Science', 'Computer Science', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(8, 11, 'EMP0009', '2025-08-01', 'Master of Fine Arts', 'Art', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(9, 12, 'EMP0010', '2025-08-01', 'Master of Education', 'Physical Education', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(10, 13, 'EMP0011', '2025-08-01', 'Master of Arts', 'French Literature', 1, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(11, 21, 'EMP0017', '2025-07-18', 'testnasto testnastotestnasto', '', 1, '2025-07-18 00:23:09', '2025-07-18 00:23:09');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `teacher_classes`
+-- Structure de la table `teacher_classes`
 --
 
 CREATE TABLE `teacher_classes` (
@@ -762,8 +748,8 @@ CREATE TABLE `teacher_classes` (
 -- --------------------------------------------------------
 
 --
--- Stand-in structure for view `teacher_info_view`
--- (See below for the actual view)
+-- Doublure de structure pour la vue `teacher_info_view`
+-- (Voir ci-dessous la vue réelle)
 --
 CREATE TABLE `teacher_info_view` (
 `id` int(11)
@@ -781,7 +767,7 @@ CREATE TABLE `teacher_info_view` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `teacher_subjects`
+-- Structure de la table `teacher_subjects`
 --
 
 CREATE TABLE `teacher_subjects` (
@@ -791,10 +777,29 @@ CREATE TABLE `teacher_subjects` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Déchargement des données de la table `teacher_subjects`
+--
+
+INSERT INTO `teacher_subjects` (`id`, `teacher_id`, `subject_id`, `created_at`) VALUES
+(1, 1, 1, '2025-07-17 01:38:49'),
+(2, 2, 3, '2025-07-17 01:38:49'),
+(3, 3, 4, '2025-07-17 01:38:49'),
+(4, 4, 5, '2025-07-17 01:38:49'),
+(5, 5, 6, '2025-07-17 01:38:49'),
+(6, 6, 7, '2025-07-17 01:38:49'),
+(7, 7, 8, '2025-07-17 01:38:49'),
+(8, 8, 9, '2025-07-17 01:38:49'),
+(9, 9, 10, '2025-07-17 01:38:49'),
+(11, 11, 17, '2025-07-18 00:23:09'),
+(12, 11, 8, '2025-07-18 00:23:09'),
+(13, 11, 5, '2025-07-18 00:23:09'),
+(14, 11, 25, '2025-07-18 00:23:09');
+
 -- --------------------------------------------------------
 
 --
--- Table structure for table `tickets`
+-- Structure de la table `tickets`
 --
 
 CREATE TABLE `tickets` (
@@ -812,22 +817,10 @@ CREATE TABLE `tickets` (
   `resolved_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Triggers `tickets`
---
-DELIMITER $$
-CREATE TRIGGER `before_ticket_insert` BEFORE INSERT ON `tickets` FOR EACH ROW BEGIN
-    IF NEW.ticket_number IS NULL OR NEW.ticket_number = '' THEN
-        SET NEW.ticket_number = CONCAT('TKT-', YEAR(CURRENT_DATE), '-', LPAD((SELECT COUNT(*) + 1 FROM tickets WHERE YEAR(created_at) = YEAR(CURRENT_DATE)), 4, '0'));
-    END IF;
-END
-$$
-DELIMITER ;
-
 -- --------------------------------------------------------
 
 --
--- Table structure for table `ticket_categories`
+-- Structure de la table `ticket_categories`
 --
 
 CREATE TABLE `ticket_categories` (
@@ -838,19 +831,19 @@ CREATE TABLE `ticket_categories` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `ticket_categories`
+-- Déchargement des données de la table `ticket_categories`
 --
 
 INSERT INTO `ticket_categories` (`id`, `name`, `description`, `created_at`) VALUES
-(1, 'Technical Issue', 'Problems with system access or functionality', '2025-07-16 23:52:49'),
-(2, 'Academic Query', 'Questions about courses, grades, or academic matters', '2025-07-16 23:52:49'),
-(3, 'Payment Issue', 'Problems with payments or billing', '2025-07-16 23:52:49'),
-(4, 'General Inquiry', 'General questions and information requests', '2025-07-16 23:52:49');
+(1, 'Technical Issue', 'Problems with system access or functionality', '2025-07-16 23:56:18'),
+(2, 'Academic Query', 'Questions about courses, grades, or academic matters', '2025-07-16 23:56:18'),
+(3, 'Payment Issue', 'Problems with payments or billing', '2025-07-16 23:56:18'),
+(4, 'General Inquiry', 'General questions and information requests', '2025-07-16 23:56:18');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `ticket_responses`
+-- Structure de la table `ticket_responses`
 --
 
 CREATE TABLE `ticket_responses` (
@@ -864,7 +857,7 @@ CREATE TABLE `ticket_responses` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `time_slots`
+-- Structure de la table `time_slots`
 --
 
 CREATE TABLE `time_slots` (
@@ -876,45 +869,18 @@ CREATE TABLE `time_slots` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `time_slots`
+-- Déchargement des données de la table `time_slots`
 --
 
 INSERT INTO `time_slots` (`id`, `start_time`, `end_time`, `day_of_week`, `created_at`) VALUES
-(1, '08:00:00', '09:00:00', 'monday', '2025-07-16 23:52:49'),
-(2, '09:00:00', '10:00:00', 'monday', '2025-07-16 23:52:49'),
-(3, '10:00:00', '11:00:00', 'monday', '2025-07-16 23:52:49'),
-(4, '11:00:00', '12:00:00', 'monday', '2025-07-16 23:52:49'),
-(5, '14:00:00', '15:00:00', 'monday', '2025-07-16 23:52:49'),
-(6, '15:00:00', '16:00:00', 'monday', '2025-07-16 23:52:49'),
-(7, '08:00:00', '09:00:00', 'tuesday', '2025-07-16 23:52:49'),
-(8, '09:00:00', '10:00:00', 'tuesday', '2025-07-16 23:52:49'),
-(9, '10:00:00', '11:00:00', 'tuesday', '2025-07-16 23:52:49'),
-(10, '11:00:00', '12:00:00', 'tuesday', '2025-07-16 23:52:49'),
-(11, '14:00:00', '15:00:00', 'tuesday', '2025-07-16 23:52:49'),
-(12, '15:00:00', '16:00:00', 'tuesday', '2025-07-16 23:52:49'),
-(13, '08:00:00', '09:00:00', 'wednesday', '2025-07-16 23:52:49'),
-(14, '09:00:00', '10:00:00', 'wednesday', '2025-07-16 23:52:49'),
-(15, '10:00:00', '11:00:00', 'wednesday', '2025-07-16 23:52:49'),
-(16, '11:00:00', '12:00:00', 'wednesday', '2025-07-16 23:52:49'),
-(17, '14:00:00', '15:00:00', 'wednesday', '2025-07-16 23:52:49'),
-(18, '15:00:00', '16:00:00', 'wednesday', '2025-07-16 23:52:49'),
-(19, '08:00:00', '09:00:00', 'thursday', '2025-07-16 23:52:49'),
-(20, '09:00:00', '10:00:00', 'thursday', '2025-07-16 23:52:49'),
-(21, '10:00:00', '11:00:00', 'thursday', '2025-07-16 23:52:49'),
-(22, '11:00:00', '12:00:00', 'thursday', '2025-07-16 23:52:49'),
-(23, '14:00:00', '15:00:00', 'thursday', '2025-07-16 23:52:49'),
-(24, '15:00:00', '16:00:00', 'thursday', '2025-07-16 23:52:49'),
-(25, '08:00:00', '09:00:00', 'friday', '2025-07-16 23:52:49'),
-(26, '09:00:00', '10:00:00', 'friday', '2025-07-16 23:52:49'),
-(27, '10:00:00', '11:00:00', 'friday', '2025-07-16 23:52:49'),
-(28, '11:00:00', '12:00:00', 'friday', '2025-07-16 23:52:49'),
-(29, '14:00:00', '15:00:00', 'friday', '2025-07-16 23:52:49'),
-(30, '15:00:00', '16:00:00', 'friday', '2025-07-16 23:52:49');
+(1, '08:00:00', '09:00:00', 'monday', '2025-07-18 02:06:48'),
+(2, '08:00:00', '09:00:00', 'tuesday', '2025-07-18 02:35:54'),
+(3, '11:00:00', '12:00:00', 'wednesday', '2025-07-18 02:44:57');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `users`
+-- Structure de la table `users`
 --
 
 CREATE TABLE `users` (
@@ -934,19 +900,35 @@ CREATE TABLE `users` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `users`
+-- Déchargement des données de la table `users`
 --
 
 INSERT INTO `users` (`id`, `username`, `email`, `password_hash`, `first_name`, `last_name`, `phone`, `address`, `profile_picture`, `is_active`, `last_login`, `created_at`, `updated_at`) VALUES
-(1, 'admin', 'admin@scratcheschool.com', '$2y$10$ZZ1tQ/F5oc5oUNnNylq3.ueZh0wAw7lLcYNARylqI3TgikMu/u/7G', 'Super', 'Admin', '+1 (555) 123-4567', NULL, NULL, 1, '2025-07-16 23:53:39', '2025-07-16 23:53:18', '2025-07-16 23:53:39'),
-(2, 'teacher', 'teacher@scratcheschool.com', '$2y$10$84CHLdPdDBFBbVLDz/Ufy.ctkuwgNJkEBWSq9PzpLLx1BI4jhPEpO', 'John', 'Smith', '+1 (555) 234-5678', NULL, NULL, 1, NULL, '2025-07-16 23:53:19', '2025-07-16 23:53:19'),
-(3, 'student', 'student@scratcheschool.com', '$2y$10$JGL2bWQnjLzPFknCHc8rM.BVXCAxt5yaDZhJbhtJobUHrIYtMsdtm', 'Alice', 'Johnson', '+1 (555) 345-6789', NULL, NULL, 1, NULL, '2025-07-16 23:53:19', '2025-07-16 23:53:19'),
-(4, 'parent', 'parent@scratcheschool.com', '$2y$10$YUs2f24O63W1cBjBEFVG7e7U4kpbkeKU9n62421WLbPhXgCJ.8SpC', 'Michael', 'Johnson', '+1 (555) 456-7890', NULL, NULL, 1, NULL, '2025-07-16 23:53:19', '2025-07-16 23:53:19');
+(1, 'admin', 'admin@scratcheschool.com', '$2y$10$zcICj7RYrS4t90KKdpQWUezj9ynCocXoKF2uqHb6OsbWTtj13etci', 'Super', 'Admin', '+1 (555) 123-4567', NULL, NULL, 1, '2025-07-17 23:18:05', '2025-07-16 23:56:22', '2025-07-17 23:18:05'),
+(2, 'teacher', 'teacher@scratcheschool.com', '$2y$10$FuLSFx8Lu4iHv48XIufBxO3WcGO2XE/OZJnVYloZgRyEhd/fzg/CK', 'John', 'Smith', '+1 (555) 234-5678', NULL, NULL, 1, NULL, '2025-07-16 23:56:22', '2025-07-16 23:56:22'),
+(3, 'student', 'student@scratcheschool.com', '$2y$10$hC4boY3391yvjxCBQCq6Z.rjPd/LrPqjP/UAY4aQul9YkEdeOsSB2', 'Alice', 'Johnson', '+1 (555) 345-6789', NULL, NULL, 1, '2025-07-17 00:12:27', '2025-07-16 23:56:22', '2025-07-17 00:12:27'),
+(5, 'sarah.wilson', 'sarah.wilson@school.com', '$2y$10$e6qjb410bNcHJKaI91ED..AASmvtHloN4/ZtluOlxPa7MTcjwfHF.', 'Sarah', 'Wilson', '+1 (555) 111-1111', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(6, 'mike.chen', 'mike.chen@school.com', '$2y$10$e6qjb410bNcHJKaI91ED..AASmvtHloN4/ZtluOlxPa7MTcjwfHF.', 'Mike', 'Chen', '+1 (555) 222-2222', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(7, 'emma.davis', 'emma.davis@school.com', '$2y$10$e6qjb410bNcHJKaI91ED..AASmvtHloN4/ZtluOlxPa7MTcjwfHF.', 'Emma', 'Davis', '+1 (555) 333-3333', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(8, 'david.brown', 'david.brown@school.com', '$2y$10$e6qjb410bNcHJKaI91ED..AASmvtHloN4/ZtluOlxPa7MTcjwfHF.', 'David', 'Brown', '+1 (555) 444-4444', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(9, 'lisa.garcia', 'lisa.garcia@school.com', '$2y$10$e6qjb410bNcHJKaI91ED..AASmvtHloN4/ZtluOlxPa7MTcjwfHF.', 'Lisa', 'Garcia', '+1 (555) 555-5555', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(10, 'james.lee', 'james.lee@school.com', '$2y$10$e6qjb410bNcHJKaI91ED..AASmvtHloN4/ZtluOlxPa7MTcjwfHF.', 'James', 'Lee', '+1 (555) 666-6666', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(11, 'anna.martinez', 'anna.martinez@school.com', '$2y$10$e6qjb410bNcHJKaI91ED..AASmvtHloN4/ZtluOlxPa7MTcjwfHF.', 'Anna', 'Martinez', '+1 (555) 777-7777', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(12, 'robert.taylor', 'robert.taylor@school.com', '$2y$10$e6qjb410bNcHJKaI91ED..AASmvtHloN4/ZtluOlxPa7MTcjwfHF.', 'Robert', 'Taylor', '+1 (555) 888-8888', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(13, 'marie.dubois', 'marie.dubois@school.com', '$2y$10$e6qjb410bNcHJKaI91ED..AASmvtHloN4/ZtluOlxPa7MTcjwfHF.', 'Marie', 'Dubois', '+1 (555) 999-9999', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(14, 'emma.thompson', 'emma.thompson@student.com', '$2y$10$kROGyEyFP0nIPTPM2.Bdr.lfYTkknpCXy79QfpAFXSuRFdi5OQxcG', 'Emma', 'Thompson', '+1 (555) 100-0001', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(15, 'alex.rodriguez', 'alex.rodriguez@student.com', '$2y$10$kROGyEyFP0nIPTPM2.Bdr.lfYTkknpCXy79QfpAFXSuRFdi5OQxcG', 'Alex', 'Rodriguez', '+1 (555) 100-0002', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(16, 'sophia.kim', 'sophia.kim@student.com', '$2y$10$kROGyEyFP0nIPTPM2.Bdr.lfYTkknpCXy79QfpAFXSuRFdi5OQxcG', 'Sophia', 'Kim', '+1 (555) 100-0003', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(17, 'michael.nguyen', 'michael.nguyen@student.com', '$2y$10$kROGyEyFP0nIPTPM2.Bdr.lfYTkknpCXy79QfpAFXSuRFdi5OQxcG', 'Michael', 'Nguyen', '+1 (555) 100-0004', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(18, 'olivia.patel', 'olivia.patel@student.com', '$2y$10$kROGyEyFP0nIPTPM2.Bdr.lfYTkknpCXy79QfpAFXSuRFdi5OQxcG', 'Olivia', 'Patel', '+1 (555) 100-0005', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(19, 'william.anderson', 'william.anderson@student.com', '$2y$10$kROGyEyFP0nIPTPM2.Bdr.lfYTkknpCXy79QfpAFXSuRFdi5OQxcG', 'William', 'Anderson', '+1 (555) 100-0006', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(20, 'ava.thomas', 'ava.thomas@student.com', '$2y$10$kROGyEyFP0nIPTPM2.Bdr.lfYTkknpCXy79QfpAFXSuRFdi5OQxcG', 'Ava', 'Thomas', '+1 (555) 100-0007', NULL, NULL, 1, NULL, '2025-07-17 01:38:49', '2025-07-17 01:38:49'),
+(21, 'testnasto', 'testnasto@gmail.com', '$2y$10$4IWRIS8Qqz9joLdOPSQAjeESQk0qYgycnvfJl9h1G7bOh30xso9v2', 'testnasto', 'testnasto', '321321321', NULL, NULL, 1, NULL, '2025-07-18 00:23:09', '2025-07-18 00:23:09');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `user_roles`
+-- Structure de la table `user_roles`
 --
 
 CREATE TABLE `user_roles` (
@@ -957,20 +939,19 @@ CREATE TABLE `user_roles` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `user_roles`
+-- Déchargement des données de la table `user_roles`
 --
 
 INSERT INTO `user_roles` (`id`, `name`, `description`, `created_at`) VALUES
-(1, 'super_admin', 'Super Administrator with full system access', '2025-07-16 23:52:49'),
-(2, 'admin', 'Administrator with limited system access', '2025-07-16 23:52:49'),
-(3, 'teacher', 'Teacher with class and subject management access', '2025-07-16 23:52:49'),
-(4, 'student', 'Student with limited access to their own data', '2025-07-16 23:52:49'),
-(5, 'parent', 'Parent with access to their children data', '2025-07-16 23:52:49');
+(1, 'super_admin', 'Super Administrator with full system access', '2025-07-16 23:56:18'),
+(2, 'admin', 'Administrator with limited system access', '2025-07-16 23:56:18'),
+(3, 'teacher', 'Teacher with class and subject management access', '2025-07-16 23:56:18'),
+(4, 'student', 'Student with limited access to their own data', '2025-07-16 23:56:18');
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `user_role_assignments`
+-- Structure de la table `user_role_assignments`
 --
 
 CREATE TABLE `user_role_assignments` (
@@ -981,19 +962,71 @@ CREATE TABLE `user_role_assignments` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `user_role_assignments`
+-- Déchargement des données de la table `user_role_assignments`
 --
 
 INSERT INTO `user_role_assignments` (`id`, `user_id`, `role_id`, `created_at`) VALUES
-(1, 1, 1, '2025-07-16 23:53:18'),
-(2, 2, 3, '2025-07-16 23:53:19'),
-(3, 3, 4, '2025-07-16 23:53:19'),
-(4, 4, 5, '2025-07-16 23:53:19');
+(1, 1, 1, '2025-07-16 23:56:22'),
+(2, 2, 3, '2025-07-16 23:56:22'),
+(3, 3, 4, '2025-07-16 23:56:22'),
+(4, 5, 3, '2025-07-17 01:38:49'),
+(5, 6, 3, '2025-07-17 01:38:49'),
+(6, 7, 3, '2025-07-17 01:38:49'),
+(7, 8, 3, '2025-07-17 01:38:49'),
+(8, 9, 3, '2025-07-17 01:38:49'),
+(9, 10, 3, '2025-07-17 01:38:49'),
+(10, 11, 3, '2025-07-17 01:38:49'),
+(11, 12, 3, '2025-07-17 01:38:49'),
+(12, 13, 3, '2025-07-17 01:38:49'),
+(13, 14, 4, '2025-07-17 01:38:49'),
+(14, 15, 4, '2025-07-17 01:38:49'),
+(15, 16, 4, '2025-07-17 01:38:49'),
+(16, 17, 4, '2025-07-17 01:38:49'),
+(17, 18, 4, '2025-07-17 01:38:49'),
+(18, 19, 4, '2025-07-17 01:38:49'),
+(19, 20, 4, '2025-07-17 01:38:49'),
+(20, 21, 3, '2025-07-18 00:23:09');
 
 -- --------------------------------------------------------
 
 --
--- Structure for view `attendance_summary_view`
+-- Structure de la table `weekly_templates`
+--
+
+CREATE TABLE `weekly_templates` (
+  `id` int(11) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `class_id` int(11) NOT NULL,
+  `academic_session_id` int(11) NOT NULL,
+  `academic_subsession_id` int(11) NOT NULL,
+  `created_by` int(11) NOT NULL,
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `weekly_template_schedules`
+--
+
+CREATE TABLE `weekly_template_schedules` (
+  `id` int(11) NOT NULL,
+  `template_id` int(11) NOT NULL,
+  `subject_id` int(11) NOT NULL,
+  `teacher_id` int(11) NOT NULL,
+  `salle_id` int(11) NOT NULL,
+  `day_of_week` enum('monday','tuesday','wednesday','thursday','friday','saturday','sunday') NOT NULL,
+  `start_time` time NOT NULL,
+  `end_time` time NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la vue `attendance_summary_view`
 --
 DROP TABLE IF EXISTS `attendance_summary_view`;
 
@@ -1002,16 +1035,16 @@ CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW 
 -- --------------------------------------------------------
 
 --
--- Structure for view `class_schedule_view`
+-- Structure de la vue `class_schedule_view`
 --
 DROP TABLE IF EXISTS `class_schedule_view`;
 
-CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `class_schedule_view`  AS SELECT `cs`.`id` AS `id`, `c`.`name` AS `class_name`, `s`.`name` AS `subject_name`, concat(`u`.`first_name`,' ',`u`.`last_name`) AS `teacher_name`, `ts`.`start_time` AS `start_time`, `ts`.`end_time` AS `end_time`, `ts`.`day_of_week` AS `day_of_week`, `cs`.`room` AS `room`, `acs`.`name` AS `session_name` FROM ((((((`class_schedules` `cs` join `classes` `c` on(`cs`.`class_id` = `c`.`id`)) join `subjects` `s` on(`cs`.`subject_id` = `s`.`id`)) join `teachers` `t` on(`cs`.`teacher_id` = `t`.`id`)) join `users` `u` on(`t`.`user_id` = `u`.`id`)) join `time_slots` `ts` on(`cs`.`time_slot_id` = `ts`.`id`)) join `academic_sessions` `acs` on(`cs`.`academic_session_id` = `acs`.`id`)) ;
+CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `class_schedule_view`  AS SELECT `cs`.`id` AS `id`, `c`.`name` AS `class_name`, `s`.`name` AS `subject_name`, concat(`u`.`first_name`,' ',`u`.`last_name`) AS `teacher_name`, `sal`.`name` AS `salle_name`, `ts`.`start_time` AS `start_time`, `ts`.`end_time` AS `end_time`, `ts`.`day_of_week` AS `day_of_week`, `acs`.`name` AS `session_name` FROM (((((((`class_schedules` `cs` join `classes` `c` on(`cs`.`class_id` = `c`.`id`)) join `subjects` `s` on(`cs`.`subject_id` = `s`.`id`)) join `teachers` `t` on(`cs`.`teacher_id` = `t`.`id`)) join `users` `u` on(`t`.`user_id` = `u`.`id`)) join `salles` `sal` on(`cs`.`salle_id` = `sal`.`id`)) join `time_slots` `ts` on(`cs`.`time_slot_id` = `ts`.`id`)) join `academic_sessions` `acs` on(`cs`.`academic_session_id` = `acs`.`id`)) ;
 
 -- --------------------------------------------------------
 
 --
--- Structure for view `student_grades_view`
+-- Structure de la vue `student_grades_view`
 --
 DROP TABLE IF EXISTS `student_grades_view`;
 
@@ -1020,7 +1053,7 @@ CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW 
 -- --------------------------------------------------------
 
 --
--- Structure for view `student_info_view`
+-- Structure de la vue `student_info_view`
 --
 DROP TABLE IF EXISTS `student_info_view`;
 
@@ -1029,31 +1062,31 @@ CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW 
 -- --------------------------------------------------------
 
 --
--- Structure for view `teacher_info_view`
+-- Structure de la vue `teacher_info_view`
 --
 DROP TABLE IF EXISTS `teacher_info_view`;
 
 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `teacher_info_view`  AS SELECT `t`.`id` AS `id`, `t`.`employee_id` AS `employee_id`, `u`.`first_name` AS `first_name`, `u`.`last_name` AS `last_name`, `u`.`email` AS `email`, `u`.`phone` AS `phone`, `t`.`hire_date` AS `hire_date`, `t`.`qualification` AS `qualification`, `t`.`specialization` AS `specialization`, group_concat(`s`.`name` separator ', ') AS `subjects` FROM (((`teachers` `t` join `users` `u` on(`t`.`user_id` = `u`.`id`)) left join `teacher_subjects` `ts` on(`t`.`id` = `ts`.`teacher_id`)) left join `subjects` `s` on(`ts`.`subject_id` = `s`.`id`)) GROUP BY `t`.`id` ;
 
 --
--- Indexes for dumped tables
+-- Index pour les tables déchargées
 --
 
 --
--- Indexes for table `academic_sessions`
+-- Index pour la table `academic_sessions`
 --
 ALTER TABLE `academic_sessions`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `academic_subsessions`
+-- Index pour la table `academic_subsessions`
 --
 ALTER TABLE `academic_subsessions`
   ADD PRIMARY KEY (`id`),
   ADD KEY `session_id` (`session_id`);
 
 --
--- Indexes for table `chat_messages`
+-- Index pour la table `chat_messages`
 --
 ALTER TABLE `chat_messages`
   ADD PRIMARY KEY (`id`),
@@ -1062,13 +1095,13 @@ ALTER TABLE `chat_messages`
   ADD KEY `idx_chat_messages_read` (`is_read`);
 
 --
--- Indexes for table `chat_rooms`
+-- Index pour la table `chat_rooms`
 --
 ALTER TABLE `chat_rooms`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `chat_room_participants`
+-- Index pour la table `chat_room_participants`
 --
 ALTER TABLE `chat_room_participants`
   ADD PRIMARY KEY (`id`),
@@ -1076,13 +1109,13 @@ ALTER TABLE `chat_room_participants`
   ADD KEY `user_id` (`user_id`);
 
 --
--- Indexes for table `classes`
+-- Index pour la table `classes`
 --
 ALTER TABLE `classes`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `class_schedules`
+-- Index pour la table `class_schedules`
 --
 ALTER TABLE `class_schedules`
   ADD PRIMARY KEY (`id`),
@@ -1092,10 +1125,11 @@ ALTER TABLE `class_schedules`
   ADD KEY `idx_class_schedules_class` (`class_id`),
   ADD KEY `idx_class_schedules_teacher` (`teacher_id`),
   ADD KEY `idx_class_schedules_session` (`academic_session_id`),
-  ADD KEY `fk_class_salle` (`salle_id`);
+  ADD KEY `idx_class_schedules_salle` (`salle_id`),
+  ADD KEY `fk_class_schedules_subsession` (`academic_subsession_id`);
 
 --
--- Indexes for table `class_subjects`
+-- Index pour la table `class_subjects`
 --
 ALTER TABLE `class_subjects`
   ADD PRIMARY KEY (`id`),
@@ -1103,7 +1137,7 @@ ALTER TABLE `class_subjects`
   ADD KEY `subject_id` (`subject_id`);
 
 --
--- Indexes for table `courses`
+-- Index pour la table `courses`
 --
 ALTER TABLE `courses`
   ADD PRIMARY KEY (`id`),
@@ -1114,7 +1148,7 @@ ALTER TABLE `courses`
   ADD KEY `academic_subsession_id` (`academic_subsession_id`);
 
 --
--- Indexes for table `events`
+-- Index pour la table `events`
 --
 ALTER TABLE `events`
   ADD PRIMARY KEY (`id`),
@@ -1122,25 +1156,25 @@ ALTER TABLE `events`
   ADD KEY `created_by` (`created_by`);
 
 --
--- Indexes for table `exam_schedules`
+-- Index pour la table `exam_schedules`
 --
 ALTER TABLE `exam_schedules`
   ADD PRIMARY KEY (`id`),
   ADD KEY `subject_id` (`subject_id`),
   ADD KEY `class_id` (`class_id`),
+  ADD KEY `salle_id` (`salle_id`),
   ADD KEY `exam_type_id` (`exam_type_id`),
   ADD KEY `academic_session_id` (`academic_session_id`),
-  ADD KEY `academic_subsession_id` (`academic_subsession_id`),
-  ADD KEY `fk_exam_salle` (`salle_id`);
+  ADD KEY `academic_subsession_id` (`academic_subsession_id`);
 
 --
--- Indexes for table `exam_types`
+-- Index pour la table `exam_types`
 --
 ALTER TABLE `exam_types`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `notifications`
+-- Index pour la table `notifications`
 --
 ALTER TABLE `notifications`
   ADD PRIMARY KEY (`id`),
@@ -1149,39 +1183,31 @@ ALTER TABLE `notifications`
   ADD KEY `idx_notifications_read` (`is_read`);
 
 --
--- Indexes for table `notification_types`
+-- Index pour la table `notification_types`
 --
 ALTER TABLE `notification_types`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `parent_student_relationships`
---
-ALTER TABLE `parent_student_relationships`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `unique_parent_student` (`parent_user_id`,`student_id`),
-  ADD KEY `student_id` (`student_id`);
-
---
--- Indexes for table `payment_categories`
+-- Index pour la table `payment_categories`
 --
 ALTER TABLE `payment_categories`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `platform_settings`
+-- Index pour la table `platform_settings`
 --
 ALTER TABLE `platform_settings`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `salles`
+-- Index pour la table `salles`
 --
 ALTER TABLE `salles`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `students`
+-- Index pour la table `students`
 --
 ALTER TABLE `students`
   ADD PRIMARY KEY (`id`),
@@ -1192,7 +1218,7 @@ ALTER TABLE `students`
   ADD KEY `idx_students_session` (`academic_session_id`);
 
 --
--- Indexes for table `student_attendance`
+-- Index pour la table `student_attendance`
 --
 ALTER TABLE `student_attendance`
   ADD PRIMARY KEY (`id`),
@@ -1205,7 +1231,7 @@ ALTER TABLE `student_attendance`
   ADD KEY `idx_attendance_class_subject` (`class_id`,`subject_id`);
 
 --
--- Indexes for table `student_grades`
+-- Index pour la table `student_grades`
 --
 ALTER TABLE `student_grades`
   ADD PRIMARY KEY (`id`),
@@ -1215,7 +1241,7 @@ ALTER TABLE `student_grades`
   ADD KEY `idx_student_grades_exam` (`exam_schedule_id`);
 
 --
--- Indexes for table `student_payments`
+-- Index pour la table `student_payments`
 --
 ALTER TABLE `student_payments`
   ADD PRIMARY KEY (`id`),
@@ -1226,14 +1252,14 @@ ALTER TABLE `student_payments`
   ADD KEY `idx_payments_date` (`payment_date`);
 
 --
--- Indexes for table `subjects`
+-- Index pour la table `subjects`
 --
 ALTER TABLE `subjects`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `code` (`code`);
 
 --
--- Indexes for table `teachers`
+-- Index pour la table `teachers`
 --
 ALTER TABLE `teachers`
   ADD PRIMARY KEY (`id`),
@@ -1242,7 +1268,7 @@ ALTER TABLE `teachers`
   ADD KEY `idx_teachers_user_id` (`user_id`);
 
 --
--- Indexes for table `teacher_classes`
+-- Index pour la table `teacher_classes`
 --
 ALTER TABLE `teacher_classes`
   ADD PRIMARY KEY (`id`),
@@ -1252,7 +1278,7 @@ ALTER TABLE `teacher_classes`
   ADD KEY `academic_session_id` (`academic_session_id`);
 
 --
--- Indexes for table `teacher_subjects`
+-- Index pour la table `teacher_subjects`
 --
 ALTER TABLE `teacher_subjects`
   ADD PRIMARY KEY (`id`),
@@ -1260,7 +1286,7 @@ ALTER TABLE `teacher_subjects`
   ADD KEY `subject_id` (`subject_id`);
 
 --
--- Indexes for table `tickets`
+-- Index pour la table `tickets`
 --
 ALTER TABLE `tickets`
   ADD PRIMARY KEY (`id`),
@@ -1271,13 +1297,13 @@ ALTER TABLE `tickets`
   ADD KEY `idx_tickets_assigned_to` (`assigned_to`);
 
 --
--- Indexes for table `ticket_categories`
+-- Index pour la table `ticket_categories`
 --
 ALTER TABLE `ticket_categories`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `ticket_responses`
+-- Index pour la table `ticket_responses`
 --
 ALTER TABLE `ticket_responses`
   ADD PRIMARY KEY (`id`),
@@ -1285,13 +1311,13 @@ ALTER TABLE `ticket_responses`
   ADD KEY `created_by` (`created_by`);
 
 --
--- Indexes for table `time_slots`
+-- Index pour la table `time_slots`
 --
 ALTER TABLE `time_slots`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `users`
+-- Index pour la table `users`
 --
 ALTER TABLE `users`
   ADD PRIMARY KEY (`id`),
@@ -1302,14 +1328,14 @@ ALTER TABLE `users`
   ADD KEY `idx_users_active` (`is_active`);
 
 --
--- Indexes for table `user_roles`
+-- Index pour la table `user_roles`
 --
 ALTER TABLE `user_roles`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `name` (`name`);
 
 --
--- Indexes for table `user_role_assignments`
+-- Index pour la table `user_role_assignments`
 --
 ALTER TABLE `user_role_assignments`
   ADD PRIMARY KEY (`id`),
@@ -1317,251 +1343,278 @@ ALTER TABLE `user_role_assignments`
   ADD KEY `role_id` (`role_id`);
 
 --
--- AUTO_INCREMENT for dumped tables
+-- Index pour la table `weekly_templates`
+--
+ALTER TABLE `weekly_templates`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `class_id` (`class_id`),
+  ADD KEY `academic_session_id` (`academic_session_id`),
+  ADD KEY `academic_subsession_id` (`academic_subsession_id`),
+  ADD KEY `created_by` (`created_by`);
+
+--
+-- Index pour la table `weekly_template_schedules`
+--
+ALTER TABLE `weekly_template_schedules`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `template_id` (`template_id`),
+  ADD KEY `subject_id` (`subject_id`),
+  ADD KEY `teacher_id` (`teacher_id`),
+  ADD KEY `salle_id` (`salle_id`);
+
+--
+-- AUTO_INCREMENT pour les tables déchargées
 --
 
 --
--- AUTO_INCREMENT for table `academic_sessions`
+-- AUTO_INCREMENT pour la table `academic_sessions`
 --
 ALTER TABLE `academic_sessions`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
--- AUTO_INCREMENT for table `academic_subsessions`
+-- AUTO_INCREMENT pour la table `academic_subsessions`
 --
 ALTER TABLE `academic_subsessions`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
--- AUTO_INCREMENT for table `chat_messages`
+-- AUTO_INCREMENT pour la table `chat_messages`
 --
 ALTER TABLE `chat_messages`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `chat_rooms`
+-- AUTO_INCREMENT pour la table `chat_rooms`
 --
 ALTER TABLE `chat_rooms`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `chat_room_participants`
+-- AUTO_INCREMENT pour la table `chat_room_participants`
 --
 ALTER TABLE `chat_room_participants`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `classes`
+-- AUTO_INCREMENT pour la table `classes`
 --
 ALTER TABLE `classes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
--- AUTO_INCREMENT for table `class_schedules`
+-- AUTO_INCREMENT pour la table `class_schedules`
 --
 ALTER TABLE `class_schedules`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
--- AUTO_INCREMENT for table `class_subjects`
+-- AUTO_INCREMENT pour la table `class_subjects`
 --
 ALTER TABLE `class_subjects`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `courses`
+-- AUTO_INCREMENT pour la table `courses`
 --
 ALTER TABLE `courses`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `events`
+-- AUTO_INCREMENT pour la table `events`
 --
 ALTER TABLE `events`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `exam_schedules`
+-- AUTO_INCREMENT pour la table `exam_schedules`
 --
 ALTER TABLE `exam_schedules`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `exam_types`
+-- AUTO_INCREMENT pour la table `exam_types`
 --
 ALTER TABLE `exam_types`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
--- AUTO_INCREMENT for table `notifications`
+-- AUTO_INCREMENT pour la table `notifications`
 --
 ALTER TABLE `notifications`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `notification_types`
+-- AUTO_INCREMENT pour la table `notification_types`
 --
 ALTER TABLE `notification_types`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
--- AUTO_INCREMENT for table `parent_student_relationships`
---
-ALTER TABLE `parent_student_relationships`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
-
---
--- AUTO_INCREMENT for table `payment_categories`
+-- AUTO_INCREMENT pour la table `payment_categories`
 --
 ALTER TABLE `payment_categories`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
--- AUTO_INCREMENT for table `platform_settings`
+-- AUTO_INCREMENT pour la table `platform_settings`
 --
 ALTER TABLE `platform_settings`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
--- AUTO_INCREMENT for table `salles`
+-- AUTO_INCREMENT pour la table `salles`
 --
 ALTER TABLE `salles`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
--- AUTO_INCREMENT for table `students`
+-- AUTO_INCREMENT pour la table `students`
 --
 ALTER TABLE `students`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
--- AUTO_INCREMENT for table `student_attendance`
+-- AUTO_INCREMENT pour la table `student_attendance`
 --
 ALTER TABLE `student_attendance`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `student_grades`
+-- AUTO_INCREMENT pour la table `student_grades`
 --
 ALTER TABLE `student_grades`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `student_payments`
+-- AUTO_INCREMENT pour la table `student_payments`
 --
 ALTER TABLE `student_payments`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `subjects`
+-- AUTO_INCREMENT pour la table `subjects`
 --
 ALTER TABLE `subjects`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=26;
 
 --
--- AUTO_INCREMENT for table `teachers`
+-- AUTO_INCREMENT pour la table `teachers`
 --
 ALTER TABLE `teachers`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
--- AUTO_INCREMENT for table `teacher_classes`
+-- AUTO_INCREMENT pour la table `teacher_classes`
 --
 ALTER TABLE `teacher_classes`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `teacher_subjects`
+-- AUTO_INCREMENT pour la table `teacher_subjects`
 --
 ALTER TABLE `teacher_subjects`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
--- AUTO_INCREMENT for table `tickets`
+-- AUTO_INCREMENT pour la table `tickets`
 --
 ALTER TABLE `tickets`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `ticket_categories`
+-- AUTO_INCREMENT pour la table `ticket_categories`
 --
 ALTER TABLE `ticket_categories`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
--- AUTO_INCREMENT for table `ticket_responses`
+-- AUTO_INCREMENT pour la table `ticket_responses`
 --
 ALTER TABLE `ticket_responses`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `time_slots`
+-- AUTO_INCREMENT pour la table `time_slots`
 --
 ALTER TABLE `time_slots`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=31;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
--- AUTO_INCREMENT for table `users`
+-- AUTO_INCREMENT pour la table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
 
 --
--- AUTO_INCREMENT for table `user_roles`
+-- AUTO_INCREMENT pour la table `user_roles`
 --
 ALTER TABLE `user_roles`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
-
---
--- AUTO_INCREMENT for table `user_role_assignments`
---
-ALTER TABLE `user_role_assignments`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
--- Constraints for dumped tables
+-- AUTO_INCREMENT pour la table `user_role_assignments`
+--
+ALTER TABLE `user_role_assignments`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
+
+--
+-- AUTO_INCREMENT pour la table `weekly_templates`
+--
+ALTER TABLE `weekly_templates`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT pour la table `weekly_template_schedules`
+--
+ALTER TABLE `weekly_template_schedules`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- Contraintes pour les tables déchargées
 --
 
 --
--- Constraints for table `academic_subsessions`
+-- Contraintes pour la table `academic_subsessions`
 --
 ALTER TABLE `academic_subsessions`
   ADD CONSTRAINT `academic_subsessions_ibfk_1` FOREIGN KEY (`session_id`) REFERENCES `academic_sessions` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `chat_messages`
+-- Contraintes pour la table `chat_messages`
 --
 ALTER TABLE `chat_messages`
   ADD CONSTRAINT `chat_messages_ibfk_1` FOREIGN KEY (`room_id`) REFERENCES `chat_rooms` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `chat_messages_ibfk_2` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `chat_room_participants`
+-- Contraintes pour la table `chat_room_participants`
 --
 ALTER TABLE `chat_room_participants`
   ADD CONSTRAINT `chat_room_participants_ibfk_1` FOREIGN KEY (`room_id`) REFERENCES `chat_rooms` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `chat_room_participants_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `class_schedules`
+-- Contraintes pour la table `class_schedules`
 --
 ALTER TABLE `class_schedules`
   ADD CONSTRAINT `class_schedules_ibfk_1` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `class_schedules_ibfk_2` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `class_schedules_ibfk_3` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `class_schedules_ibfk_4` FOREIGN KEY (`time_slot_id`) REFERENCES `time_slots` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `class_schedules_ibfk_5` FOREIGN KEY (`academic_session_id`) REFERENCES `academic_sessions` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_class_salle` FOREIGN KEY (`salle_id`) REFERENCES `salles` (`id`) ON DELETE SET NULL;
+  ADD CONSTRAINT `class_schedules_ibfk_4` FOREIGN KEY (`salle_id`) REFERENCES `salles` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `class_schedules_ibfk_5` FOREIGN KEY (`time_slot_id`) REFERENCES `time_slots` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `class_schedules_ibfk_6` FOREIGN KEY (`academic_session_id`) REFERENCES `academic_sessions` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_class_schedules_subsession` FOREIGN KEY (`academic_subsession_id`) REFERENCES `academic_subsessions` (`id`) ON DELETE SET NULL;
 
 --
--- Constraints for table `class_subjects`
+-- Contraintes pour la table `class_subjects`
 --
 ALTER TABLE `class_subjects`
   ADD CONSTRAINT `class_subjects_ibfk_1` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `class_subjects_ibfk_2` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `courses`
+-- Contraintes pour la table `courses`
 --
 ALTER TABLE `courses`
   ADD CONSTRAINT `courses_ibfk_1` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`id`) ON DELETE CASCADE,
@@ -1571,39 +1624,32 @@ ALTER TABLE `courses`
   ADD CONSTRAINT `courses_ibfk_5` FOREIGN KEY (`academic_subsession_id`) REFERENCES `academic_subsessions` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `events`
+-- Contraintes pour la table `events`
 --
 ALTER TABLE `events`
   ADD CONSTRAINT `events_ibfk_1` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`) ON DELETE SET NULL,
   ADD CONSTRAINT `events_ibfk_2` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `exam_schedules`
+-- Contraintes pour la table `exam_schedules`
 --
 ALTER TABLE `exam_schedules`
   ADD CONSTRAINT `exam_schedules_ibfk_1` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `exam_schedules_ibfk_2` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `exam_schedules_ibfk_3` FOREIGN KEY (`exam_type_id`) REFERENCES `exam_types` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `exam_schedules_ibfk_4` FOREIGN KEY (`academic_session_id`) REFERENCES `academic_sessions` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `exam_schedules_ibfk_5` FOREIGN KEY (`academic_subsession_id`) REFERENCES `academic_subsessions` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_exam_salle` FOREIGN KEY (`salle_id`) REFERENCES `salles` (`id`) ON DELETE SET NULL;
+  ADD CONSTRAINT `exam_schedules_ibfk_3` FOREIGN KEY (`salle_id`) REFERENCES `salles` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `exam_schedules_ibfk_4` FOREIGN KEY (`exam_type_id`) REFERENCES `exam_types` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `exam_schedules_ibfk_5` FOREIGN KEY (`academic_session_id`) REFERENCES `academic_sessions` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `exam_schedules_ibfk_6` FOREIGN KEY (`academic_subsession_id`) REFERENCES `academic_subsessions` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `notifications`
+-- Contraintes pour la table `notifications`
 --
 ALTER TABLE `notifications`
   ADD CONSTRAINT `notifications_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `notifications_ibfk_2` FOREIGN KEY (`type_id`) REFERENCES `notification_types` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `parent_student_relationships`
---
-ALTER TABLE `parent_student_relationships`
-  ADD CONSTRAINT `parent_student_relationships_ibfk_1` FOREIGN KEY (`parent_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `parent_student_relationships_ibfk_2` FOREIGN KEY (`student_id`) REFERENCES `students` (`id`) ON DELETE CASCADE;
-
---
--- Constraints for table `students`
+-- Contraintes pour la table `students`
 --
 ALTER TABLE `students`
   ADD CONSTRAINT `students_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
@@ -1611,7 +1657,7 @@ ALTER TABLE `students`
   ADD CONSTRAINT `students_ibfk_3` FOREIGN KEY (`academic_session_id`) REFERENCES `academic_sessions` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `student_attendance`
+-- Contraintes pour la table `student_attendance`
 --
 ALTER TABLE `student_attendance`
   ADD CONSTRAINT `student_attendance_ibfk_1` FOREIGN KEY (`student_id`) REFERENCES `students` (`id`) ON DELETE CASCADE,
@@ -1621,7 +1667,7 @@ ALTER TABLE `student_attendance`
   ADD CONSTRAINT `student_attendance_ibfk_5` FOREIGN KEY (`created_by`) REFERENCES `teachers` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `student_grades`
+-- Contraintes pour la table `student_grades`
 --
 ALTER TABLE `student_grades`
   ADD CONSTRAINT `student_grades_ibfk_1` FOREIGN KEY (`student_id`) REFERENCES `students` (`id`) ON DELETE CASCADE,
@@ -1629,7 +1675,7 @@ ALTER TABLE `student_grades`
   ADD CONSTRAINT `student_grades_ibfk_3` FOREIGN KEY (`created_by`) REFERENCES `teachers` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `student_payments`
+-- Contraintes pour la table `student_payments`
 --
 ALTER TABLE `student_payments`
   ADD CONSTRAINT `student_payments_ibfk_1` FOREIGN KEY (`student_id`) REFERENCES `students` (`id`) ON DELETE CASCADE,
@@ -1637,13 +1683,13 @@ ALTER TABLE `student_payments`
   ADD CONSTRAINT `student_payments_ibfk_3` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `teachers`
+-- Contraintes pour la table `teachers`
 --
 ALTER TABLE `teachers`
   ADD CONSTRAINT `teachers_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `teacher_classes`
+-- Contraintes pour la table `teacher_classes`
 --
 ALTER TABLE `teacher_classes`
   ADD CONSTRAINT `teacher_classes_ibfk_1` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`id`) ON DELETE CASCADE,
@@ -1652,14 +1698,14 @@ ALTER TABLE `teacher_classes`
   ADD CONSTRAINT `teacher_classes_ibfk_4` FOREIGN KEY (`academic_session_id`) REFERENCES `academic_sessions` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `teacher_subjects`
+-- Contraintes pour la table `teacher_subjects`
 --
 ALTER TABLE `teacher_subjects`
   ADD CONSTRAINT `teacher_subjects_ibfk_1` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `teacher_subjects_ibfk_2` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `tickets`
+-- Contraintes pour la table `tickets`
 --
 ALTER TABLE `tickets`
   ADD CONSTRAINT `tickets_ibfk_1` FOREIGN KEY (`category_id`) REFERENCES `ticket_categories` (`id`) ON DELETE CASCADE,
@@ -1667,18 +1713,36 @@ ALTER TABLE `tickets`
   ADD CONSTRAINT `tickets_ibfk_3` FOREIGN KEY (`assigned_to`) REFERENCES `users` (`id`) ON DELETE SET NULL;
 
 --
--- Constraints for table `ticket_responses`
+-- Contraintes pour la table `ticket_responses`
 --
 ALTER TABLE `ticket_responses`
   ADD CONSTRAINT `ticket_responses_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `ticket_responses_ibfk_2` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `user_role_assignments`
+-- Contraintes pour la table `user_role_assignments`
 --
 ALTER TABLE `user_role_assignments`
   ADD CONSTRAINT `user_role_assignments_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `user_role_assignments_ibfk_2` FOREIGN KEY (`role_id`) REFERENCES `user_roles` (`id`) ON DELETE CASCADE;
+
+--
+-- Contraintes pour la table `weekly_templates`
+--
+ALTER TABLE `weekly_templates`
+  ADD CONSTRAINT `weekly_templates_ibfk_1` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `weekly_templates_ibfk_2` FOREIGN KEY (`academic_session_id`) REFERENCES `academic_sessions` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `weekly_templates_ibfk_3` FOREIGN KEY (`academic_subsession_id`) REFERENCES `academic_subsessions` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `weekly_templates_ibfk_4` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Contraintes pour la table `weekly_template_schedules`
+--
+ALTER TABLE `weekly_template_schedules`
+  ADD CONSTRAINT `weekly_template_schedules_ibfk_1` FOREIGN KEY (`template_id`) REFERENCES `weekly_templates` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `weekly_template_schedules_ibfk_2` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `weekly_template_schedules_ibfk_3` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `weekly_template_schedules_ibfk_4` FOREIGN KEY (`salle_id`) REFERENCES `salles` (`id`) ON DELETE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
