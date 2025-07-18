@@ -1,114 +1,8 @@
 <?php
-$page_title = "Schedules Management";
+$page_title = "Schedules Management - Timetable Builder";
 require_once 'includes/header.php';
 
-// Handle form submissions
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (isset($_POST['action'])) {
-        switch ($_POST['action']) {
-            case 'add':
-                $class_id = $_POST['class_id'];
-                $subject_id = $_POST['subject_id'];
-                $teacher_id = $_POST['teacher_id'];
-                $salle_id = $_POST['salle_id'];
-                $time_slot_id = $_POST['time_slot_id'];
-                $academic_session_id = $_POST['academic_session_id'];
-                
-                // Check for schedule conflicts
-                $stmt = $pdo->prepare("
-                    SELECT COUNT(*) FROM class_schedules 
-                    WHERE class_id = ? AND time_slot_id = ? AND academic_session_id = ?
-                ");
-                $stmt->execute([$class_id, $time_slot_id, $academic_session_id]);
-                if ($stmt->fetchColumn() > 0) {
-                    $error_message = "Schedule conflict: This class already has a schedule for this time slot.";
-                } else {
-                    $stmt = $pdo->prepare("
-                        INSERT INTO class_schedules (class_id, subject_id, teacher_id, salle_id, time_slot_id, academic_session_id) 
-                        VALUES (?, ?, ?, ?, ?, ?)
-                    ");
-                    if ($stmt->execute([$class_id, $subject_id, $teacher_id, $salle_id, $time_slot_id, $academic_session_id])) {
-                        $success_message = "Schedule added successfully!";
-                    } else {
-                        $error_message = "Error adding schedule.";
-                    }
-                }
-                break;
-                
-            case 'edit':
-                $id = $_POST['id'];
-                $class_id = $_POST['class_id'];
-                $subject_id = $_POST['subject_id'];
-                $teacher_id = $_POST['teacher_id'];
-                $salle_id = $_POST['salle_id'];
-                $time_slot_id = $_POST['time_slot_id'];
-                $academic_session_id = $_POST['academic_session_id'];
-                
-                // Check for schedule conflicts (excluding current record)
-                $stmt = $pdo->prepare("
-                    SELECT COUNT(*) FROM class_schedules 
-                    WHERE class_id = ? AND time_slot_id = ? AND academic_session_id = ? AND id != ?
-                ");
-                $stmt->execute([$class_id, $time_slot_id, $academic_session_id, $id]);
-                if ($stmt->fetchColumn() > 0) {
-                    $error_message = "Schedule conflict: This class already has a schedule for this time slot.";
-                } else {
-                    $stmt = $pdo->prepare("
-                        UPDATE class_schedules 
-                        SET class_id = ?, subject_id = ?, teacher_id = ?, salle_id = ?, time_slot_id = ?, academic_session_id = ? 
-                        WHERE id = ?
-                    ");
-                    if ($stmt->execute([$class_id, $subject_id, $teacher_id, $salle_id, $time_slot_id, $academic_session_id, $id])) {
-                        $success_message = "Schedule updated successfully!";
-                    } else {
-                        $error_message = "Error updating schedule.";
-                    }
-                }
-                break;
-        }
-    }
-}
-
-// Handle delete
-if (isset($_GET['delete'])) {
-    $id = $_GET['delete'];
-    $stmt = $pdo->prepare("DELETE FROM class_schedules WHERE id = ?");
-    if ($stmt->execute([$id])) {
-        $success_message = "Schedule deleted successfully!";
-    } else {
-        $error_message = "Error deleting schedule.";
-    }
-}
-
-// Get schedule for editing
-$edit_schedule = null;
-if (isset($_GET['edit'])) {
-    $id = $_GET['edit'];
-    $stmt = $pdo->prepare("SELECT * FROM class_schedules WHERE id = ?");
-    $stmt->execute([$id]);
-    $edit_schedule = $stmt->fetch();
-}
-
-// Get all schedules with details
-$stmt = $pdo->prepare("
-    SELECT cs.*, c.name as class_name, s.name as subject_name, 
-           CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
-           sal.name as salle_name, ts.start_time, ts.end_time, ts.day_of_week,
-           acs.name as session_name
-    FROM class_schedules cs
-    JOIN classes c ON cs.class_id = c.id
-    JOIN subjects s ON cs.subject_id = s.id
-    JOIN teachers t ON cs.teacher_id = t.id
-    JOIN users u ON t.user_id = u.id
-    JOIN salles sal ON cs.salle_id = sal.id
-    JOIN time_slots ts ON cs.time_slot_id = ts.id
-    JOIN academic_sessions acs ON cs.academic_session_id = acs.id
-    ORDER BY c.name, ts.day_of_week, ts.start_time
-");
-$stmt->execute();
-$schedules = $stmt->fetchAll();
-
-// Get data for dropdowns
+// Get data for the timetable builder
 $stmt = $pdo->prepare("SELECT id, name FROM classes WHERE is_active = 1 ORDER BY name");
 $stmt->execute();
 $classes = $stmt->fetchAll();
@@ -131,14 +25,83 @@ $stmt = $pdo->prepare("SELECT id, name FROM salles WHERE is_active = 1 ORDER BY 
 $stmt->execute();
 $salles = $stmt->fetchAll();
 
-$stmt = $pdo->prepare("SELECT id, start_time, end_time, day_of_week FROM time_slots ORDER BY day_of_week, start_time");
-$stmt->execute();
-$time_slots = $stmt->fetchAll();
-
-$stmt = $pdo->prepare("SELECT id, name FROM academic_sessions ORDER BY start_date DESC");
+// Fix: fetch start_date and end_date for session date logic
+$stmt = $pdo->prepare("SELECT id, name, start_date, end_date FROM academic_sessions ORDER BY start_date DESC");
 $stmt->execute();
 $academic_sessions = $stmt->fetchAll();
+
+// Get selected parameters
+$selected_class_id = isset($_GET['class_id']) ? $_GET['class_id'] : ($classes[0]['id'] ?? null);
+$selected_session_id = isset($_GET['session_id']) ? $_GET['session_id'] : ($academic_sessions[0]['id'] ?? null);
+$selected_subsession_id = isset($_GET['subsession_id']) ? $_GET['subsession_id'] : null;
+
+// Get subsessions for the selected session
+$subsessions = [];
+if ($selected_session_id) {
+    $stmt = $pdo->prepare("SELECT id, name FROM academic_subsessions WHERE session_id = ? ORDER BY start_date");
+    $stmt->execute([$selected_session_id]);
+    $subsessions = $stmt->fetchAll();
+}
+
+$existing_schedules = [];
+if ($selected_class_id && $selected_session_id) {
+    $query = "
+        SELECT cs.*, s.name as subject_name, s.id as subject_id,
+               CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
+               sal.name as salle_name, ts.start_time, ts.end_time, ts.day_of_week,
+               ass.name as subsession_name
+        FROM class_schedules cs
+        JOIN subjects s ON cs.subject_id = s.id
+        JOIN teachers t ON cs.teacher_id = t.id
+        JOIN users u ON t.user_id = u.id
+        JOIN salles sal ON cs.salle_id = sal.id
+        JOIN time_slots ts ON cs.time_slot_id = ts.id
+        LEFT JOIN academic_subsessions ass ON cs.academic_subsession_id = ass.id
+        WHERE cs.class_id = ? AND cs.academic_session_id = ?
+    ";
+    
+    $params = [$selected_class_id, $selected_session_id];
+    
+    // Add subsession filter if selected
+    if ($selected_subsession_id) {
+        $query .= " AND cs.academic_subsession_id = ?";
+        $params[] = $selected_subsession_id;
+    }
+    
+    $query .= " ORDER BY ts.day_of_week, ts.start_time";
+    
+    $stmt = $pdo->prepare($query);
+    $stmt->execute($params);
+    $existing_schedules = $stmt->fetchAll();
+}
+
+// Get selected session's start and end dates
+$session_start_date = null;
+$session_end_date = null;
+if ($selected_session_id) {
+    foreach ($academic_sessions as $sess) {
+        if ($sess['id'] == $selected_session_id) {
+            $session_start_date = $sess['start_date'];
+            $session_end_date = $sess['end_date'];
+            break;
+        }
+    }
+}
+
+// Calculate allowed range (2 weeks before and after)
+$allowed_start_date = $session_start_date ? date('Y-m-d', strtotime($session_start_date . ' -14 days')) : null;
+$allowed_end_date = $session_end_date ? date('Y-m-d', strtotime($session_end_date . ' +14 days')) : null;
 ?>
+
+<script>
+window.SCHEDULE_SESSION = {
+    sessionStart: <?php echo ($session_start_date ?: $allowed_start_date) ? '"' . ($session_start_date ?: $allowed_start_date) . '"' : 'null'; ?>,
+    sessionEnd: <?php echo ($session_end_date ?: $allowed_end_date) ? '"' . ($session_end_date ?: $allowed_end_date) . '"' : 'null'; ?>,
+    allowedStart: <?php echo $allowed_start_date ? '"' . $allowed_start_date . '"' : 'null'; ?>,
+    allowedEnd: <?php echo $allowed_end_date ? '"' . $allowed_end_date . '"' : 'null'; ?>
+};
+window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
+</script>
 
 <!-- Success/Error Messages -->
 <?php if (isset($success_message)): ?>
@@ -155,45 +118,134 @@ $academic_sessions = $stmt->fetchAll();
     </div>
 <?php endif; ?>
 
-<div class="row">
-    <div class="col-md-4">
+<!-- Timetable Builder Header -->
+<div class="row mb-4">
+    <div class="col-12">
         <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <?php echo $edit_schedule ? 'Edit Schedule' : 'Add New Schedule'; ?>
-                </h5>
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    Timetable Builder
+                </h4>
             </div>
             <div class="card-body">
-                <form method="POST">
-                    <input type="hidden" name="action" value="<?php echo $edit_schedule ? 'edit' : 'add'; ?>">
-                    <?php if ($edit_schedule): ?>
-                        <input type="hidden" name="id" value="<?php echo $edit_schedule['id']; ?>">
-                    <?php endif; ?>
-                    
-                    <div class="mb-3">
-                        <label for="class_id" class="form-label">Class</label>
-                        <select class="form-control" id="class_id" name="class_id" required>
-                            <option value="">Select Class</option>
+                <div class="row align-items-end">
+                    <div class="col-md-4">
+                        <label for="class_selector" class="form-label">Select Class</label>
+                        <select class="form-control" id="class_selector">
                             <?php foreach ($classes as $class): ?>
                                 <option value="<?php echo $class['id']; ?>" 
-                                        <?php echo ($edit_schedule && $edit_schedule['class_id'] == $class['id']) ? 'selected' : ''; ?>>
+                                        <?php echo $selected_class_id == $class['id'] ? 'selected' : ''; ?>>
                                     <?php echo htmlspecialchars($class['name']); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    
-                    <div class="mb-3">
-                        <label for="subject_id" class="form-label">Subject</label>
-                        <select class="form-control" id="subject_id" name="subject_id" required>
-                            <option value="">Select Subject</option>
-                            <?php foreach ($subjects as $subject): ?>
-                                <option value="<?php echo $subject['id']; ?>" 
-                                        <?php echo ($edit_schedule && $edit_schedule['subject_id'] == $subject['id']) ? 'selected' : ''; ?>>
-                                    <?php echo htmlspecialchars($subject['name']); ?>
+                    <div class="col-md-3">
+                        <label for="session_selector" class="form-label">Academic Session</label>
+                        <select class="form-control" id="session_selector">
+                            <?php foreach ($academic_sessions as $session): ?>
+                                <option value="<?php echo $session['id']; ?>" 
+                                        <?php echo $selected_session_id == $session['id'] ? 'selected' : ''; ?>>
+                                    <?php echo htmlspecialchars($session['name']); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end gap-2">
+                        <button type="button" class="btn btn-success me-2" id="save_timetable">
+                            <i class="fas fa-save me-1"></i> Save
+                        </button>
+                        <button type="button" class="btn btn-info" id="view_summary">
+                            <i class="fas fa-table me-1"></i> Summary
+                        </button>
+                    </div>
+                </div>
+                <div class="row mt-3 align-items-center">
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-outline-secondary" id="prev_week_btn"><i class="fas fa-chevron-left"></i></button>
+                    </div>
+                    <div class="col text-center">
+                        <span id="current_week_label" class="fw-bold"></span>
+                    </div>
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-outline-secondary" id="next_week_btn"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    <div class="col-auto">
+                        <button class="btn btn-outline-primary" id="copy_week_btn"><i class="fas fa-copy me-1"></i>Copy Week</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Timetable Builder Interface -->
+<div class="row">
+    <!-- Draggable Subjects Panel -->
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h6 class="mb-0">
+                    <i class="fas fa-list me-1"></i> Available Subjects
+                </h6>
+            </div>
+            <div class="card-body" id="subjects_panel">
+                <div class="subjects-list">
+                    <?php foreach ($subjects as $subject): ?>
+                        <div class="subject-item" 
+                             draggable="true" 
+                             data-subject-id="<?php echo $subject['id']; ?>"
+                             data-subject-name="<?php echo htmlspecialchars($subject['name']); ?>">
+                            <i class="fas fa-book me-2"></i>
+                            <?php echo htmlspecialchars($subject['name']); ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Timetable Grid -->
+    <div class="col-md-9">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0">
+                    <i class="fas fa-calendar-week me-1"></i> Weekly Timetable
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="timetable-container">
+                    <div class="timetable-grid" id="timetable_grid">
+                        <!-- Time slots will be generated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Schedule Details Modal -->
+<div class="modal fade" id="scheduleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Schedule Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="schedule_form">
+                    <input type="hidden" id="schedule_id" name="schedule_id">
+                    <input type="hidden" id="time_slot_id" name="time_slot_id">
+                    <input type="hidden" id="day_of_week" name="day_of_week">
+                    <input type="hidden" id="start_time" name="start_time">
+                    <input type="hidden" id="end_time" name="end_time">
+                    <input type="hidden" id="schedule_date" name="schedule_date">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Subject</label>
+                        <input type="text" class="form-control" id="subject_name" readonly>
+                        <input type="hidden" id="subject_id" name="subject_id">
                     </div>
                     
                     <div class="mb-3">
@@ -201,12 +253,12 @@ $academic_sessions = $stmt->fetchAll();
                         <select class="form-control" id="teacher_id" name="teacher_id" required>
                             <option value="">Select Teacher</option>
                             <?php foreach ($teachers as $teacher): ?>
-                                <option value="<?php echo $teacher['id']; ?>" 
-                                        <?php echo ($edit_schedule && $edit_schedule['teacher_id'] == $teacher['id']) ? 'selected' : ''; ?>>
+                                <option value="<?php echo $teacher['id']; ?>">
                                     <?php echo htmlspecialchars($teacher['name']); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
+                        <small class="form-text text-muted">Teachers are automatically filtered based on the selected subject</small>
                     </div>
                     
                     <div class="mb-3">
@@ -214,8 +266,7 @@ $academic_sessions = $stmt->fetchAll();
                         <select class="form-control" id="salle_id" name="salle_id" required>
                             <option value="">Select Salle</option>
                             <?php foreach ($salles as $salle): ?>
-                                <option value="<?php echo $salle['id']; ?>" 
-                                        <?php echo ($edit_schedule && $edit_schedule['salle_id'] == $salle['id']) ? 'selected' : ''; ?>>
+                                <option value="<?php echo $salle['id']; ?>">
                                     <?php echo htmlspecialchars($salle['name']); ?>
                                 </option>
                             <?php endforeach; ?>
@@ -223,95 +274,657 @@ $academic_sessions = $stmt->fetchAll();
                     </div>
                     
                     <div class="mb-3">
-                        <label for="time_slot_id" class="form-label">Time Slot</label>
-                        <select class="form-control" id="time_slot_id" name="time_slot_id" required>
-                            <option value="">Select Time Slot</option>
-                            <?php foreach ($time_slots as $slot): ?>
-                                <option value="<?php echo $slot['id']; ?>" 
-                                        <?php echo ($edit_schedule && $edit_schedule['time_slot_id'] == $slot['id']) ? 'selected' : ''; ?>>
-                                    <?php echo ucfirst($slot['day_of_week']) . ' - ' . $slot['start_time'] . ' to ' . $slot['end_time']; ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="academic_session_id" class="form-label">Academic Session</label>
-                        <select class="form-control" id="academic_session_id" name="academic_session_id" required>
-                            <option value="">Select Session</option>
-                            <?php foreach ($academic_sessions as $session): ?>
-                                <option value="<?php echo $session['id']; ?>" 
-                                        <?php echo ($edit_schedule && $edit_schedule['academic_session_id'] == $session['id']) ? 'selected' : ''; ?>>
-                                    <?php echo htmlspecialchars($session['name']); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    
-                    <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            <?php echo $edit_schedule ? 'Update Schedule' : 'Add Schedule'; ?>
-                        </button>
-                        <?php if ($edit_schedule): ?>
-                            <a href="schedules.php" class="btn btn-secondary">Cancel</a>
-                        <?php endif; ?>
+                        <label class="form-label">Time Slot</label>
+                        <input type="text" class="form-control" id="time_display" readonly>
                     </div>
                 </form>
             </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="save_schedule">Save Schedule</button>
+                <button type="button" class="btn btn-danger" id="delete_schedule">Delete</button>
+            </div>
         </div>
     </div>
-    
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">Class Schedules</h5>
+</div>
+
+<!-- Timetable Summary Modal -->
+<div class="modal fade" id="summaryModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Timetable Summary</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-striped datatable">
-                        <thead>
-                            <tr>
-                                <th>Class</th>
-                                <th>Subject</th>
-                                <th>Teacher</th>
-                                <th>Salle</th>
-                                <th>Day</th>
-                                <th>Time</th>
-                                <th>Session</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($schedules as $schedule): ?>
-                                <tr>
-                                    <td><strong><?php echo htmlspecialchars($schedule['class_name']); ?></strong></td>
-                                    <td><?php echo htmlspecialchars($schedule['subject_name']); ?></td>
-                                    <td><?php echo htmlspecialchars($schedule['teacher_name']); ?></td>
-                                    <td><?php echo htmlspecialchars($schedule['salle_name']); ?></td>
-                                    <td>
-                                        <span class="badge bg-info">
-                                            <?php echo ucfirst($schedule['day_of_week']); ?>
-                                        </span>
-                                    </td>
-                                    <td><?php echo $schedule['start_time'] . ' - ' . $schedule['end_time']; ?></td>
-                                    <td><?php echo htmlspecialchars($schedule['session_name']); ?></td>
-                                    <td>
-                                        <a href="?edit=<?php echo $schedule['id']; ?>" class="btn btn-sm btn-outline-primary">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                        <button onclick="confirmDelete('?delete=<?php echo $schedule['id']; ?>', 'Are you sure you want to delete this schedule?')" 
-                                                class="btn btn-sm btn-outline-danger">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
+            <div class="modal-body">
+                <div id="summary_content">
+                    <!-- Summary will be loaded here -->
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<!-- Custom CSS for Timetable -->
+<style>
+.timetable-container {
+    overflow-x: auto;
+}
+
+.timetable-grid {
+    display: grid;
+    grid-template-columns: 80px repeat(7, 1fr);
+    gap: 1px;
+    background-color: #dee2e6;
+    border: 1px solid #dee2e6;
+    min-width: 800px;
+}
+
+.timetable-header {
+    background-color: #f8f9fa;
+    padding: 10px;
+    text-align: center;
+    font-weight: bold;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.timetable-time {
+    background-color: #f8f9fa;
+    padding: 8px;
+    text-align: center;
+    font-size: 0.9em;
+    border-right: 2px solid #dee2e6;
+}
+
+.timetable-cell {
+    background-color: white;
+    min-height: 60px;
+    padding: 5px;
+    position: relative;
+    border: 1px solid #e9ecef;
+    transition: background-color 0.2s;
+}
+
+.timetable-cell:hover {
+    background-color: #f8f9fa;
+}
+
+.timetable-cell.drag-over {
+    background-color: #e3f2fd;
+    border: 2px dashed #2196f3;
+}
+
+.schedule-block {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 8px;
+    border-radius: 4px;
+    margin: 2px;
+    cursor: pointer;
+    font-size: 0.8em;
+    position: relative;
+    transition: all 0.2s;
+    min-height: 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.schedule-block:hover {
+    transform: scale(1.02);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.schedule-block .subject-name {
+    font-weight: bold;
+    margin-bottom: 2px;
+}
+
+.schedule-block .teacher-name {
+    font-size: 0.7em;
+    opacity: 0.9;
+}
+
+.schedule-block .salle-name {
+    font-size: 0.7em;
+    opacity: 0.8;
+}
+
+.subjects-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.subject-item {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 10px;
+    margin: 5px 0;
+    border-radius: 6px;
+    cursor: grab;
+    transition: all 0.2s;
+    user-select: none;
+}
+
+.subject-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.subject-item:active {
+    cursor: grabbing;
+}
+
+.subject-item.dragging {
+    opacity: 0.5;
+    transform: rotate(5deg);
+}
+
+.time-slots {
+    display: flex;
+    flex-direction: column;
+}
+
+.time-slot {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8em;
+    color: #6c757d;
+}
+
+/* Loading spinner */
+.loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #3498db;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Summary table styles */
+.summary-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.summary-table th,
+.summary-table td {
+    border: 1px solid #dee2e6;
+    padding: 8px;
+    text-align: center;
+}
+
+.summary-table th {
+    background-color: #f8f9fa;
+    font-weight: bold;
+}
+
+.summary-table .day-header {
+    background-color: #e3f2fd;
+    font-weight: bold;
+}
+
+.summary-table .time-header {
+    background-color: #f5f5f5;
+    font-weight: bold;
+    width: 100px;
+}
+
+.summary-table .schedule-cell {
+    background-color: #e3f2fd;
+    padding: 8px;
+    vertical-align: middle;
+}
+
+.summary-table .schedule-info {
+    text-align: center;
+}
+
+.summary-table .empty-cell {
+    background-color: #f8f9fa;
+    color: #6c757d;
+    font-style: italic;
+}
+
+.stat-card {
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.stat-card h5 {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: bold;
+}
+
+.stat-card small {
+    font-size: 0.9rem;
+    opacity: 0.9;
+}
+
+/* Form validation styles */
+.is-invalid {
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
+}
+
+.invalid-feedback {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+    font-size: 0.875em;
+    color: #dc3545;
+}
+</style>
+
+<!-- JavaScript for Timetable Builder -->
+<script>
+class TimetableBuilder {
+    constructor() {
+        this.days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        this.currentWeekStart = this.getInitialWeekStart();
+        this.allowedStart = window.SCHEDULE_SESSION.allowedStart;
+        this.allowedEnd = window.SCHEDULE_SESSION.allowedEnd;
+        this.timeSlots = this.generateTimeSlots();
+        this.schedules = [];
+        this.currentClassId = document.getElementById('class_selector').value;
+        this.currentSessionId = document.getElementById('session_selector').value;
+        this.init();
+    }
+
+    generateTimeSlots() {
+        const slots = [];
+        for (let hour = 8; hour <= 18; hour++) {
+            const startTime = `${hour.toString().padStart(2, '0')}:00:00`;
+            const endTime = `${(hour + 1).toString().padStart(2, '0')}:00:00`;
+            slots.push({
+                id: `slot_${hour}`,
+                start: startTime,
+                end: endTime,
+                display: `${hour.toString().padStart(2, '0')}:00 - ${(hour + 1).toString().padStart(2, '0')}:00`
+            });
+        }
+        return slots;
+    }
+
+    getInitialWeekStart() {
+        let sessionStart = window.SCHEDULE_SESSION.sessionStart;
+        if (!sessionStart || sessionStart === 'null' || isNaN(new Date(sessionStart))) {
+            sessionStart = window.SCHEDULE_SESSION.allowedStart;
+        }
+        if (!sessionStart || sessionStart === 'null' || isNaN(new Date(sessionStart))) {
+            sessionStart = this.formatDate(new Date());
+        }
+        return this.getWeekStart(sessionStart);
+    }
+
+    getWeekStart(dateStr) {
+        const date = new Date(dateStr);
+        const day = date.getDay();
+        const diff = (day === 0 ? -6 : 1) - day; // Monday as start
+        date.setDate(date.getDate() + diff);
+        date.setHours(0,0,0,0);
+        return date;
+    }
+
+    formatDate(date) {
+        return date.toISOString().slice(0, 10);
+    }
+
+    formatDisplayDate(date) {
+        return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    init() {
+        document.getElementById('prev_week_btn').addEventListener('click', (e) => {
+            e.preventDefault();
+            this.changeWeek(-1);
+        });
+        document.getElementById('next_week_btn').addEventListener('click', (e) => {
+            e.preventDefault();
+            this.changeWeek(1);
+        });
+        document.getElementById('class_selector').addEventListener('change', (e) => {
+            this.currentClassId = e.target.value;
+            this.loadSchedules();
+        });
+        document.getElementById('session_selector').addEventListener('change', (e) => {
+            this.currentSessionId = e.target.value;
+            this.loadSchedules();
+        });
+        // Modal save button
+        document.getElementById('save_schedule').addEventListener('click', () => {
+            this.saveSchedule();
+        });
+        // Modal delete button (optional, if you want to support delete)
+        if (document.getElementById('delete_schedule')) {
+            document.getElementById('delete_schedule').addEventListener('click', () => {
+                this.deleteSchedule();
+            });
+        }
+        this.updateWeekLabel();
+        this.renderTimetable();
+        this.setupDragAndDrop();
+        this.loadSchedules(); // Initial load
+    }
+
+    async loadSchedules() {
+        try {
+            const weekStart = this.formatDate(this.currentWeekStart);
+            const url = `api/schedule_actions.php?action=get_schedules&class_id=${this.currentClassId}&session_id=${this.currentSessionId}&week_start=${weekStart}`;
+            const response = await fetch(url);
+            const result = await response.json();
+            if (result.success) {
+                this.schedules = result.schedules;
+                this.renderTimetable();
+                this.setupDragAndDrop();
+            } else {
+                this.schedules = [];
+                this.renderTimetable();
+            }
+        } catch (error) {
+            this.schedules = [];
+            this.renderTimetable();
+        }
+    }
+
+    changeWeek(offset) {
+        const newStart = new Date(this.currentWeekStart);
+        newStart.setDate(newStart.getDate() + offset * 7);
+        const allowedStart = new Date(this.allowedStart);
+        const allowedEnd = new Date(this.allowedEnd);
+        if (newStart < allowedStart || newStart > allowedEnd) return;
+        this.currentWeekStart = newStart;
+        this.updateWeekLabel();
+        this.renderTimetable();
+    }
+
+    updateWeekLabel() {
+        const weekStart = new Date(this.currentWeekStart);
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekStart.getDate() + 6);
+        document.getElementById('current_week_label').textContent =
+            this.formatDisplayDate(weekStart) + ' - ' + this.formatDisplayDate(weekEnd);
+    }
+
+    renderTimetable() {
+        const grid = document.getElementById('timetable_grid');
+        grid.innerHTML = '';
+        // Header row
+        const headerRow = document.createElement('div');
+        headerRow.className = 'timetable-header';
+        headerRow.textContent = 'Time';
+        grid.appendChild(headerRow);
+        // Day headers with day and date
+        for (let i = 0; i < this.days.length; i++) {
+            const dayHeader = document.createElement('div');
+            dayHeader.className = 'timetable-header';
+            const dayDate = new Date(this.currentWeekStart);
+            dayDate.setDate(dayDate.getDate() + i);
+            // Day name
+            const dayName = document.createElement('div');
+            dayName.textContent = this.days[i].charAt(0).toUpperCase() + this.days[i].slice(1);
+            // Date below
+            const dateLabel = document.createElement('div');
+            dateLabel.className = 'text-muted';
+            dateLabel.style.fontSize = '0.9em';
+            dateLabel.textContent = dayDate.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+            dayHeader.appendChild(dayName);
+            dayHeader.appendChild(dateLabel);
+            grid.appendChild(dayHeader);
+        }
+        // Time slots and cells
+        this.timeSlots.forEach(slot => {
+            // Time column
+            const timeCell = document.createElement('div');
+            timeCell.className = 'timetable-time';
+            timeCell.textContent = slot.display;
+            grid.appendChild(timeCell);
+            // Day columns
+            for (let i = 0; i < this.days.length; i++) {
+                const day = this.days[i];
+                const cell = document.createElement('div');
+                cell.className = 'timetable-cell';
+                cell.dataset.day = day;
+                cell.dataset.timeSlot = slot.id;
+                cell.dataset.startTime = slot.start;
+                cell.dataset.endTime = slot.end;
+                // Set the date for this cell
+                const cellDate = new Date(this.currentWeekStart);
+                cellDate.setDate(cellDate.getDate() + i);
+                cell.dataset.date = this.formatDate(cellDate);
+                // Add schedule block if exists
+                const schedule = this.schedules.find(s =>
+                    s.day_of_week === day &&
+                    s.start_time === slot.start &&
+                    s.schedule_date === cell.dataset.date
+                );
+                if (schedule) {
+                    this.addScheduleBlockToCell(cell, schedule);
+                }
+                // Click handler to open modal
+                cell.addEventListener('click', () => {
+                    this.openScheduleModal({
+                        subjectId: schedule ? schedule.subject_id : '',
+                        subjectName: schedule ? schedule.subject_name : ''
+                    }, cell, schedule || null);
+                });
+                grid.appendChild(cell);
+            }
+        });
+    }
+
+    setupDragAndDrop() {
+        // Make subjects draggable
+        const subjectItems = document.querySelectorAll('.subject-item');
+        subjectItems.forEach(item => {
+            item.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', JSON.stringify({
+                    subjectId: item.dataset.subjectId,
+                    subjectName: item.dataset.subjectName
+                }));
+                item.classList.add('dragging');
+            });
+            item.addEventListener('dragend', () => {
+                item.classList.remove('dragging');
+            });
+        });
+        // Setup drop zones
+        const timetableGrid = document.getElementById('timetable_grid');
+        timetableGrid.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            const cell = e.target.closest('.timetable-cell');
+            if (cell) {
+                cell.classList.add('drag-over');
+            }
+        });
+        timetableGrid.addEventListener('dragleave', (e) => {
+            const cell = e.target.closest('.timetable-cell');
+            if (cell) {
+                cell.classList.remove('drag-over');
+            }
+        });
+        timetableGrid.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const cell = e.target.closest('.timetable-cell');
+            if (cell) {
+                cell.classList.remove('drag-over');
+                const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+                this.openScheduleModal(data, cell);
+            }
+        });
+    }
+
+    addScheduleBlockToCell(cell, schedule) {
+        // Remove existing blocks
+        cell.innerHTML = '';
+        const block = document.createElement('div');
+        block.className = 'schedule-block';
+        block.dataset.scheduleId = schedule.id;
+        block.dataset.subjectId = schedule.subject_id;
+        block.dataset.subjectName = schedule.subject_name;
+        block.dataset.teacherName = schedule.teacher_name;
+        block.dataset.salleName = schedule.salle_name;
+        block.dataset.dayOfWeek = schedule.day_of_week;
+        block.dataset.startTime = schedule.start_time;
+        block.dataset.endTime = schedule.end_time;
+        block.innerHTML = `
+            <div class="subject-name">${schedule.subject_name}</div>
+            <div class="teacher-name">${schedule.teacher_name}</div>
+            <div class="salle-name">${schedule.salle_name}</div>
+        `;
+        cell.appendChild(block);
+    }
+
+    openScheduleModal(subjectData, cell, existingSchedule = null) {
+        // Restore your original modal logic here
+        const modal = new bootstrap.Modal(document.getElementById('scheduleModal'));
+        // Fill form data
+        document.getElementById('subject_id').value = subjectData.subjectId;
+        document.getElementById('subject_name').value = subjectData.subjectName;
+        document.getElementById('time_slot_id').value = cell.dataset.timeSlot;
+        document.getElementById('day_of_week').value = cell.dataset.day;
+        document.getElementById('start_time').value = cell.dataset.startTime;
+        document.getElementById('end_time').value = cell.dataset.endTime;
+        document.getElementById('schedule_date').value = cell.dataset.date;
+        document.getElementById('time_display').value = `${cell.dataset.startTime} - ${cell.dataset.endTime}`;
+        if (existingSchedule) {
+            document.getElementById('schedule_id').value = existingSchedule.id;
+            document.getElementById('teacher_id').value = existingSchedule.teacher_id;
+            document.getElementById('salle_id').value = existingSchedule.salle_id;
+            document.getElementById('delete_schedule').style.display = 'block';
+        } else {
+            document.getElementById('schedule_id').value = '';
+            document.getElementById('teacher_id').value = '';
+            document.getElementById('salle_id').value = '';
+            document.getElementById('delete_schedule').style.display = 'none';
+        }
+        // Reset form validation
+        document.getElementById('teacher_id').classList.remove('is-invalid');
+        document.getElementById('salle_id').classList.remove('is-invalid');
+        // Load teachers for this subject
+        this.loadTeachersForSubject(subjectData.subjectId);
+        modal.show();
+    }
+    async loadTeachersForSubject(subjectId) {
+        try {
+            const response = await fetch(`api/schedule_actions.php?action=get_teachers_by_subject&subject_id=${subjectId}`);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const result = await response.json();
+            if (result.success) {
+                const teacherSelect = document.getElementById('teacher_id');
+                const currentValue = teacherSelect.value;
+                teacherSelect.innerHTML = '<option value="">Select Teacher</option>';
+                result.teachers.forEach(teacher => {
+                    const option = document.createElement('option');
+                    option.value = teacher.id;
+                    option.textContent = teacher.name;
+                    if (teacher.id == currentValue) {
+                        option.selected = true;
+                    }
+                    teacherSelect.appendChild(option);
+                });
+                if (result.teachers.length === 0) {
+                    const option = document.createElement('option');
+                    option.value = '';
+                    option.textContent = 'No teachers available for this subject';
+                    option.disabled = true;
+                    teacherSelect.appendChild(option);
+                }
+            } else {
+                console.error('Error loading teachers:', result.message);
+            }
+        } catch (error) {
+            console.error('Error loading teachers for subject:', error);
+        }
+    }
+
+    async saveSchedule() {
+        // Gather form data
+        const form = document.getElementById('schedule_form');
+        const formData = new FormData(form);
+        formData.append('action', 'save');
+        formData.append('class_id', this.currentClassId);
+        formData.append('academic_session_id', this.currentSessionId);
+        // Show loading state
+        const saveButton = document.getElementById('save_schedule');
+        const originalText = saveButton.innerHTML;
+        saveButton.innerHTML = '<span class="loading"></span> Saving...';
+        saveButton.disabled = true;
+        try {
+            const response = await fetch('api/schedule_actions.php', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            if (result.success) {
+                // Properly close modal and remove backdrop
+                const modalEl = document.getElementById('scheduleModal');
+                const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                modalInstance.hide();
+                document.body.classList.remove('modal-open');
+                document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                this.loadSchedules();
+            } else {
+                alert(result.message || 'Error saving schedule');
+            }
+        } catch (error) {
+            alert('Error saving schedule: ' + error.message);
+        } finally {
+            saveButton.innerHTML = originalText;
+            saveButton.disabled = false;
+        }
+    }
+
+    async deleteSchedule() {
+        const scheduleId = document.getElementById('schedule_id').value;
+        if (!scheduleId) {
+            alert('No schedule selected for deletion.');
+            return;
+        }
+        if (!confirm('Are you sure you want to delete this schedule?')) {
+            return;
+        }
+        try {
+            const formData = new FormData();
+            formData.append('action', 'delete');
+            formData.append('schedule_id', scheduleId);
+            const response = await fetch('api/schedule_actions.php', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            if (result.success) {
+                const modalEl = document.getElementById('scheduleModal');
+                const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                modalInstance.hide();
+                document.body.classList.remove('modal-open');
+                document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                this.loadSchedules();
+            } else {
+                alert(result.message || 'Error deleting schedule');
+            }
+        } catch (error) {
+            alert('Error deleting schedule: ' + error.message);
+        }
+    }
+}
+
+// Initialize the timetable builder when the page loads
+document.addEventListener('DOMContentLoaded', () => {
+    new TimetableBuilder();
+});
+</script>
 
 <?php require_once 'includes/footer.php'; ?> 
