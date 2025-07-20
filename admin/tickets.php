@@ -1,18 +1,22 @@
 <?php
-// session_start(); // تمت إزالته لأن الجلسة تبدأ في header.php
+session_start();
 require_once 'includes/header.php';
 
-// تحقق من تسجيل الدخول
-$user_id = $_SESSION['user_id'] ?? null;
-if (!$user_id) {
+if (!isset($_SESSION['user_id'])) {
     header('Location: ../login.php');
     exit();
 }
-// جلب أدوار المستخدم
-$stmt = $pdo->prepare("SELECT ur.name FROM user_roles ur JOIN user_role_assignments ura ON ur.id = ura.role_id WHERE ura.user_id = ?");
-$stmt->execute([$user_id]);
-$user_roles = $stmt->fetchAll(PDO::FETCH_COLUMN);
-if (!in_array('admin', $user_roles) && !in_array('super_admin', $user_roles)) {
+// Always deny student and parent
+if (in_array($_SESSION['role'] ?? '', ['student', 'parent'])) {
+    header('Location: ../login.php');
+    exit();
+}
+
+$current_file = basename(__FILE__);
+$stmt = $pdo->prepare("SELECT DISTINCT nav_link FROM role_nav_links WHERE role_id IN (SELECT role_id FROM user_role_assignments WHERE user_id = ?)");
+$stmt->execute([$_SESSION['user_id']]);
+$allowed_links = $stmt->fetchAll(PDO::FETCH_COLUMN);
+if (!in_array($current_file, $allowed_links) && ($_SESSION['role'] ?? '') !== 'admin' && ($_SESSION['role'] ?? '') !== 'super_admin') {
     header('Location: ../login.php');
     exit();
 }
@@ -40,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 
                 if (!empty($response)) {
                     $stmt = $pdo->prepare("INSERT INTO ticket_responses (ticket_id, response, created_by) VALUES (?, ?, ?)");
-                    if ($stmt->execute([$ticket_id, $response, $user_id])) {
+                    if ($stmt->execute([$ticket_id, $response, $_SESSION['user_id']])) {
                         // Update ticket status to in_progress if it was open
                         $stmt = $pdo->prepare("UPDATE tickets SET status = 'in_progress', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'open'");
                         $stmt->execute([$ticket_id]);

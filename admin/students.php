@@ -1,4 +1,26 @@
 <?php
+session_start();
+require_once '../config/database.php';
+
+if (!isset($_SESSION['user_id'])) {
+    header('Location: ../login.php');
+    exit();
+}
+// Always deny student and parent
+if (in_array($_SESSION['role'] ?? '', ['student', 'parent'])) {
+    header('Location: ../login.php');
+    exit();
+}
+
+$current_file = basename(__FILE__);
+$stmt = $pdo->prepare("SELECT DISTINCT nav_link FROM role_nav_links WHERE role_id IN (SELECT role_id FROM user_role_assignments WHERE user_id = ?)");
+$stmt->execute([$_SESSION['user_id']]);
+$allowed_links = $stmt->fetchAll(PDO::FETCH_COLUMN);
+if (!in_array($current_file, $allowed_links) && ($_SESSION['role'] ?? '') !== 'admin' && ($_SESSION['role'] ?? '') !== 'super_admin') {
+    header('Location: ../login.php');
+    exit();
+}
+
 $page_title = "Students Management";
 require_once 'includes/header.php';
 
@@ -13,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $first_name = trim($_POST['first_name']);
                 $last_name = trim($_POST['last_name']);
                 $phone = trim($_POST['phone']);
-                $student_id = trim($_POST['student_id'] ?? '');
+                $student_id = trim($_POST['student_id']);
                 $class_id = $_POST['class_id'];
                 $academic_session_id = $_POST['academic_session_id'];
                 $enrollment_date = $_POST['enrollment_date'];
@@ -71,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $first_name = trim($_POST['first_name']);
                 $last_name = trim($_POST['last_name']);
                 $phone = trim($_POST['phone']);
-                $student_id = trim($_POST['student_id_number'] ?? '');
+                $student_id = trim($_POST['student_id_number']);
                 $class_id = $_POST['class_id'];
                 $academic_session_id = $_POST['academic_session_id'];
                 $enrollment_date = $_POST['enrollment_date'];

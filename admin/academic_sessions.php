@@ -1,4 +1,26 @@
 <?php
+session_start();
+require_once '../config/database.php';
+
+if (!isset($_SESSION['user_id'])) {
+    header('Location: ../login.php');
+    exit();
+}
+// Always deny student and parent
+if (in_array($_SESSION['role'] ?? '', ['student', 'parent'])) {
+    header('Location: ../login.php');
+    exit();
+}
+
+$current_file = basename(__FILE__);
+$stmt = $pdo->prepare("SELECT DISTINCT nav_link FROM role_nav_links WHERE role_id IN (SELECT role_id FROM user_role_assignments WHERE user_id = ?)");
+$stmt->execute([$_SESSION['user_id']]);
+$allowed_links = $stmt->fetchAll(PDO::FETCH_COLUMN);
+if (!in_array($current_file, $allowed_links) && ($_SESSION['role'] ?? '') !== 'admin' && ($_SESSION['role'] ?? '') !== 'super_admin') {
+    header('Location: ../login.php');
+    exit();
+}
+
 $page_title = "Academic Sessions";
 require_once 'includes/header.php';
 

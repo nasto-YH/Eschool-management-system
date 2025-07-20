@@ -32,56 +32,78 @@ $success = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
-    $role = $_POST['role'] ?? '';
     
     // Validate input
-    if (empty($username) || empty($password) || empty($role)) {
+    if (empty($username) || empty($password)) {
         $error = 'Please fill in all fields.';
     } else {
         try {
             $db = getDB();
-            
-            // Get user with role
+            // Get user and all their roles
             $sql = "SELECT u.*, ur.name as role_name 
                     FROM users u 
                     JOIN user_role_assignments ura ON u.id = ura.user_id 
                     JOIN user_roles ur ON ura.role_id = ur.id 
-                    WHERE u.username = ? AND ur.name = ? AND u.is_active = 1";
-            
-            $user = $db->fetch($sql, [$username, $role]);
-            
-            if ($user && password_verify($password, $user['password_hash'])) {
-                // Login successful
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['username'] = $user['username'];
-                $_SESSION['role'] = $user['role_name'];
-                $_SESSION['first_name'] = $user['first_name'];
-                $_SESSION['last_name'] = $user['last_name'];
-                
-                // Update last login
-                $db->query("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", [$user['id']]);
-                
-                // Redirect based on role
-                switch ($user['role_name']) {
-                    case 'super_admin':
-                    case 'admin':
+                    WHERE u.username = ? AND u.is_active = 1";
+            $roles = $db->fetchAll($sql, [$username]);
+            if ($roles) {
+                $user = $roles[0];
+                if (password_verify($password, $user['password_hash'])) {
+                    // Collect all roles
+                    $role_names = array_column($roles, 'role_name');
+                    // Allow login for all roles, redirect based on role
+                    if (in_array('admin', $role_names) || in_array('super_admin', $role_names)) {
+                        $_SESSION['user_id'] = $user['id'];
+                        $_SESSION['username'] = $user['username'];
+                        $_SESSION['role'] = in_array('admin', $role_names) ? 'admin' : 'super_admin';
+                        $_SESSION['first_name'] = $user['first_name'];
+                        $_SESSION['last_name'] = $user['last_name'];
+                        $db->query("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", [$user['id']]);
                         header('Location: admin/');
-                        break;
-                    case 'teacher':
+                        exit();
+                    } elseif (in_array('teacher', $role_names)) {
+                        $_SESSION['user_id'] = $user['id'];
+                        $_SESSION['username'] = $user['username'];
+                        $_SESSION['role'] = 'teacher';
+                        $_SESSION['first_name'] = $user['first_name'];
+                        $_SESSION['last_name'] = $user['last_name'];
+                        $db->query("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", [$user['id']]);
                         header('Location: teacher/');
-                        break;
-                    case 'student':
+                        exit();
+                    } elseif (in_array('student', $role_names)) {
+                        $_SESSION['user_id'] = $user['id'];
+                        $_SESSION['username'] = $user['username'];
+                        $_SESSION['role'] = 'student';
+                        $_SESSION['first_name'] = $user['first_name'];
+                        $_SESSION['last_name'] = $user['last_name'];
+                        $db->query("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", [$user['id']]);
                         header('Location: student/');
-                        break;
-                    case 'parent':
+                        exit();
+                    } elseif (in_array('parent', $role_names)) {
+                        $_SESSION['user_id'] = $user['id'];
+                        $_SESSION['username'] = $user['username'];
+                        $_SESSION['role'] = 'parent';
+                        $_SESSION['first_name'] = $user['first_name'];
+                        $_SESSION['last_name'] = $user['last_name'];
+                        $db->query("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", [$user['id']]);
                         header('Location: student/'); // Parents access student portal
-                        break;
-                    default:
-                        header('Location: index.php');
+                        exit();
+                    } else {
+                        // Custom role: redirect to a custom dashboard in admin
+                        $_SESSION['user_id'] = $user['id'];
+                        $_SESSION['username'] = $user['username'];
+                        $_SESSION['role'] = $role_names[0];
+                        $_SESSION['first_name'] = $user['first_name'];
+                        $_SESSION['last_name'] = $user['last_name'];
+                        $db->query("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", [$user['id']]);
+                        header('Location: admin/custom_dashboard.php');
+                        exit();
+                    }
+                } else {
+                    $error = 'Invalid username or password.';
                 }
-                exit();
             } else {
-                $error = 'Invalid username, password, or role.';
+                $error = 'Invalid username or password.';
             }
         } catch (Exception $e) {
             $error = 'Login failed. Please try again.';
@@ -286,41 +308,6 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
                             </div>
                         </div>
                         
-                        <div class="mb-4">
-                            <label class="form-label">Select Role</label>
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <div class="role-card" data-role="student">
-                                        <i class="fas fa-user-graduate role-icon"></i>
-                                        <h6>Student</h6>
-                                        <small class="text-muted">Access courses, grades, and schedule</small>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="role-card" data-role="teacher">
-                                        <i class="fas fa-chalkboard-teacher role-icon"></i>
-                                        <h6>Teacher</h6>
-                                        <small class="text-muted">Manage classes and grades</small>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="role-card" data-role="parent">
-                                        <i class="fas fa-users role-icon"></i>
-                                        <h6>Parent</h6>
-                                        <small class="text-muted">Monitor child's progress</small>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="role-card" data-role="super_admin">
-                                        <i class="fas fa-user-shield role-icon"></i>
-                                        <h6>Admin</h6>
-                                        <small class="text-muted">System administration</small>
-                                    </div>
-                                </div>
-                            </div>
-                            <input type="hidden" name="role" id="selectedRole" required>
-                        </div>
-                        
                         <div class="d-grid">
                             <button type="submit" class="btn btn-primary btn-login">
                                 <i class="fas fa-sign-in-alt me-2"></i>
@@ -371,20 +358,6 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Role selection
-        document.querySelectorAll('.role-card').forEach(card => {
-            card.addEventListener('click', function() {
-                // Remove selected class from all cards
-                document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
-                
-                // Add selected class to clicked card
-                this.classList.add('selected');
-                
-                // Set the hidden input value
-                document.getElementById('selectedRole').value = this.dataset.role;
-            });
-        });
-        
         // Password toggle
         document.getElementById('togglePassword').addEventListener('click', function() {
             const passwordInput = document.getElementById('password');

@@ -1,5 +1,7 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once '../config/database.php';
 
 // Check if user is logged in and has admin role
@@ -8,21 +10,17 @@ if (!isset($_SESSION['user_id'])) {
     exit();
 }
 
-// Get user roles
+// Get user roles and IDs
 $stmt = $pdo->prepare("
-    SELECT ur.name 
+    SELECT ur.id, ur.name 
     FROM user_roles ur 
     JOIN user_role_assignments ura ON ur.id = ura.role_id 
     WHERE ura.user_id = ?
 ");
 $stmt->execute([$_SESSION['user_id']]);
-$user_roles = $stmt->fetchAll(PDO::FETCH_COLUMN);
-
-// Check if user has admin or super_admin role
-if (!in_array('admin', $user_roles) && !in_array('super_admin', $user_roles)) {
-    header('Location: ../login.php');
-    exit();
-}
+$user_roles = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$user_role_names = array_column($user_roles, 'name');
+$user_role_ids = array_column($user_roles, 'id');
 
 // Get user info
 $stmt = $pdo->prepare("SELECT first_name, last_name, email FROM users WHERE id = ?");
@@ -30,6 +28,35 @@ $stmt->execute([$_SESSION['user_id']]);
 $current_user = $stmt->fetch();
 
 $page_title = isset($page_title) ? $page_title : 'Admin Dashboard';
+
+// Dynamically get allowed nav links for this user
+$nav_links = [];
+if (!empty($user_role_ids)) {
+    $in = str_repeat('?,', count($user_role_ids) - 1) . '?';
+    $stmt = $pdo->prepare("SELECT DISTINCT nav_link FROM role_nav_links WHERE role_id IN ($in)");
+    $stmt->execute($user_role_ids);
+    $nav_links = $stmt->fetchAll(PDO::FETCH_COLUMN);
+}
+
+// Map nav_link to label and icon (same as in role_management.php)
+$all_nav_links = [
+    'index.php' => ['Dashboard', 'fas fa-tachometer-alt'],
+    'academic_sessions.php' => ['Academic Sessions', 'fas fa-calendar-alt'],
+    'classes.php' => ['Classes', 'fas fa-chalkboard'],
+    'salles.php' => ['Salles', 'fas fa-door-open'],
+    'subjects.php' => ['Subjects', 'fas fa-book'],
+    'teachers.php' => ['Teachers', 'fas fa-user-tie'],
+    'students.php' => ['Students', 'fas fa-user-graduate'],
+    'schedules.php' => ['Schedules', 'fas fa-clock'],
+    'exams.php' => ['Exams', 'fas fa-file-alt'],
+    'grades.php' => ['Grades', 'fas fa-chart-line'],
+    'attendance.php' => ['Attendance', 'fas fa-clipboard-check'],
+    'payments.php' => ['Payments', 'fas fa-credit-card'],
+    'events.php' => ['Events', 'fas fa-calendar'],
+    'tickets.php' => ['Tickets', 'fas fa-ticket-alt'],
+    'settings.php' => ['Settings', 'fas fa-cog'],
+    'profile.php' => ['Profile', 'fas fa-user'],
+];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -129,112 +156,25 @@ $page_title = isset($page_title) ? $page_title : 'Admin Dashboard';
                         </h4>
                         <small class="text-white-50">Admin Panel</small>
                     </div>
-                    
                     <ul class="nav flex-column">
+                        <?php foreach ($all_nav_links as $file => [$label, $icon]):
+                            if (!in_array($file, $nav_links)) continue;
+                        ?>
                         <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'index.php' ? 'active' : ''; ?>" href="index.php">
-                                <i class="fas fa-tachometer-alt"></i>
-                                Dashboard
+                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == $file ? 'active' : ''; ?>" href="<?php echo $file; ?>">
+                                <i class="<?php echo $icon; ?>"></i>
+                                <?php echo htmlspecialchars($label); ?>
                             </a>
                         </li>
-                        
+                        <?php endforeach; ?>
+                        <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
                         <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'academic_sessions.php' ? 'active' : ''; ?>" href="academic_sessions.php">
-                                <i class="fas fa-calendar-alt"></i>
-                                Academic Sessions
+                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'role_management.php' ? 'active' : ''; ?>" href="role_management.php">
+                                <i class="fas fa-users-cog"></i>
+                                Role Management
                             </a>
                         </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'classes.php' ? 'active' : ''; ?>" href="classes.php">
-                                <i class="fas fa-chalkboard"></i>
-                                Classes
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'salles.php' ? 'active' : ''; ?>" href="salles.php">
-                                <i class="fas fa-door-open"></i>
-                                Salles
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'subjects.php' ? 'active' : ''; ?>" href="subjects.php">
-                                <i class="fas fa-book"></i>
-                                Subjects
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'teachers.php' ? 'active' : ''; ?>" href="teachers.php">
-                                <i class="fas fa-user-tie"></i>
-                                Teachers
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'students.php' ? 'active' : ''; ?>" href="students.php">
-                                <i class="fas fa-user-graduate"></i>
-                                Students
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'schedules.php' ? 'active' : ''; ?>" href="schedules.php">
-                                <i class="fas fa-clock"></i>
-                                Schedules
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'exams.php' ? 'active' : ''; ?>" href="exams.php">
-                                <i class="fas fa-file-alt"></i>
-                                Exams
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'grades.php' ? 'active' : ''; ?>" href="grades.php">
-                                <i class="fas fa-chart-line"></i>
-                                Grades
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'attendance.php' ? 'active' : ''; ?>" href="attendance.php">
-                                <i class="fas fa-clipboard-check"></i>
-                                Attendance
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'payments.php' ? 'active' : ''; ?>" href="payments.php">
-                                <i class="fas fa-credit-card"></i>
-                                Payments
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'events.php' ? 'active' : ''; ?>" href="events.php">
-                                <i class="fas fa-calendar"></i>
-                                Events
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'tickets.php' ? 'active' : ''; ?>" href="tickets.php">
-                                <i class="fas fa-ticket-alt"></i>
-                                Tickets
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'settings.php' ? 'active' : ''; ?>" href="settings.php">
-                                <i class="fas fa-cog"></i>
-                                Settings
-                            </a>
-                        </li>
+                        <?php endif; ?>
                     </ul>
                 </div>
             </nav>
@@ -264,14 +204,3 @@ $page_title = isset($page_title) ? $page_title : 'Admin Dashboard';
                     </div>
                 </nav>
                 
-                <!-- Page content -->
-                <div class="container-fluid">
-                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                        <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-                        <div class="btn-toolbar mb-2 mb-md-0">
-                            <div class="btn-group me-2">
-                                <button type="button" class="btn btn-sm btn-outline-secondary">Export</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary">Print</button>
-                            </div>
-                        </div>
-                    </div> 

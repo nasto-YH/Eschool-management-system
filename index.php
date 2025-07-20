@@ -124,12 +124,16 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
                                 <i class="fas fa-user"></i> Dashboard
                             </a>
                             <ul class="dropdown-menu">
-                                <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'super_admin'): ?>
+                                <?php if ($_SESSION['role'] === 'super_admin' || $_SESSION['role'] === 'admin'): ?>
                                     <li><a class="dropdown-item" href="admin/">Admin Panel</a></li>
-                                <?php elseif (isset($_SESSION['role']) && $_SESSION['role'] === 'teacher'): ?>
+                                <?php elseif ($_SESSION['role'] === 'teacher'): ?>
                                     <li><a class="dropdown-item" href="teacher/">Teacher Panel</a></li>
-                                <?php elseif (isset($_SESSION['role']) && $_SESSION['role'] === 'student'): ?>
+                                <?php elseif ($_SESSION['role'] === 'student'): ?>
                                     <li><a class="dropdown-item" href="student/">Student Panel</a></li>
+                                <?php elseif ($_SESSION['role'] === 'parent'): ?>
+                                    <li><a class="dropdown-item" href="student/">Parent Panel</a></li>
+                                <?php else: ?>
+                                    <li><a class="dropdown-item" href="admin/custom_dashboard.php">Dashboard</a></li>
                                 <?php endif; ?>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item" href="logout.php">Logout</a></li>
