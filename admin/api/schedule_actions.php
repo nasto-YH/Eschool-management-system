@@ -61,6 +61,10 @@ try {
             handleGetSubsessions($pdo);
             break;
             
+        case 'copy_week':
+            handleCopyWeek($pdo);
+            break;
+            
         default:
             echo json_encode(['success' => false, 'message' => 'Invalid action: ' . $action]);
     }
@@ -235,8 +239,12 @@ function handleSaveSchedule($pdo) {
 }
 
 function handleDeleteSchedule($pdo) {
-    $input = json_decode(file_get_contents('php://input'), true);
-    $schedule_id = $input['schedule_id'] ?? null;
+    // دعم استقبال schedule_id من POST أو JSON
+    $schedule_id = $_POST['schedule_id'] ?? null;
+    if (!$schedule_id) {
+        $input = json_decode(file_get_contents('php://input'), true);
+        $schedule_id = $input['schedule_id'] ?? null;
+    }
 
     if (!$schedule_id) {
         echo json_encode(['success' => false, 'message' => 'Schedule ID is required']);
@@ -468,5 +476,61 @@ function handleGetSubsessions($pdo) {
     $subsessions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     echo json_encode(['success' => true, 'subsessions' => $subsessions]);
+}
+
+function handleCopyWeek($pdo) {
+    $class_id = $_POST['class_id'] ?? null;
+    $session_id = $_POST['session_id'] ?? null;
+    $source_week_start = $_POST['source_week_start'] ?? null;
+    $target_week_start = $_POST['target_week_start'] ?? null;
+    if (!$class_id || !$session_id || !$source_week_start || !$target_week_start) {
+        echo json_encode(['success' => false, 'message' => 'Missing required parameters.']);
+        return;
+    }
+    $source_start = new DateTime($source_week_start);
+    $target_start = new DateTime($target_week_start);
+    $interval_days = $target_start->diff($source_start)->days;
+    // جلب جميع الحصص في أسبوع المصدر
+    $source_end = clone $source_start;
+    $source_end->modify('+6 days');
+    $stmt = $pdo->prepare("SELECT * FROM class_schedules WHERE class_id = ? AND academic_session_id = ? AND schedule_date >= ? AND schedule_date <= ?");
+    $stmt->execute([$class_id, $session_id, $source_start->format('Y-m-d'), $source_end->format('Y-m-d')]);
+    $schedules = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (!$schedules) {
+        echo json_encode(['success' => false, 'message' => 'No schedules found in the source week.']);
+        return;
+    }
+    $inserted = 0;
+    foreach ($schedules as $sch) {
+        // احسب اليوم الجديد
+        $src_date = new DateTime($sch['schedule_date']);
+        $days_offset = $src_date->diff($source_start)->days;
+        $new_date = clone $target_start;
+        $new_date->modify("+{$days_offset} days");
+        // تحقق من عدم وجود حصة في نفس الوقت في الأسبوع الهدف
+        $stmt2 = $pdo->prepare("SELECT COUNT(*) FROM class_schedules WHERE class_id = ? AND academic_session_id = ? AND schedule_date = ? AND time_slot_id = ?");
+        $stmt2->execute([$class_id, $session_id, $new_date->format('Y-m-d'), $sch['time_slot_id']]);
+        if ($stmt2->fetchColumn() > 0) {
+            continue; // تجاوز إذا هناك تعارض
+        }
+        // انسخ الحصة
+        $stmt3 = $pdo->prepare("INSERT INTO class_schedules (class_id, subject_id, teacher_id, salle_id, time_slot_id, academic_session_id, schedule_date, academic_subsession_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())");
+        $stmt3->execute([
+            $sch['class_id'],
+            $sch['subject_id'],
+            $sch['teacher_id'],
+            $sch['salle_id'],
+            $sch['time_slot_id'],
+            $sch['academic_session_id'],
+            $new_date->format('Y-m-d'),
+            $sch['academic_subsession_id']
+        ]);
+        $inserted++;
+    }
+    if ($inserted > 0) {
+        echo json_encode(['success' => true, 'message' => "Copied $inserted schedules to target week."]);
+    } else {
+        echo json_encode(['success' => false, 'message' => 'No schedules copied (possible conflicts in target week).']);
+    }
 }
 ?> 

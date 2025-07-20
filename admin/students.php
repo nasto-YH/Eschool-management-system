@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $first_name = trim($_POST['first_name']);
                 $last_name = trim($_POST['last_name']);
                 $phone = trim($_POST['phone']);
-                $student_id = trim($_POST['student_id']);
+                $student_id = trim($_POST['student_id'] ?? '');
                 $class_id = $_POST['class_id'];
                 $academic_session_id = $_POST['academic_session_id'];
                 $enrollment_date = $_POST['enrollment_date'];
@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $first_name = trim($_POST['first_name']);
                 $last_name = trim($_POST['last_name']);
                 $phone = trim($_POST['phone']);
-                $student_id = trim($_POST['student_id_number']);
+                $student_id = trim($_POST['student_id_number'] ?? '');
                 $class_id = $_POST['class_id'];
                 $academic_session_id = $_POST['academic_session_id'];
                 $enrollment_date = $_POST['enrollment_date'];

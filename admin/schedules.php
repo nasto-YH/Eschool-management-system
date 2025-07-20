@@ -282,7 +282,17 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
                     
                     <div class="mb-3">
                         <label class="form-label">Time Slot</label>
-                        <input type="text" class="form-control" id="time_display" readonly>
+                        <div class="row g-2">
+                            <div class="col">
+                                <label for="custom_start_time" class="form-label">Start Time</label>
+                                <input type="time" class="form-control" id="custom_start_time" name="custom_start_time">
+                            </div>
+                            <div class="col">
+                                <label for="custom_end_time" class="form-label">End Time</label>
+                                <input type="time" class="form-control" id="custom_end_time" name="custom_end_time">
+                            </div>
+                        </div>
+                        <input type="hidden" class="form-control" id="time_display" readonly>
                     </div>
                 </form>
             </div>
@@ -307,6 +317,32 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
                 <div id="summary_content">
                     <!-- Summary will be loaded here -->
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Copy Week Modal -->
+<div class="modal fade" id="copyWeekModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Copy Week</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="copy_week_form">
+                    <div class="mb-3">
+                        <label for="target_week_start" class="form-label">Select Target Week Start Date</label>
+                        <input type="date" class="form-control" id="target_week_start" name="target_week_start" required>
+                        <small class="form-text text-muted">The week you want to copy the schedule to.</small>
+                    </div>
+                </form>
+                <div id="copy_week_status" class="mt-2"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirm_copy_week">Copy</button>
             </div>
         </div>
     </div>
@@ -366,7 +402,6 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
     color: white;
     padding: 8px;
     border-radius: 4px;
-    margin: 2px;
     cursor: pointer;
     font-size: 0.8em;
     position: relative;
@@ -622,6 +657,52 @@ class TimetableBuilder {
         this.renderTimetable();
         this.setupDragAndDrop();
         this.loadSchedules(); // Initial load
+        document.getElementById('copy_week_btn').addEventListener('click', () => {
+            // افتح المودال
+            const modal = new bootstrap.Modal(document.getElementById('copyWeekModal'));
+            // عيّن تاريخ البداية الحالي كقيمة افتراضية للأسبوع الهدف (أو الأسبوع التالي)
+            const weekStart = this.formatDate(this.currentWeekStart);
+            const targetInput = document.getElementById('target_week_start');
+            const nextWeek = new Date(this.currentWeekStart);
+            nextWeek.setDate(nextWeek.getDate() + 7);
+            targetInput.value = this.formatDate(nextWeek);
+            document.getElementById('copy_week_status').innerHTML = '';
+            modal.show();
+        });
+        document.getElementById('confirm_copy_week').addEventListener('click', async () => {
+            const targetDate = document.getElementById('target_week_start').value;
+            if (!targetDate) {
+                document.getElementById('copy_week_status').innerHTML = '<div class="alert alert-danger">Please select a target week start date.</div>';
+                return;
+            }
+            document.getElementById('copy_week_status').innerHTML = '<span class="loading"></span> Copying...';
+            // أرسل الطلب إلى السيرفر
+            const weekStart = this.formatDate(this.currentWeekStart);
+            const url = `api/schedule_actions.php?action=copy_week`;
+            const formData = new FormData();
+            formData.append('class_id', this.currentClassId);
+            formData.append('session_id', this.currentSessionId);
+            formData.append('source_week_start', weekStart);
+            formData.append('target_week_start', targetDate);
+            try {
+                const response = await fetch(url, { method: 'POST', body: formData });
+                const result = await response.json();
+                if (result.success) {
+                    document.getElementById('copy_week_status').innerHTML = '<div class="alert alert-success">Week copied successfully!</div>';
+                    // أعد تحميل الجدول للأسبوع الهدف
+                    this.currentWeekStart = new Date(targetDate);
+                    this.updateWeekLabel();
+                    this.loadSchedules();
+                    setTimeout(() => {
+                        bootstrap.Modal.getInstance(document.getElementById('copyWeekModal')).hide();
+                    }, 1000);
+                } else {
+                    document.getElementById('copy_week_status').innerHTML = `<div class="alert alert-danger">${result.message || 'Error copying week.'}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('copy_week_status').innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
+            }
+        });
     }
 
     async loadSchedules() {
@@ -652,7 +733,7 @@ class TimetableBuilder {
         if (newStart < allowedStart || newStart > allowedEnd) return;
         this.currentWeekStart = newStart;
         this.updateWeekLabel();
-        this.renderTimetable();
+        this.loadSchedules();
     }
 
     updateWeekLabel() {
@@ -689,8 +770,10 @@ class TimetableBuilder {
             dayHeader.appendChild(dateLabel);
             grid.appendChild(dayHeader);
         }
+        // تتبع الخانات المغطاة
+        const coveredCells = {};
         // Time slots and cells
-        this.timeSlots.forEach(slot => {
+        this.timeSlots.forEach((slot, slotIdx) => {
             // Time column
             const timeCell = document.createElement('div');
             timeCell.className = 'timetable-time';
@@ -709,14 +792,45 @@ class TimetableBuilder {
                 const cellDate = new Date(this.currentWeekStart);
                 cellDate.setDate(cellDate.getDate() + i);
                 cell.dataset.date = this.formatDate(cellDate);
-                // Add schedule block if exists
-                const schedule = this.schedules.find(s =>
-                    s.day_of_week === day &&
-                    s.start_time === slot.start &&
-                    s.schedule_date === cell.dataset.date
-                );
+                // مفتاح الخانة
+                const cellKey = `${cell.dataset.date}_${day}_${slot.start}`;
+                // إذا كانت هذه الخانة مغطاة مسبقاً، لا ترسم أي شيء
+                if (coveredCells[cellKey]) {
+                    grid.appendChild(cell);
+                    continue;
+                }
+                // ابحث عن حصة تبدأ في هذه الخانة
+                const schedule = this.schedules.find(s => {
+                    if (s.day_of_week !== day || s.schedule_date !== cell.dataset.date) return false;
+                    // وقت الحصة
+                    const schStart = s.start_time;
+                    // وقت الخانة
+                    const slotStart = slot.start;
+                    // تحويل للثواني
+                    function toSec(t) { const [h,m,s] = t.split(':'); return parseInt(h)*3600+parseInt(m)*60+parseInt(s); }
+                    const schStartSec = toSec(schStart);
+                    const slotStartSec = toSec(slotStart);
+                    // الحصة تبدأ داخل هذه الخانة
+                    return (schStartSec >= slotStartSec && schStartSec < slotStartSec + 3600);
+                });
                 if (schedule) {
-                    this.addScheduleBlockToCell(cell, schedule);
+                    // احسب كم خانة تغطيها الحصة
+                    const schStartMin = (() => { const [h,m,s]=schedule.start_time.split(':'); return parseInt(h)*60+parseInt(m)+(parseInt(s)||0)/60; })();
+                    const schEndMin = (() => { const [h,m,s]=schedule.end_time.split(':'); return parseInt(h)*60+parseInt(m)+(parseInt(s)||0)/60; })();
+                    const slotStartMin = (() => { const [h,m,s]=slot.start.split(':'); return parseInt(h)*60+parseInt(m)+(parseInt(s)||0)/60; })();
+                    let durationMin = schEndMin - schStartMin;
+                    let slotDuration = 60; // كل خانة ساعة
+                    let slotsCovered = Math.ceil(durationMin / slotDuration);
+                    // غطِ الخانات التالية
+                    for (let k = 0; k < slotsCovered; k++) {
+                        const nextSlotIdx = slotIdx + k;
+                        if (nextSlotIdx >= this.timeSlots.length) break;
+                        const nextSlot = this.timeSlots[nextSlotIdx];
+                        const nextCellKey = `${cell.dataset.date}_${day}_${nextSlot.start}`;
+                        coveredCells[nextCellKey] = true;
+                    }
+                    // مرر عدد الخانات المغطاة إلى addScheduleBlockToCell
+                    this.addScheduleBlockToCell(cell, schedule, slotsCovered, schStartMin, slotStartMin, durationMin);
                 }
                 // Click handler to open modal
                 cell.addEventListener('click', () => {
@@ -771,8 +885,7 @@ class TimetableBuilder {
         });
     }
 
-    addScheduleBlockToCell(cell, schedule) {
-        // Remove existing blocks
+    addScheduleBlockToCell(cell, schedule, slotsCovered = 1, schStartMin = null, slotStartMin = null, durationMin = null) {
         cell.innerHTML = '';
         const block = document.createElement('div');
         block.className = 'schedule-block';
@@ -784,11 +897,35 @@ class TimetableBuilder {
         block.dataset.dayOfWeek = schedule.day_of_week;
         block.dataset.startTime = schedule.start_time;
         block.dataset.endTime = schedule.end_time;
+        // حساب top و height للبلوك الطويل
+        let top = 0;
+        if (schStartMin !== null && slotStartMin !== null) {
+            if (schStartMin > slotStartMin) {
+                top = ((schStartMin - slotStartMin) / 60) * 100;
+            }
+        }
+        let height = 100 * slotsCovered;
+        if (durationMin !== null) {
+            height = (durationMin / 60) * 100;
+            if (height > 100) {
+                height *= 1.037;
+            }
+        }
+        
+        block.style.position = 'absolute';
+        block.style.left = '0';
+        block.style.right = '0';
+        block.style.width = '100%';
+        block.style.top = top + '%';
+        block.style.height = height + '%';
+        block.style.zIndex = 2;
+        block.style.boxSizing = 'border-box';
         block.innerHTML = `
             <div class="subject-name">${schedule.subject_name}</div>
             <div class="teacher-name">${schedule.teacher_name}</div>
             <div class="salle-name">${schedule.salle_name}</div>
         `;
+        cell.style.position = 'relative';
         cell.appendChild(block);
     }
 
@@ -816,11 +953,15 @@ class TimetableBuilder {
             document.getElementById('teacher_id').value = existingSchedule.teacher_id;
             document.getElementById('salle_id').value = existingSchedule.salle_id;
             document.getElementById('delete_schedule').style.display = 'block';
+            document.getElementById('custom_start_time').value = existingSchedule.start_time ? existingSchedule.start_time.slice(0,5) : '';
+            document.getElementById('custom_end_time').value = existingSchedule.end_time ? existingSchedule.end_time.slice(0,5) : '';
         } else {
             document.getElementById('schedule_id').value = '';
             document.getElementById('teacher_id').value = '';
             document.getElementById('salle_id').value = '';
             document.getElementById('delete_schedule').style.display = 'none';
+            document.getElementById('custom_start_time').value = cell.dataset.startTime ? cell.dataset.startTime.slice(0,5) : '';
+            document.getElementById('custom_end_time').value = cell.dataset.endTime ? cell.dataset.endTime.slice(0,5) : '';
         }
         // Reset form validation
         document.getElementById('teacher_id').classList.remove('is-invalid');
@@ -873,6 +1014,10 @@ class TimetableBuilder {
         formData.append('action', 'save');
         formData.append('class_id', this.currentClassId);
         formData.append('academic_session_id', this.currentSessionId);
+        formData.append('custom_start_time', document.getElementById('custom_start_time').value);
+        formData.append('custom_end_time', document.getElementById('custom_end_time').value);
+        formData.set('start_time', document.getElementById('custom_start_time').value);
+        formData.set('end_time', document.getElementById('custom_end_time').value);
         // Show loading state
         const saveButton = document.getElementById('save_schedule');
         const originalText = saveButton.innerHTML;

@@ -1,6 +1,21 @@
 <?php
-$page_title = "Tickets Management";
+// session_start(); // تمت إزالته لأن الجلسة تبدأ في header.php
 require_once 'includes/header.php';
+
+// تحقق من تسجيل الدخول
+$user_id = $_SESSION['user_id'] ?? null;
+if (!$user_id) {
+    header('Location: ../login.php');
+    exit();
+}
+// جلب أدوار المستخدم
+$stmt = $pdo->prepare("SELECT ur.name FROM user_roles ur JOIN user_role_assignments ura ON ur.id = ura.role_id WHERE ura.user_id = ?");
+$stmt->execute([$user_id]);
+$user_roles = $stmt->fetchAll(PDO::FETCH_COLUMN);
+if (!in_array('admin', $user_roles) && !in_array('super_admin', $user_roles)) {
+    header('Location: ../login.php');
+    exit();
+}
 
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -254,7 +269,7 @@ $teachers = $stmt->fetchAll();
                             </td>
                             <td><?php echo date('M j, Y', strtotime($ticket['created_at'])); ?></td>
                             <td>
-                                <a href="?view=<?php echo $ticket['id']; ?>" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#ticketModal">
+                                <a href="#" class="btn btn-sm btn-outline-primary view-ticket-btn" data-ticket-id="<?php echo $ticket['id']; ?>" data-bs-toggle="modal" data-bs-target="#ticketModal">
                                     <i class="fas fa-eye"></i>
                                 </a>
                                 <button onclick="confirmDelete('?delete=<?php echo $ticket['id']; ?>', 'Are you sure you want to delete this ticket?')" 
@@ -270,120 +285,28 @@ $teachers = $stmt->fetchAll();
     </div>
 </div>
 
-<!-- Ticket Details Modal -->
-<?php if ($ticket_details): ?>
+<!-- Ticket Details Modal (فارغ، سيتم ملؤه عبر AJAX) -->
 <div class="modal fade" id="ticketModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Ticket #<?php echo htmlspecialchars($ticket_details['ticket_number']); ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <strong>Title:</strong> <?php echo htmlspecialchars($ticket_details['title']); ?>
-                    </div>
-                    <div class="col-md-6">
-                        <strong>Category:</strong> <?php echo htmlspecialchars($ticket_details['category_name']); ?>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <strong>Created By:</strong> <?php echo htmlspecialchars($ticket_details['created_by_name']); ?>
-                    </div>
-                    <div class="col-md-6">
-                        <strong>Created:</strong> <?php echo date('M j, Y H:i', strtotime($ticket_details['created_at'])); ?>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <strong>Priority:</strong> 
-                        <span class="badge bg-<?php echo $ticket_details['priority'] == 'high' ? 'danger' : ($ticket_details['priority'] == 'medium' ? 'warning' : 'secondary'); ?>">
-                            <?php echo ucfirst($ticket_details['priority']); ?>
-                        </span>
-                    </div>
-                    <div class="col-md-6">
-                        <strong>Status:</strong> 
-                        <span class="badge bg-<?php echo $ticket_details['status'] == 'open' ? 'danger' : ($ticket_details['status'] == 'in_progress' ? 'warning' : 'success'); ?>">
-                            <?php echo ucfirst(str_replace('_', ' ', $ticket_details['status'])); ?>
-                        </span>
-                    </div>
-                </div>
-                
-                <div class="mb-3">
-                    <strong>Description:</strong>
-                    <div class="border rounded p-3 bg-light">
-                        <?php echo nl2br(htmlspecialchars($ticket_details['description'])); ?>
-                    </div>
-                </div>
-                
-                <!-- Update Status Form -->
-                <form method="POST" class="mb-4">
-                    <input type="hidden" name="action" value="update_status">
-                    <input type="hidden" name="ticket_id" value="<?php echo $ticket_details['id']; ?>">
-                    <div class="row">
-                        <div class="col-md-4">
-                            <label for="status" class="form-label">Status</label>
-                            <select class="form-control" name="status" required>
-                                <option value="open" <?php echo $ticket_details['status'] == 'open' ? 'selected' : ''; ?>>Open</option>
-                                <option value="in_progress" <?php echo $ticket_details['status'] == 'in_progress' ? 'selected' : ''; ?>>In Progress</option>
-                                <option value="resolved" <?php echo $ticket_details['status'] == 'resolved' ? 'selected' : ''; ?>>Resolved</option>
-                                <option value="closed" <?php echo $ticket_details['status'] == 'closed' ? 'selected' : ''; ?>>Closed</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label for="assigned_to" class="form-label">Assign To</label>
-                            <select class="form-control" name="assigned_to">
-                                <option value="">Unassigned</option>
-                                <?php foreach ($teachers as $teacher): ?>
-                                    <option value="<?php echo $teacher['id']; ?>" <?php echo $ticket_details['assigned_to'] == $teacher['id'] ? 'selected' : ''; ?>>
-                                        <?php echo htmlspecialchars($teacher['name']); ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">&nbsp;</label>
-                            <div>
-                                <button type="submit" class="btn btn-primary">Update Status</button>
-                            </div>
-                        </div>
-                    </div>
-                </form>
-                
-                <!-- Responses -->
-                <h6>Responses</h6>
-                <?php if (empty($ticket_responses)): ?>
-                    <p class="text-muted">No responses yet.</p>
-                <?php else: ?>
-                    <?php foreach ($ticket_responses as $response): ?>
-                        <div class="border rounded p-3 mb-2">
-                            <div class="d-flex justify-content-between">
-                                <strong><?php echo htmlspecialchars($response['responder_name']); ?></strong>
-                                <small class="text-muted"><?php echo date('M j, Y H:i', strtotime($response['created_at'])); ?></small>
-                            </div>
-                            <div class="mt-2">
-                                <?php echo nl2br(htmlspecialchars($response['response'])); ?>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-                
-                <!-- Add Response Form -->
-                <form method="POST" class="mt-3">
-                    <input type="hidden" name="action" value="add_response">
-                    <input type="hidden" name="ticket_id" value="<?php echo $ticket_details['id']; ?>">
-                    <div class="mb-3">
-                        <label for="response" class="form-label">Add Response</label>
-                        <textarea class="form-control" name="response" rows="3" placeholder="Enter your response..."></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-success">Add Response</button>
-                </form>
+            <div class="modal-body text-center p-5">
+                <span class="loading"></span> Loading...
             </div>
         </div>
     </div>
 </div>
-<?php endif; ?>
+<script>
+document.querySelectorAll('.view-ticket-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const ticketId = this.getAttribute('data-ticket-id');
+        fetch('api/ticket_details.php?id=' + ticketId)
+            .then(res => res.text())
+            .then(html => {
+                document.querySelector('#ticketModal .modal-content').innerHTML = html;
+            });
+    });
+});
+</script>
 
 <?php require_once 'includes/footer.php'; ?> 

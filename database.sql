@@ -1119,7 +1119,7 @@ ALTER TABLE `classes`
 --
 ALTER TABLE `class_schedules`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `unique_schedule` (`class_id`,`time_slot_id`,`academic_session_id`),
+  ADD UNIQUE KEY `unique_schedule` (`class_id`,`time_slot_id`,`academic_session_id`,`schedule_date`),
   ADD KEY `subject_id` (`subject_id`),
   ADD KEY `time_slot_id` (`time_slot_id`),
   ADD KEY `idx_class_schedules_class` (`class_id`),
