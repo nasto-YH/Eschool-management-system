@@ -308,6 +308,7 @@ CREATE TABLE `exam_schedules` (
   `id` int(11) NOT NULL,
   `title` varchar(255) NOT NULL,
   `subject_id` int(11) NOT NULL,
+  `teacher_id` int(11) DEFAULT NULL,
   `class_id` int(11) NOT NULL,
   `salle_id` int(11) NOT NULL,
   `exam_type_id` int(11) NOT NULL,
@@ -1168,6 +1169,18 @@ ALTER TABLE `exam_schedules`
   ADD KEY `academic_subsession_id` (`academic_subsession_id`);
 
 --
+-- Index pour la table `exam_schedules`
+--
+ALTER TABLE `exam_schedules`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `subject_id` (`subject_id`),
+  ADD KEY `teacher_id` (`teacher_id`),
+  ADD KEY `class_id` (`class_id`),
+  ADD KEY `salle_id` (`salle_id`),
+  ADD KEY `exam_type_id` (`exam_type_id`),
+  ADD KEY `academic_session_id` (`academic_session_id`),
+  ADD KEY `academic_subsession_id` (`academic_subsession_id`);
+
 -- Index pour la table `exam_types`
 --
 ALTER TABLE `exam_types`
@@ -1634,12 +1647,15 @@ ALTER TABLE `events`
 -- Contraintes pour la table `exam_schedules`
 --
 ALTER TABLE `exam_schedules`
+  ADD COLUMN `teacher_id` int(11) DEFAULT NULL,
+  ADD INDEX `teacher_id` (`teacher_id`),
   ADD CONSTRAINT `exam_schedules_ibfk_1` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `exam_schedules_ibfk_2` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `exam_schedules_ibfk_3` FOREIGN KEY (`salle_id`) REFERENCES `salles` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `exam_schedules_ibfk_4` FOREIGN KEY (`exam_type_id`) REFERENCES `exam_types` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `exam_schedules_ibfk_5` FOREIGN KEY (`academic_session_id`) REFERENCES `academic_sessions` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `exam_schedules_ibfk_6` FOREIGN KEY (`academic_subsession_id`) REFERENCES `academic_subsessions` (`id`) ON DELETE CASCADE;
+  ADD CONSTRAINT `exam_schedules_ibfk_6` FOREIGN KEY (`academic_subsession_id`) REFERENCES `academic_subsessions` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_exam_teacher` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`id`) ON DELETE SET NULL;
 
 --
 -- Contraintes pour la table `notifications`

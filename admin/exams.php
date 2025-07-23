@@ -9,6 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             case 'add':
                 $title = trim($_POST['title']);
                 $subject_id = $_POST['subject_id'];
+                $teacher_id = $_POST['teacher_id'];
                 $class_id = $_POST['class_id'];
                 $salle_id = $_POST['salle_id'];
                 $exam_type_id = $_POST['exam_type_id'];
@@ -22,10 +23,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $instructions = trim($_POST['instructions']);
                 
                 $stmt = $pdo->prepare("
-                    INSERT INTO exam_schedules (title, subject_id, class_id, salle_id, exam_type_id, academic_session_id, academic_subsession_id, exam_date, start_time, end_time, total_marks, passing_marks, instructions) 
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO exam_schedules (title, subject_id, teacher_id, class_id, salle_id, exam_type_id, academic_session_id, academic_subsession_id, exam_date, start_time, end_time, total_marks, passing_marks, instructions) 
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
-                if ($stmt->execute([$title, $subject_id, $class_id, $salle_id, $exam_type_id, $academic_session_id, $academic_subsession_id, $exam_date, $start_time, $end_time, $total_marks, $passing_marks, $instructions])) {
+                if ($stmt->execute([$title, $subject_id, $teacher_id, $class_id, $salle_id, $exam_type_id, $academic_session_id, $academic_subsession_id, $exam_date, $start_time, $end_time, $total_marks, $passing_marks, $instructions])) {
                     $success_message = "Exam scheduled successfully!";
                 } else {
                     $error_message = "Error scheduling exam.";
@@ -36,6 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $id = $_POST['id'];
                 $title = trim($_POST['title']);
                 $subject_id = $_POST['subject_id'];
+                $teacher_id = $_POST['teacher_id'];
                 $class_id = $_POST['class_id'];
                 $salle_id = $_POST['salle_id'];
                 $exam_type_id = $_POST['exam_type_id'];
@@ -50,10 +52,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 
                 $stmt = $pdo->prepare("
                     UPDATE exam_schedules 
-                    SET title = ?, subject_id = ?, class_id = ?, salle_id = ?, exam_type_id = ?, academic_session_id = ?, academic_subsession_id = ?, exam_date = ?, start_time = ?, end_time = ?, total_marks = ?, passing_marks = ?, instructions = ? 
+                    SET title = ?, subject_id = ?, teacher_id = ?, class_id = ?, salle_id = ?, exam_type_id = ?, academic_session_id = ?, academic_subsession_id = ?, exam_date = ?, start_time = ?, end_time = ?, total_marks = ?, passing_marks = ?, instructions = ? 
                     WHERE id = ?
                 ");
-                if ($stmt->execute([$title, $subject_id, $class_id, $salle_id, $exam_type_id, $academic_session_id, $academic_subsession_id, $exam_date, $start_time, $end_time, $total_marks, $passing_marks, $instructions, $id])) {
+                if ($stmt->execute([$title, $subject_id, $teacher_id, $class_id, $salle_id, $exam_type_id, $academic_session_id, $academic_subsession_id, $exam_date, $start_time, $end_time, $total_marks, $passing_marks, $instructions, $id])) {
                     $success_message = "Exam updated successfully!";
                 } else {
                     $error_message = "Error updating exam.";
@@ -87,7 +89,8 @@ if (isset($_GET['edit'])) {
 $stmt = $pdo->prepare("
     SELECT es.*, s.name as subject_name, c.name as class_name, 
            sal.name as salle_name, et.name as exam_type_name,
-           acs.name as session_name, acss.name as subsession_name
+           acs.name as session_name, acss.name as subsession_name,
+           t.id as teacher_id, CONCAT(u.first_name, ' ', u.last_name) as teacher_name
     FROM exam_schedules es
     JOIN subjects s ON es.subject_id = s.id
     JOIN classes c ON es.class_id = c.id
@@ -95,6 +98,8 @@ $stmt = $pdo->prepare("
     JOIN exam_types et ON es.exam_type_id = et.id
     JOIN academic_sessions acs ON es.academic_session_id = acs.id
     JOIN academic_subsessions acss ON es.academic_subsession_id = acss.id
+    JOIN teachers t ON es.teacher_id = t.id
+    JOIN users u ON t.user_id = u.id
     ORDER BY es.exam_date DESC, es.start_time
 ");
 $stmt->execute();
@@ -124,6 +129,11 @@ $academic_sessions = $stmt->fetchAll();
 $stmt = $pdo->prepare("SELECT id, name FROM academic_subsessions ORDER BY start_date DESC");
 $stmt->execute();
 $academic_subsessions = $stmt->fetchAll();
+
+$stmt = $pdo->prepare("SELECT t.id, CONCAT(u.first_name, ' ', u.last_name) as name FROM teachers t JOIN users u ON t.user_id = u.id WHERE t.is_active = 1 ORDER BY u.first_name, u.last_name");
+$stmt->execute();
+$teachers = $stmt->fetchAll();
+
 ?>
 
 <!-- Success/Error Messages -->
@@ -141,6 +151,12 @@ $academic_subsessions = $stmt->fetchAll();
     </div>
 <?php endif; ?>
 
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Exams Management</h2>
+    <a href="exam_types.php" class="btn btn-outline-info">
+        <i class="fas fa-cog"></i> Manage Types
+    </a>
+</div>
 <div class="row">
     <div class="col-md-4">
         <div class="card">
@@ -171,6 +187,18 @@ $academic_subsessions = $stmt->fetchAll();
                                 <option value="<?php echo $subject['id']; ?>" 
                                         <?php echo ($edit_exam && $edit_exam['subject_id'] == $subject['id']) ? 'selected' : ''; ?>>
                                     <?php echo htmlspecialchars($subject['name']); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="teacher_id" class="form-label">Teacher</label>
+                        <select class="form-control" id="teacher_id" name="teacher_id" required>
+                            <option value="">Select Teacher</option>
+                            <?php foreach ($teachers as $teacher): ?>
+                                <option value="<?php echo $teacher['id']; ?>" <?php echo ($edit_exam && isset($edit_exam['teacher_id']) && $edit_exam['teacher_id'] == $teacher['id']) ? 'selected' : ''; ?>>
+                                    <?php echo htmlspecialchars($teacher['name']); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -362,5 +390,41 @@ $academic_subsessions = $stmt->fetchAll();
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const subjectSelect = document.getElementById('subject_id');
+    const teacherSelect = document.getElementById('teacher_id');
+
+    subjectSelect.addEventListener('change', function() {
+        const subjectId = this.value;
+        teacherSelect.innerHTML = '<option value="">Loading...</option>';
+        if (subjectId) {
+            fetch('api/schedule_actions.php?action=get_teachers_by_subject&subject_id=' + encodeURIComponent(subjectId), {
+                credentials: 'same-origin'
+            })
+            .then(response => response.json())
+            .then(data => {
+                teacherSelect.innerHTML = '<option value="">Select Teacher</option>';
+                if (data.success && Array.isArray(data.teachers)) {
+                    data.teachers.forEach(function(teacher) {
+                        const option = document.createElement('option');
+                        option.value = teacher.id;
+                        option.textContent = teacher.name;
+                        teacherSelect.appendChild(option);
+                    });
+                } else {
+                    teacherSelect.innerHTML = '<option value="">No teachers for this subject</option>';
+                }
+            })
+            .catch(() => {
+                teacherSelect.innerHTML = '<option value="">Error loading teachers</option>';
+            });
+        } else {
+            teacherSelect.innerHTML = '<option value="">Select Teacher</option>';
+        }
+    });
+});
+</script>
 
 <?php require_once 'includes/footer.php'; ?> 

@@ -188,6 +188,8 @@ $exams = $stmt->fetchAll();
                     
                     <?php if (!$edit_grade): ?>
                         <div class="mb-3">
+                            <label for="student_filter" class="form-label">Filter Students</label>
+                            <input type="text" id="student_filter" class="form-control mb-2" placeholder="Type to search by name, ID, or class..." onkeyup="filterStudents()">
                             <label for="student_id" class="form-label">Student</label>
                             <select class="form-control" id="student_id" name="student_id" required>
                                 <option value="">Select Student</option>
@@ -299,4 +301,5 @@ $exams = $stmt->fetchAll();
     </div>
 </div>
 
+<script src="grades.js"></script>
 <?php require_once 'includes/footer.php'; ?> 
