@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $first_name = trim($_POST['first_name']);
                 $last_name = trim($_POST['last_name']);
                 $phone = trim($_POST['phone']);
-                $student_id = trim($_POST['student_id']);
+                $student_id = trim($_POST['student_id_number']);
                 $class_id = $_POST['class_id'];
                 $academic_session_id = $_POST['academic_session_id'];
                 $enrollment_date = $_POST['enrollment_date'];
@@ -43,6 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $gender = $_POST['gender'];
                 $emergency_contact = trim($_POST['emergency_contact']);
                 $emergency_contact_name = trim($_POST['emergency_contact_name']);
+                $payment_category_id = $_POST['payment_category_id'];
                 
                 // Check if username or email already exists
                 $stmt = $pdo->prepare("SELECT id FROM users WHERE username = ? OR email = ?");
@@ -74,8 +75,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             $stmt->execute([$student_user_id, $student_role_id]);
                             
                             // Create student record
-                            $stmt = $pdo->prepare("INSERT INTO students (user_id, student_id, class_id, academic_session_id, enrollment_date, date_of_birth, gender, emergency_contact, emergency_contact_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                            $stmt->execute([$student_user_id, $student_id, $class_id, $academic_session_id, $enrollment_date, $date_of_birth, $gender, $emergency_contact, $emergency_contact_name]);
+                            $stmt = $pdo->prepare("INSERT INTO students (user_id, student_id, class_id, academic_session_id, enrollment_date, date_of_birth, gender, emergency_contact, emergency_contact_name, payment_category_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                            $stmt->execute([$student_user_id, $student_id, $class_id, $academic_session_id, $enrollment_date, $date_of_birth, $gender, $emergency_contact, $emergency_contact_name, $payment_category_id]);
                             
                             $pdo->commit();
                             $success_message = "Student account created successfully!";
@@ -199,6 +200,11 @@ $classes = $stmt->fetchAll();
 $stmt = $pdo->prepare("SELECT id, name FROM academic_sessions ORDER BY start_date DESC");
 $stmt->execute();
 $academic_sessions = $stmt->fetchAll();
+
+// Get payment categories for dropdown
+$stmt = $pdo->prepare("SELECT id, name, amount FROM payment_categories ORDER BY name");
+$stmt->execute();
+$payment_categories = $stmt->fetchAll();
 ?>
 
 <!-- Success/Error Messages -->
@@ -303,6 +309,22 @@ $academic_sessions = $stmt->fetchAll();
                             <?php endforeach; ?>
                         </select>
                     </div>
+                    
+                    <?php if (!$edit_student): ?>
+                    <div class="mb-3">
+                        <label for="payment_category_id" class="form-label">Payment Category *</label>
+                        <select class="form-control" id="payment_category_id" name="payment_category_id" required>
+                            <option value="">Select Payment Category</option>
+                            <?php foreach ($payment_categories as $category): ?>
+                                <option value="<?php echo $category['id']; ?>">
+                                    <?php echo htmlspecialchars($category['name']); ?> 
+                                    (<?php echo $category['amount'] ? '$' . number_format($category['amount'], 2) : 'Variable'; ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <small class="form-text text-muted">This category will be fixed for the student and cannot be changed later.</small>
+                    </div>
+                    <?php endif; ?>
                     
                     <div class="mb-3">
                         <label for="enrollment_date" class="form-label">Enrollment Date</label>

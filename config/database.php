@@ -10,6 +10,9 @@ define('DB_USER', 'root');
 define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
+// Connection timeout settings
+define('DB_TIMEOUT', 10); // 10 seconds timeout
+
 // Database connection class
 class Database {
     private static $instance = null;
@@ -18,13 +21,29 @@ class Database {
     private function __construct() {
         try {
             $dsn = "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=" . DB_CHARSET;
-            $this->connection = new PDO($dsn, DB_USER, DB_PASS, [
+            $options = [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
-            ]);
+                PDO::ATTR_TIMEOUT => DB_TIMEOUT,
+                PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES " . DB_CHARSET,
+            ];
+            
+            $this->connection = new PDO($dsn, DB_USER, DB_PASS, $options);
         } catch (PDOException $e) {
-            die("Connection failed: " . $e->getMessage());
+            // More detailed error message
+            $error_msg = "Database connection failed: " . $e->getMessage();
+            if (strpos($e->getMessage(), 'Unknown database') !== false) {
+                $error_msg .= "\n\nPlease make sure:\n";
+                $error_msg .= "1. The database 'scratch_eschool' exists\n";
+                $error_msg .= "2. You have imported the database.sql file\n";
+                $error_msg .= "3. MySQL service is running\n";
+            } elseif (strpos($e->getMessage(), 'Access denied') !== false) {
+                $error_msg .= "\n\nPlease check your database credentials in config/database.php";
+            } elseif (strpos($e->getMessage(), 'Connection refused') !== false) {
+                $error_msg .= "\n\nPlease make sure MySQL service is running";
+            }
+            die($error_msg);
         }
     }
     
@@ -73,14 +92,33 @@ function getConnection() {
 }
 
 // Create direct PDO connection for compatibility with admin files
-try {
-    $dsn = "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=" . DB_CHARSET;
-    $pdo = new PDO($dsn, DB_USER, DB_PASS, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
-    ]);
-} catch (PDOException $e) {
-    die("Connection failed: " . $e->getMessage());
+// Only create if not already created to avoid duplicate connections
+if (!isset($pdo)) {
+    try {
+        $dsn = "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=" . DB_CHARSET;
+        $options = [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_TIMEOUT => DB_TIMEOUT,
+            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES " . DB_CHARSET,
+        ];
+        
+        $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+    } catch (PDOException $e) {
+        // More detailed error message
+        $error_msg = "Database connection failed: " . $e->getMessage();
+        if (strpos($e->getMessage(), 'Unknown database') !== false) {
+            $error_msg .= "\n\nPlease make sure:\n";
+            $error_msg .= "1. The database 'scratch_eschool' exists\n";
+            $error_msg .= "2. You have imported the database.sql file\n";
+            $error_msg .= "3. MySQL service is running\n";
+        } elseif (strpos($e->getMessage(), 'Access denied') !== false) {
+            $error_msg .= "\n\nPlease check your database credentials in config/database.php";
+        } elseif (strpos($e->getMessage(), 'Connection refused') !== false) {
+            $error_msg .= "\n\nPlease make sure MySQL service is running";
+        }
+        die($error_msg);
+    }
 }
 ?> 
