@@ -1,0 +1,398 @@
+[26-Jul-2025 02:33:25 Europe/Berlin] [2025-07-26 02:33:25] New request: /Scratch_Eschoo/teacher/api/get_materials.php?content_type=&subject_id=&subsession_id=
+[26-Jul-2025 02:33:25 Europe/Berlin] Session data: Array
+(
+    [user_id] => 5
+    [username] => sarah.wilson
+    [role] => teacher
+    [first_name] => Sarah
+    [last_name] => Wilson
+)
+
+[26-Jul-2025 02:33:25 Europe/Berlin] GET params: Array
+(
+    [content_type] => 
+    [subject_id] => 
+    [subsession_id] => 
+)
+
+[26-Jul-2025 02:33:25 Europe/Berlin] Starting get_materials.php
+[26-Jul-2025 02:33:25 Europe/Berlin] Database connection status: Connected
+[26-Jul-2025 02:33:25 Europe/Berlin] Executing query: 
+        SELECT 
+            c.id,
+            c.title,
+            c.description,
+            c.content_url,
+            c.file_type,
+            c.content_type,
+            c.created_at,
+            c.updated_at,
+            s.name AS subject_name,
+            s.id AS subject_id,
+            ass.name AS subsession_name,
+            ass.id AS subsession_id,
+            ch.name AS chapter_name,
+            ch.id AS chapter_id,
+            ch.order AS chapter_order,
+            CONCAT(u.first_name, ' ', u.last_name) AS teacher_name,
+            cls.name AS class_name,
+            cls.id AS class_id,
+            (SELECT COUNT(*) FROM course_downloads WHERE course_id = c.id) AS download_count,
+            (SELECT COUNT(*) FROM course_views WHERE course_id = c.id) AS view_count
+        FROM courses c
+        JOIN subjects s ON c.subject_id = s.id
+        JOIN academic_subsessions ass ON c.academic_subsession_id = ass.id
+        JOIN teachers t ON c.teacher_id = t.id
+        JOIN users u ON t.user_id = u.id
+        LEFT JOIN classes cls ON c.class_id = cls.id
+        LEFT JOIN chapters ch ON c.chapter_id = ch.id
+        WHERE c.teacher_id = :teacher_id
+     ORDER BY c.created_at DESC
+[26-Jul-2025 02:33:25 Europe/Berlin] With parameters: Array
+(
+    [:teacher_id] => 2
+)
+
+[26-Jul-2025 02:33:25 Europe/Berlin] Error in get_materials.php: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'ch.name' in 'field list'
+[26-Jul-2025 02:33:25 Europe/Berlin] Stack trace: #0 C:\xampp\htdocs\Scratch_Eschoo\teacher\api\get_materials.php(119): PDO->prepare('\n        SELECT...')
+#1 {main}
+[26-Jul-2025 02:33:25 Europe/Berlin] [2025-07-26 02:33:25] New request: /Scratch_Eschoo/teacher/api/get_materials.php?content_type=&subject_id=&subsession_id=
+[26-Jul-2025 02:33:25 Europe/Berlin] Session data: Array
+(
+    [user_id] => 5
+    [username] => sarah.wilson
+    [role] => teacher
+    [first_name] => Sarah
+    [last_name] => Wilson
+)
+
+[26-Jul-2025 02:33:25 Europe/Berlin] GET params: Array
+(
+    [content_type] => 
+    [subject_id] => 
+    [subsession_id] => 
+)
+
+[26-Jul-2025 02:33:25 Europe/Berlin] Starting get_materials.php
+[26-Jul-2025 02:33:25 Europe/Berlin] Database connection status: Connected
+[26-Jul-2025 02:33:25 Europe/Berlin] Executing query: 
+        SELECT 
+            c.id,
+            c.title,
+            c.description,
+            c.content_url,
+            c.file_type,
+            c.content_type,
+            c.created_at,
+            c.updated_at,
+            s.name AS subject_name,
+            s.id AS subject_id,
+            ass.name AS subsession_name,
+            ass.id AS subsession_id,
+            ch.name AS chapter_name,
+            ch.id AS chapter_id,
+            ch.order AS chapter_order,
+            CONCAT(u.first_name, ' ', u.last_name) AS teacher_name,
+            cls.name AS class_name,
+            cls.id AS class_id,
+            (SELECT COUNT(*) FROM course_downloads WHERE course_id = c.id) AS download_count,
+            (SELECT COUNT(*) FROM course_views WHERE course_id = c.id) AS view_count
+        FROM courses c
+        JOIN subjects s ON c.subject_id = s.id
+        JOIN academic_subsessions ass ON c.academic_subsession_id = ass.id
+        JOIN teachers t ON c.teacher_id = t.id
+        JOIN users u ON t.user_id = u.id
+        LEFT JOIN classes cls ON c.class_id = cls.id
+        LEFT JOIN chapters ch ON c.chapter_id = ch.id
+        WHERE c.teacher_id = :teacher_id
+     ORDER BY c.created_at DESC
+[26-Jul-2025 02:33:25 Europe/Berlin] With parameters: Array
+(
+    [:teacher_id] => 2
+)
+
+[26-Jul-2025 02:33:25 Europe/Berlin] Error in get_materials.php: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'ch.name' in 'field list'
+[26-Jul-2025 02:33:25 Europe/Berlin] Stack trace: #0 C:\xampp\htdocs\Scratch_Eschoo\teacher\api\get_materials.php(119): PDO->prepare('\n        SELECT...')
+#1 {main}
+[26-Jul-2025 02:33:27 Europe/Berlin] [2025-07-26 02:33:27] New request: /Scratch_Eschoo/teacher/api/get_materials.php?content_type=&subject_id=&subsession_id=
+[26-Jul-2025 02:33:27 Europe/Berlin] Session data: Array
+(
+    [user_id] => 5
+    [username] => sarah.wilson
+    [role] => teacher
+    [first_name] => Sarah
+    [last_name] => Wilson
+)
+
+[26-Jul-2025 02:33:27 Europe/Berlin] GET params: Array
+(
+    [content_type] => 
+    [subject_id] => 
+    [subsession_id] => 
+)
+
+[26-Jul-2025 02:33:27 Europe/Berlin] Starting get_materials.php
+[26-Jul-2025 02:33:27 Europe/Berlin] Database connection status: Connected
+[26-Jul-2025 02:33:27 Europe/Berlin] Executing query: 
+        SELECT 
+            c.id,
+            c.title,
+            c.description,
+            c.content_url,
+            c.file_type,
+            c.content_type,
+            c.created_at,
+            c.updated_at,
+            s.name AS subject_name,
+            s.id AS subject_id,
+            ass.name AS subsession_name,
+            ass.id AS subsession_id,
+            ch.name AS chapter_name,
+            ch.id AS chapter_id,
+            ch.order AS chapter_order,
+            CONCAT(u.first_name, ' ', u.last_name) AS teacher_name,
+            cls.name AS class_name,
+            cls.id AS class_id,
+            (SELECT COUNT(*) FROM course_downloads WHERE course_id = c.id) AS download_count,
+            (SELECT COUNT(*) FROM course_views WHERE course_id = c.id) AS view_count
+        FROM courses c
+        JOIN subjects s ON c.subject_id = s.id
+        JOIN academic_subsessions ass ON c.academic_subsession_id = ass.id
+        JOIN teachers t ON c.teacher_id = t.id
+        JOIN users u ON t.user_id = u.id
+        LEFT JOIN classes cls ON c.class_id = cls.id
+        LEFT JOIN chapters ch ON c.chapter_id = ch.id
+        WHERE c.teacher_id = :teacher_id
+     ORDER BY c.created_at DESC
+[26-Jul-2025 02:33:27 Europe/Berlin] With parameters: Array
+(
+    [:teacher_id] => 2
+)
+
+[26-Jul-2025 02:33:27 Europe/Berlin] Error in get_materials.php: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'ch.name' in 'field list'
+[26-Jul-2025 02:33:27 Europe/Berlin] Stack trace: #0 C:\xampp\htdocs\Scratch_Eschoo\teacher\api\get_materials.php(119): PDO->prepare('\n        SELECT...')
+#1 {main}
+[26-Jul-2025 02:36:28 Europe/Berlin] [2025-07-26 02:36:28] New request: /Scratch_Eschoo/teacher/api/get_materials.php?content_type=&subject_id=&subsession_id=
+[26-Jul-2025 02:36:28 Europe/Berlin] Session data: Array
+(
+    [user_id] => 5
+    [username] => sarah.wilson
+    [role] => teacher
+    [first_name] => Sarah
+    [last_name] => Wilson
+)
+
+[26-Jul-2025 02:36:28 Europe/Berlin] GET params: Array
+(
+    [content_type] => 
+    [subject_id] => 
+    [subsession_id] => 
+)
+
+[26-Jul-2025 02:36:28 Europe/Berlin] Starting get_materials.php
+[26-Jul-2025 02:36:28 Europe/Berlin] Database connection status: Connected
+[26-Jul-2025 02:36:28 Europe/Berlin] Executing query: 
+        SELECT 
+            c.id,
+            c.title,
+            c.description,
+            c.content_url,
+            c.file_type,
+            c.content_type,
+            c.created_at,
+            c.updated_at,
+            s.name AS subject_name,
+            s.id AS subject_id,
+            ass.name AS subsession_name,
+            ass.id AS subsession_id,
+            ch.title AS chapter_name,
+            ch.id AS chapter_id,
+            ch.order AS chapter_order,
+            CONCAT(u.first_name, ' ', u.last_name) AS teacher_name,
+            cls.name AS class_name,
+            cls.id AS class_id,
+            (SELECT COUNT(*) FROM course_downloads WHERE course_id = c.id) AS download_count,
+            (SELECT COUNT(*) FROM course_views WHERE course_id = c.id) AS view_count
+        FROM courses c
+        JOIN subjects s ON c.subject_id = s.id
+        JOIN academic_subsessions ass ON c.academic_subsession_id = ass.id
+        JOIN teachers t ON c.teacher_id = t.id
+        JOIN users u ON t.user_id = u.id
+        LEFT JOIN classes cls ON c.class_id = cls.id
+        LEFT JOIN chapters ch ON c.chapter_id = ch.id
+        WHERE c.teacher_id = :teacher_id
+     ORDER BY c.created_at DESC
+[26-Jul-2025 02:36:28 Europe/Berlin] With parameters: Array
+(
+    [:teacher_id] => 2
+)
+
+[26-Jul-2025 02:36:28 Europe/Berlin] Number of materials found: 11
+[26-Jul-2025 02:36:33 Europe/Berlin] [2025-07-26 02:36:33] New request: /Scratch_Eschoo/teacher/api/get_materials.php?content_type=&subject_id=&subsession_id=
+[26-Jul-2025 02:36:33 Europe/Berlin] Session data: Array
+(
+    [user_id] => 5
+    [username] => sarah.wilson
+    [role] => teacher
+    [first_name] => Sarah
+    [last_name] => Wilson
+)
+
+[26-Jul-2025 02:36:33 Europe/Berlin] GET params: Array
+(
+    [content_type] => 
+    [subject_id] => 
+    [subsession_id] => 
+)
+
+[26-Jul-2025 02:36:33 Europe/Berlin] Starting get_materials.php
+[26-Jul-2025 02:36:33 Europe/Berlin] Database connection status: Connected
+[26-Jul-2025 02:36:33 Europe/Berlin] Executing query: 
+        SELECT 
+            c.id,
+            c.title,
+            c.description,
+            c.content_url,
+            c.file_type,
+            c.content_type,
+            c.created_at,
+            c.updated_at,
+            s.name AS subject_name,
+            s.id AS subject_id,
+            ass.name AS subsession_name,
+            ass.id AS subsession_id,
+            ch.title AS chapter_name,
+            ch.id AS chapter_id,
+            ch.order AS chapter_order,
+            CONCAT(u.first_name, ' ', u.last_name) AS teacher_name,
+            cls.name AS class_name,
+            cls.id AS class_id,
+            (SELECT COUNT(*) FROM course_downloads WHERE course_id = c.id) AS download_count,
+            (SELECT COUNT(*) FROM course_views WHERE course_id = c.id) AS view_count
+        FROM courses c
+        JOIN subjects s ON c.subject_id = s.id
+        JOIN academic_subsessions ass ON c.academic_subsession_id = ass.id
+        JOIN teachers t ON c.teacher_id = t.id
+        JOIN users u ON t.user_id = u.id
+        LEFT JOIN classes cls ON c.class_id = cls.id
+        LEFT JOIN chapters ch ON c.chapter_id = ch.id
+        WHERE c.teacher_id = :teacher_id
+     ORDER BY c.created_at DESC
+[26-Jul-2025 02:36:33 Europe/Berlin] With parameters: Array
+(
+    [:teacher_id] => 2
+)
+
+[26-Jul-2025 02:36:33 Europe/Berlin] Number of materials found: 11
+[26-Jul-2025 02:36:51 Europe/Berlin] [2025-07-26 02:36:51] New request: /Scratch_Eschoo/teacher/api/get_materials.php?content_type=&subject_id=&subsession_id=
+[26-Jul-2025 02:36:51 Europe/Berlin] Session data: Array
+(
+    [user_id] => 5
+    [username] => sarah.wilson
+    [role] => teacher
+    [first_name] => Sarah
+    [last_name] => Wilson
+)
+
+[26-Jul-2025 02:36:51 Europe/Berlin] GET params: Array
+(
+    [content_type] => 
+    [subject_id] => 
+    [subsession_id] => 
+)
+
+[26-Jul-2025 02:36:51 Europe/Berlin] Starting get_materials.php
+[26-Jul-2025 02:36:51 Europe/Berlin] Database connection status: Connected
+[26-Jul-2025 02:36:51 Europe/Berlin] Executing query: 
+        SELECT 
+            c.id,
+            c.title,
+            c.description,
+            c.content_url,
+            c.file_type,
+            c.content_type,
+            c.created_at,
+            c.updated_at,
+            s.name AS subject_name,
+            s.id AS subject_id,
+            ass.name AS subsession_name,
+            ass.id AS subsession_id,
+            ch.title AS chapter_name,
+            ch.id AS chapter_id,
+            ch.order AS chapter_order,
+            CONCAT(u.first_name, ' ', u.last_name) AS teacher_name,
+            cls.name AS class_name,
+            cls.id AS class_id,
+            (SELECT COUNT(*) FROM course_downloads WHERE course_id = c.id) AS download_count,
+            (SELECT COUNT(*) FROM course_views WHERE course_id = c.id) AS view_count
+        FROM courses c
+        JOIN subjects s ON c.subject_id = s.id
+        JOIN academic_subsessions ass ON c.academic_subsession_id = ass.id
+        JOIN teachers t ON c.teacher_id = t.id
+        JOIN users u ON t.user_id = u.id
+        LEFT JOIN classes cls ON c.class_id = cls.id
+        LEFT JOIN chapters ch ON c.chapter_id = ch.id
+        WHERE c.teacher_id = :teacher_id
+     ORDER BY c.created_at DESC
+[26-Jul-2025 02:36:51 Europe/Berlin] With parameters: Array
+(
+    [:teacher_id] => 2
+)
+
+[26-Jul-2025 02:36:51 Europe/Berlin] Number of materials found: 11
+[26-Jul-2025 02:36:55 Europe/Berlin] [2025-07-26 02:36:55] New request: /Scratch_Eschoo/teacher/api/get_materials.php?content_type=&subject_id=&subsession_id=
+[26-Jul-2025 02:36:55 Europe/Berlin] Session data: Array
+(
+    [user_id] => 5
+    [username] => sarah.wilson
+    [role] => teacher
+    [first_name] => Sarah
+    [last_name] => Wilson
+)
+
+[26-Jul-2025 02:36:55 Europe/Berlin] GET params: Array
+(
+    [content_type] => 
+    [subject_id] => 
+    [subsession_id] => 
+)
+
+[26-Jul-2025 02:36:55 Europe/Berlin] Starting get_materials.php
+[26-Jul-2025 02:36:55 Europe/Berlin] Database connection status: Connected
+[26-Jul-2025 02:36:55 Europe/Berlin] Executing query: 
+        SELECT 
+            c.id,
+            c.title,
+            c.description,
+            c.content_url,
+            c.file_type,
+            c.content_type,
+            c.created_at,
+            c.updated_at,
+            s.name AS subject_name,
+            s.id AS subject_id,
+            ass.name AS subsession_name,
+            ass.id AS subsession_id,
+            ch.title AS chapter_name,
+            ch.id AS chapter_id,
+            ch.order AS chapter_order,
+            CONCAT(u.first_name, ' ', u.last_name) AS teacher_name,
+            cls.name AS class_name,
+            cls.id AS class_id,
+            (SELECT COUNT(*) FROM course_downloads WHERE course_id = c.id) AS download_count,
+            (SELECT COUNT(*) FROM course_views WHERE course_id = c.id) AS view_count
+        FROM courses c
+        JOIN subjects s ON c.subject_id = s.id
+        JOIN academic_subsessions ass ON c.academic_subsession_id = ass.id
+        JOIN teachers t ON c.teacher_id = t.id
+        JOIN users u ON t.user_id = u.id
+        LEFT JOIN classes cls ON c.class_id = cls.id
+        LEFT JOIN chapters ch ON c.chapter_id = ch.id
+        WHERE c.teacher_id = :teacher_id
+     ORDER BY c.created_at DESC
+[26-Jul-2025 02:36:55 Europe/Berlin] With parameters: Array
+(
+    [:teacher_id] => 2
+)
+
+[26-Jul-2025 02:36:56 Europe/Berlin] Number of materials found: 11
