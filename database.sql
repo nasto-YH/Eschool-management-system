@@ -21,6 +21,60 @@ SET time_zone = "+00:00";
 -- Base de données : `scratch_eschool`
 --
 
+--
+-- Structure de la table `chapters`
+--
+
+CREATE TABLE IF NOT EXISTS `chapters` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `subject_id` bigint(20) UNSIGNED NOT NULL,
+  `title` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `order` int(11) NOT NULL DEFAULT 0,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `chapters_subject_id_foreign` (`subject_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Contraintes pour la table `chapters`
+--
+ALTER TABLE `chapters`
+  ADD CONSTRAINT `chapters_subject_id_foreign` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`id`) ON DELETE CASCADE;
+
+--
+-- Ajout de la colonne chapter_id à la table courses si elle n'existe pas
+--
+SET @dbname = DATABASE();
+SET @tablename = 'courses';
+SET @columnname = 'chapter_id';
+SET @preparedStatement = (SELECT IF(
+  (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE
+      (TABLE_SCHEMA = @dbname)
+      AND (TABLE_NAME = @tablename)
+      AND (COLUMN_NAME = @columnname)
+  ) > 0,
+  'SELECT 1',
+  CONCAT('ALTER TABLE `', @tablename, '` ADD COLUMN `', @columnname, '` bigint(20) UNSIGNED DEFAULT NULL AFTER `subject_id`;')
+));
+
+PREPARE alterIfNotExists FROM @preparedStatement;
+EXECUTE alterIfNotExists;
+DEALLOCATE PREPARE alterIfNotExists;
+
+--
+-- Ajout de la clé étrangère pour chapter_id dans la table courses
+--
+ALTER TABLE `courses` 
+ADD CONSTRAINT `courses_chapter_id_foreign` 
+FOREIGN KEY (`chapter_id`) REFERENCES `chapters` (`id`) 
+ON DELETE SET NULL;
+
+--
+
 -- --------------------------------------------------------
 
 --
@@ -239,9 +293,52 @@ CREATE TABLE `courses` (
   `academic_subsession_id` int(11) NOT NULL,
   `content_url` varchar(255) DEFAULT NULL,
   `file_type` enum('pdf','doc','ppt','video','link','other') DEFAULT NULL,
+  `content_type` enum('lesson','exercises') NOT NULL DEFAULT 'lesson',
   `is_published` tinyint(1) DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  KEY `idx_content_type` (`content_type`),
+  KEY `idx_subsession_content` (`academic_subsession_id`,`content_type`),
+  KEY `id` (`id`),
+  KEY `teacher_id` (`teacher_id`),
+  KEY `subject_id` (`subject_id`),
+  KEY `class_id` (`class_id`),
+  KEY `academic_session_id` (`academic_session_id`),
+  KEY `academic_subsession_id` (`academic_subsession_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `course_downloads`
+--
+
+CREATE TABLE `course_downloads` (
+  `id` int(11) NOT NULL,
+  `course_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `downloaded_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `course_id` (`course_id`),
+  KEY `user_id` (`user_id`),
+  KEY `idx_download_date` (`downloaded_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Structure de la table `course_views`
+--
+
+CREATE TABLE `course_views` (
+  `id` int(11) NOT NULL,
+  `course_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `viewed_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` text DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `course_id` (`course_id`),
+  KEY `user_id` (`user_id`),
+  KEY `idx_view_date` (`viewed_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -1635,6 +1732,20 @@ ALTER TABLE `courses`
   ADD CONSTRAINT `courses_ibfk_3` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `courses_ibfk_4` FOREIGN KEY (`academic_session_id`) REFERENCES `academic_sessions` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `courses_ibfk_5` FOREIGN KEY (`academic_subsession_id`) REFERENCES `academic_subsessions` (`id`) ON DELETE CASCADE;
+
+--
+-- Contraintes pour la table `course_downloads`
+--
+ALTER TABLE `course_downloads`
+  ADD CONSTRAINT `course_downloads_ibfk_1` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `course_downloads_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Contraintes pour la table `course_views`
+--
+ALTER TABLE `course_views`
+  ADD CONSTRAINT `course_views_ibfk_1` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `course_views_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
 -- Contraintes pour la table `events`

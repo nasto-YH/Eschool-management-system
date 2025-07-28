@@ -1,0 +1,119 @@
+```
+Hi! I want to automate platform creation via a local dashboard using Docker and Traefik.
+
+🎯 What I Want to Achieve
+When I select a template (from /templates/<template-name>) and enter a company name, the system should:
+
+Copy the selected template folder to /platforms/<company>/.
+
+Detect the correct internal port from the Dockerfile (EXPOSE) of the template.
+
+Automatically add a new service to docker-compose.yml with:
+
+build.context pointing to ./platforms/<company>.
+
+No ports: mapping to avoid host port conflicts.
+
+Proper Traefik labels for subdomain routing.
+
+Start the new container using docker compose up -d --build.
+
+🔁 Dynamic Template Support (Very Important)
+⚠️ I will be adding new templates manually into the /templates/ directory (e.g., templates/ecommerce, templates/chatapp, templates/estudy, etc.).
+
+So the system should not be limited to just 3 templates. It must dynamically support any number of templates — as long as the structure is correct.
+
+There are currently examples like:
+
+templates/static
+
+templates/nodejs
+
+templates/laravel
+
+But later, I might add more like:
+
+templates/blog
+
+templates/crm
+
+templates/customX
+
+The dashboard should read these dynamically and allow me to create new platforms based on any of them.
+
+🧠 Technical Behavior
+Read the internal port from EXPOSE in the template’s Dockerfile.
+
+If there’s no Dockerfile, generate a default one depending on type (static, nodejs, etc.).
+
+Add a new service to docker-compose.yml with these properties:
+
+yaml
+Copy
+Edit
+services:
+  <company-name>:
+    build:
+      context: ./platforms/<company-name>
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.<company-name>.rule=Host(`<company-name>.localhost`)
+      - traefik.http.routers.<company-name>.entrypoints=web
+      - traefik.http.services.<company-name>.loadbalancer.server.port=<internal-port>
+    networks:
+      - weult_net
+    restart: unless-stopped
+No ports: block is needed. All traffic goes through Traefik.
+
+🌐 Traefik Routing Behavior
+Each platform is accessed via:
+
+cpp
+Copy
+Edit
+http://<company>.localhost
+All requests go through Traefik, which listens on localhost:8080 or any single entrypoint.
+
+The EXPOSE port in the Dockerfile tells Traefik where to route internally.
+
+There should be a fallback for unknown subdomains to redirect to the dashboard (localhost.com):
+
+yaml
+Copy
+Edit
+labels:
+  - traefik.enable=true
+  - traefik.http.routers.dashboard.rule=Host(`localhost.com`)
+  - traefik.http.routers.dashboard.entrypoints=web
+  - traefik.http.services.dashboard.loadbalancer.server.port=8080
+📁 Templates Folder Behavior
+I will keep adding folders inside /templates/.
+
+The dashboard should list available templates based on the folder names dynamically.
+
+For example, if I add:
+
+bash
+Copy
+Edit
+/templates/landingpage/
+/templates/erp/
+They should automatically show up in the dashboard without hardcoding.
+
+📌 Summary
+Dynamic creation of platforms using templates in /templates/.
+
+Each new platform is mapped to http://<company>.localhost.
+
+Internal port detected via EXPOSE.
+
+Traefik handles all routing on a shared port.
+
+Dashboard lists all available templates dynamically.
+
+No port conflicts thanks to Traefik + internal-only ports.
+
+Fallback for invalid domains goes to dashboard.
+
+
+```
