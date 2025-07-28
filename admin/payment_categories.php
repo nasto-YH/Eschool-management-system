@@ -1,4 +1,3 @@
-@ -1,269 +0,0 @@
 <?php
 $page_title = "Payment Categories Management";
 require_once 'includes/header.php';
