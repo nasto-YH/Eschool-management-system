@@ -88,31 +88,161 @@ $recent_chats = $stmt->fetchAll();
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
     
     <style>
+        /* Modern Sidebar Design */
         .sidebar {
             min-height: 100vh;
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 4px 0 15px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
         }
-        .sidebar .nav-link {
-            color: rgba(255,255,255,0.8);
-            padding: 0.75rem 1rem;
-            border-radius: 0.375rem;
-            margin: 0.125rem 0.5rem;
-            transition: all 0.3s ease;
+        
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            pointer-events: none;
         }
-        .sidebar .nav-link:hover,
-        .sidebar .nav-link.active {
+        
+        .sidebar .position-sticky {
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Teacher Profile Section */
+        .teacher-profile {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+            text-align: center;
+        }
+        
+        .teacher-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 24px;
             color: white;
-            background-color: rgba(255,255,255,0.1);
-            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
         }
+        
+        .teacher-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 5px;
+        }
+        
+        .teacher-role {
+            font-size: 12px;
+            color: rgba(255,255,255,0.8);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Navigation Links */
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.9);
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin: 5px 15px;
+            font-weight: 500;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid transparent;
+        }
+        
+        .sidebar .nav-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s;
+        }
+        
+        .sidebar .nav-link:hover::before {
+            left: 100%;
+        }
+        
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateX(8px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            border-color: rgba(255,255,255,0.3);
+        }
+        
+        .sidebar .nav-link.active {
+            background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba(255,255,255,0.15));
+            border-left: 4px solid #fff;
+            font-weight: 600;
+            transform: translateX(8px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+        
         .sidebar .nav-link i {
-            width: 20px;
-            margin-right: 10px;
+            width: 24px;
+            margin-right: 12px;
+            font-size: 16px;
+            transition: transform 0.3s ease;
         }
+        
+        .sidebar .nav-link:hover i {
+            transform: scale(1.1);
+        }
+        
+        .sidebar .nav-link span {
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        /* Section Headers */
+        .sidebar-heading {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: rgba(255,255,255,0.7);
+            font-weight: 600;
+            margin: 25px 15px 10px;
+            padding: 8px 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            border-left: 3px solid rgba(255,255,255,0.5);
+        }
+        
+        /* Main Content */
         .main-content {
-            background-color: #f8f9fa;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
             min-height: 100vh;
+            position: relative;
         }
+        
+        .main-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="%23e0e6ed" opacity="0.3"/></pattern></defs><rect width="100" height="100" fill="url(%23dots)"/></svg>');
+            pointer-events: none;
+        }
+        
         .navbar-brand {
             font-weight: bold;
             color: white !important;
@@ -121,15 +251,276 @@ $recent_chats = $stmt->fetchAll();
             border: none;
             box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
             border-radius: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
         }
         .card-header {
             background-color: #fff;
             border-bottom: 1px solid #dee2e6;
             font-weight: 600;
         }
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+        }
         .btn {
             border-radius: 0.375rem;
+            transition: all 0.3s ease;
         }
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: #495057;
+        }
+        .badge {
+            font-size: 0.75em;
+        }
+        .progress {
+            border-radius: 10px;
+            background-color: #e9ecef;
+        }
+        .progress-bar {
+            border-radius: 10px;
+            transition: width 0.6s ease;
+        }
+        .alert {
+            border: none;
+            border-radius: 0.5rem;
+        }
+        .btn-group .btn {
+            border-radius: 0.375rem;
+            margin: 0 2px;
+        }
+        .btn-group .btn:first-child {
+            border-top-left-radius: 0.375rem;
+            border-bottom-left-radius: 0.375rem;
+        }
+        .btn-group .btn:last-child {
+            border-top-right-radius: 0.375rem;
+            border-bottom-right-radius: 0.375rem;
+        }
+        .modal-xl {
+            max-width: 1140px;
+        }
+        .student-card {
+            transition: all 0.3s ease;
+            border-radius: 0.5rem;
+        }
+        .student-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+        }
+        .stats-card .card-body {
+            padding: 1.5rem;
+        }
+        .stats-card h3 {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        .stats-card p {
+            margin-bottom: 0;
+            opacity: 0.9;
+        }
+        
+        /* Enhanced Card Styles */
+        .card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom: none;
+            border-radius: 0.5rem 0.5rem 0 0 !important;
+        }
+        
+        /* Enhanced Button Styles */
+        .btn {
+            border-radius: 12px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            font-size: 12px;
+            padding: 10px 20px;
+        }
+        
+        .btn-outline-primary {
+            border-color: #667eea;
+            color: #667eea;
+        }
+        
+        .btn-outline-primary:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+        
+        .btn-outline-success {
+            border-color: #28a745;
+            color: #28a745;
+        }
+        
+        .btn-outline-success:hover {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+        
+        .btn-outline-warning {
+            border-color: #ffc107;
+            color: #ffc107;
+        }
+        
+        .btn-outline-warning:hover {
+            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+        
+        .btn-outline-info {
+            border-color: #17a2b8;
+            color: #17a2b8;
+        }
+        
+        .btn-outline-info:hover {
+            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+        
+        /* Enhanced Table Styles */
+        .table {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .table thead th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 12px;
+        }
+        
+        .table tbody tr {
+            transition: all 0.3s ease;
+        }
+        
+        .table tbody tr:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: scale(1.01);
+        }
+        
+        /* Enhanced Progress Bar */
+        .progress {
+            height: 12px;
+            border-radius: 20px;
+            background: rgba(102, 126, 234, 0.1);
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            border-radius: 20px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+        }
+        
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        /* Enhanced Alert Styles */
+        .alert {
+            border-radius: 15px;
+            border: none;
+            backdrop-filter: blur(10px);
+        }
+        
+        .alert-info {
+            background: linear-gradient(135deg, rgba(23, 162, 184, 0.1), rgba(111, 66, 193, 0.1));
+            color: #17a2b8;
+        }
+        
+        /* Enhanced Badge Styles */
+        .badge {
+            border-radius: 20px;
+            padding: 8px 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* Responsive Enhancements */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 280px;
+                z-index: 1050;
+                transition: left 0.3s ease;
+            }
+            
+            .sidebar.show {
+                left: 0;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+        
+        /* Chat Specific Styles */
         .chat-container {
             height: calc(100vh - 200px);
             overflow-y: auto;
@@ -181,101 +572,230 @@ $recent_chats = $stmt->fetchAll();
             transform: translateY(-50%);
             color: #6c757d;
         }
+        /* --- Chat Design from parent_chat_window.php --- */
+        #chatMessages {
+            background: #f8f9fa;
+            padding: 1rem;
+            min-height: 350px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            overflow-y: auto;
+        }
+        .message {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+        .message.sent {
+            flex-direction: row-reverse;
+        }
+        .message .message-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            margin: 0 0.5rem;
+            flex-shrink: 0;
+            background: #e0e6ed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .message .message-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .message-content {
+            max-width: 70%;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            position: relative;
+            font-size: 1rem;
+            word-break: break-word;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
+        .message.sent .message-content {
+            background: #28a745;
+            color: #fff;
+            border-bottom-right-radius: 0.25rem;
+        }
+        .message.received .message-content {
+            background: #fff;
+            color: #333;
+            border: 1px solid #dee2e6;
+            border-bottom-left-radius: 0.25rem;
+        }
+        .message-time {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            margin-top: 0.25rem;
+            text-align: right;
+        }
+        .message.sent .message-time { text-align: right; }
+        .message.received .message-time { text-align: left; }
+        .file-message {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem;
+            background-color: rgba(255,255,255,0.1);
+            border-radius: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .file-icon {
+            font-size: 1.5rem;
+            margin-right: 0.5rem;
+            color: #28a745;
+        }
+        .file-info { flex: 1; }
+        .file-name { font-weight: bold; margin-bottom: 0.25rem; }
+        .file-size { font-size: 0.875rem; opacity: 0.7; }
+        .emoji-picker {
+            position: absolute;
+            bottom: 100%;
+            right: 0;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            box-shadow: 0 0.25rem 0.5rem rgba(0,0,0,0.1);
+            z-index: 1000;
+            display: none;
+        }
+        .emoji-item {
+            cursor: pointer;
+            padding: 0.25rem;
+            border-radius: 0.25rem;
+        }
+        .emoji-item:hover { background-color: #f8f9fa; }
     </style>
 </head>
 <body>
     <div class="container-fluid">
         <div class="row">
-            <!-- Sidebar -->
+            <!-- Modern Sidebar -->
             <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
                 <div class="position-sticky pt-3">
-                    <div class="text-center mb-4">
-                        <h4 class="text-white mb-0">
-                            <i class="fas fa-chalkboard-teacher me-2"></i>
-                            Scratch E-School
-                        </h4>
-                        <small class="text-white-50">Teacher Panel</small>
-                        <p class="text-white-50 mt-2">Welcome, <?php echo htmlspecialchars($teacher['first_name']); ?></p>
+                    <!-- Teacher Profile Section -->
+                    <div class="teacher-profile">
+                        <div class="teacher-avatar">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                        </div>
+                        <div class="teacher-name"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></div>
+                        <div class="teacher-role">Teacher</div>
                     </div>
-                    
+
+                    <!-- Navigation Menu -->
                     <ul class="nav flex-column">
+                        <!-- Dashboard -->
                         <li class="nav-item">
                             <a class="nav-link" href="index.php">
                                 <i class="fas fa-tachometer-alt"></i>
-                                Dashboard
+                                <span>Dashboard</span>
                             </a>
                         </li>
                         
+                        <!-- Academic Management -->
+                        <li class="nav-item">
+                            <h6 class="sidebar-heading">
+                                <i class="fas fa-graduation-cap me-2"></i>
+                                Academic
+                            </h6>
+                        </li>
                         <li class="nav-item">
                             <a class="nav-link" href="classes.php">
                                 <i class="fas fa-chalkboard"></i>
-                                My Classes
+                                <span>My Classes</span>
                             </a>
                         </li>
-                        
                         <li class="nav-item">
                             <a class="nav-link" href="schedule.php">
                                 <i class="fas fa-clock"></i>
-                                Schedule
+                                <span>Schedule</span>
                             </a>
                         </li>
-                        
                         <li class="nav-item">
                             <a class="nav-link" href="attendance.php">
                                 <i class="fas fa-clipboard-check"></i>
-                                Attendance
+                                <span>Attendance</span>
                             </a>
                         </li>
                         
+                        <!-- Assessment -->
+                        <li class="nav-item">
+                            <h6 class="sidebar-heading">
+                                <i class="fas fa-chart-bar me-2"></i>
+                                Assessment
+                            </h6>
+                        </li>
                         <li class="nav-item">
                             <a class="nav-link" href="grades.php">
                                 <i class="fas fa-chart-line"></i>
-                                Grades
+                                <span>Grades</span>
                             </a>
                         </li>
-                        
                         <li class="nav-item">
                             <a class="nav-link" href="exams.php">
                                 <i class="fas fa-file-alt"></i>
-                                Exams
+                                <span>Exams</span>
                             </a>
                         </li>
                         
+                        <!-- Resources -->
+                        <li class="nav-item">
+                            <h6 class="sidebar-heading">
+                                <i class="fas fa-folder-open me-2"></i>
+                                Resources
+                            </h6>
+                        </li>
                         <li class="nav-item">
                             <a class="nav-link" href="courses.php">
                                 <i class="fas fa-book"></i>
-                                Course Materials
+                                <span>Course Materials</span>
                             </a>
                         </li>
                         
+                        <!-- Communication -->
+                        <li class="nav-item">
+                            <h6 class="sidebar-heading">
+                                <i class="fas fa-comments me-2"></i>
+                                Communication
+                            </h6>
+                        </li>
                         <li class="nav-item">
                             <a class="nav-link active" href="parent_chat.php">
-                                <i class="fas fa-comments"></i>
-                                Chat
+                                <i class="fas fa-user-friends"></i>
+                                <span>Parent Chat</span>
                             </a>
                         </li>
-                        
                         <li class="nav-item">
                             <a class="nav-link" href="tickets.php">
                                 <i class="fas fa-ticket-alt"></i>
-                                Support Tickets
+                                <span>Support Tickets</span>
                             </a>
                         </li>
                         
+                        <!-- Account -->
+                        <li class="nav-item">
+                            <h6 class="sidebar-heading">
+                                <i class="fas fa-user-circle me-2"></i>
+                                Account
+                            </h6>
+                        </li>
                         <li class="nav-item">
                             <a class="nav-link" href="profile.php">
-                                <i class="fas fa-user"></i>
-                                Profile
+                                <i class="fas fa-user-cog"></i>
+                                <span>Profile</span>
                             </a>
                         </li>
-                        
-                        <li class="nav-item mt-3">
+                        <li class="nav-item">
                             <a class="nav-link" href="../logout.php">
                                 <i class="fas fa-sign-out-alt"></i>
-                                Logout
+                                <span>Logout</span>
                             </a>
                         </li>
                     </ul>
+
+                    
                 </div>
             </nav>
 
@@ -406,11 +926,13 @@ $recent_chats = $stmt->fetchAll();
             $('.student-card').on('click', function() {
                 $('.student-card').removeClass('active');
                 $(this).addClass('active');
-                
                 var studentId = $(this).data('student-id');
                 var userId = $(this).data('user-id');
                 var studentName = $(this).find('h6').text();
-                
+                if (!studentId || !userId) {
+                    showError('Missing student information. Please try again.');
+                    return;
+                }
                 // Update chat header
                 $('#chatHeader').html(`
                     <div class="flex-grow-1">
@@ -418,67 +940,193 @@ $recent_chats = $stmt->fetchAll();
                             <i class="fas fa-user me-2"></i>
                             ${studentName}
                         </h5>
-                        <small class="text-muted">Click to open chat window</small>
-                    </div>
-                    <button class="btn btn-primary btn-sm" onclick="openChatWindow(${studentId}, ${userId}, '${studentName}')">
-                        <i class="fas fa-external-link-alt me-1"></i>
-                        Open Chat
-                    </button>
-                `);
-                
-                // Update chat window
-                $('#chatWindow').html(`
-                    <div class="text-center">
-                        <i class="fas fa-user fa-3x text-primary mb-3"></i>
-                        <h5>${studentName}</h5>
-                        <p class="text-muted">Click "Open Chat" to start a conversation</p>
-                        <button class="btn btn-primary" onclick="openChatWindow(${studentId}, ${userId}, '${studentName}')">
-                            <i class="fas fa-comments me-2"></i>
-                            Open Chat Window
-                        </button>
                     </div>
                 `);
+                // Show loading spinner in chat window
+                $('#chatWindow').html('<div class="text-center p-5"><div class="spinner-border text-primary" role="status"></div><div>Loading chat...</div></div>');
+                // Fetch or create chat room, then load messages
+                $.ajax({
+                    url: 'api/chat_actions.php',
+                    type: 'POST',
+                    data: {
+                        action: 'get_or_create_room',
+                        student_id: studentId,
+                        user_id: userId
+                    },
+                    success: function(response) {
+                        if (response.success && response.room_id) {
+                            loadChatMessages(response.room_id, userId, studentName);
+                        } else {
+                            showError(response.error || 'Failed to load chat room.');
+                            $('#chatWindow').html('<div class="text-center p-5 text-danger">Failed to load chat room.</div>');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        showError('Failed to load chat room: ' + error);
+                        $('#chatWindow').html('<div class="text-center p-5 text-danger">Failed to load chat room.</div>');
+                    }
+                });
             });
 
-            // Auto-refresh unread counts every 30 seconds
-            setInterval(function() {
-                refreshUnreadCounts();
-            }, 30000);
-        });
+            // Function to load chat messages and render chat UI
+            function loadChatMessages(roomId, studentUserId, studentName) {
+                // Render chat UI (input, messages area)
+                var chatHtml = `
+                    <div class="chat-messages" id="chatMessages" style="min-height:350px;overflow-y:auto;"></div>
+                    <div class="chat-input p-3 border-top">
+                        <form id="messageForm" enctype="multipart/form-data" class="d-flex align-items-end">
+                            <input type="hidden" name="action" value="send_message">
+                            <input type="hidden" name="room_id" value="${roomId}">
+                            <input type="hidden" name="message_type" id="messageType" value="text">
+                            <div class="flex-grow-1 me-2 position-relative">
+                                <textarea class="form-control" id="messageInput" name="message" rows="1" placeholder="Type your message..." style="resize: none;"></textarea>
+                                <div class="emoji-picker" id="emojiPicker">
+                                    <div class="d-flex flex-wrap">
+                                        <span class="emoji-item" onclick="insertEmoji('😊')">😊</span>
+                                        <span class="emoji-item" onclick="insertEmoji('😂')">😂</span>
+                                        <span class="emoji-item" onclick="insertEmoji('❤️')">❤️</span>
+                                        <span class="emoji-item" onclick="insertEmoji('👍')">👍</span>
+                                        <span class="emoji-item" onclick="insertEmoji('👎')">👎</span>
+                                        <span class="emoji-item" onclick="insertEmoji('🎉')">🎉</span>
+                                        <span class="emoji-item" onclick="insertEmoji('🔥')">🔥</span>
+                                        <span class="emoji-item" onclick="insertEmoji('💯')">💯</span>
+                                        <span class="emoji-item" onclick="insertEmoji('😎')">😎</span>
+                                        <span class="emoji-item" onclick="insertEmoji('🤔')">🤔</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex">
+                                <button type="button" class="btn btn-outline-secondary btn-sm mb-1 mr-1" id="emojiBtn"><i class="fas fa-smile"></i></button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm mb-1 mr-1" id="attachFileBtn"><i class="fas fa-paperclip"></i></button>
+                                <button type="submit" class="btn btn-primary btn-sm mr-1"><i class="fas fa-paper-plane"></i></button>
+                            </div>
+                            <input type="file" id="fileInput" name="file" style="display:none;" accept="image/*,.pdf,.txt">
+                        </form>
+                    </div>
+                `;
+                $('#chatWindow').html(chatHtml);
+                fetchMessages(roomId);
+                if (window.chatRefreshInterval) clearInterval(window.chatRefreshInterval);
+                window.chatRefreshInterval = setInterval(function() { fetchMessages(roomId); }, 3000);
+                $('#messageForm').off('submit').on('submit', function(e) {
+                    e.preventDefault();
+                    sendMessage(roomId);
+                });
+                $('#attachFileBtn').off('click').on('click', function(e) {
+                    e.preventDefault();
+                    $('#fileInput').click();
+                });
+                $('#fileInput').off('change').on('change', function() {
+                    if (this.files.length > 0) {
+                        $('#messageType').val('file');
+                        $('#messageInput').val('Sending file: ' + this.files[0].name);
+                    }
+                });
+                $('#messageInput').on('input', function() {
+                    $('#messageType').val('text');
+                });
+                // Emoji picker
+                $('#emojiBtn').off('click').on('click', function(e) {
+                    e.preventDefault();
+                    $('#emojiPicker').toggle();
+                });
+                $(document).on('click', function(e) {
+                    if (!$(e.target).closest('.emoji-picker, #emojiBtn').length) {
+                        $('#emojiPicker').hide();
+                    }
+                });
+                $('#messageInput').on('keydown', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage(roomId);
+                    }
+                });
+            }
 
-        function openChatWindow(studentId, userId, studentName) {
-            console.log('Opening chat window for:', studentId, userId, studentName);
-            
-            if (!studentId || !userId) {
-                showError('Missing student information. Please try again.');
-                return;
+            // Fetch messages for a room
+            function fetchMessages(roomId) {
+                var lastMessageId = $('#chatMessages .message').last().data('message-id') || 0;
+                $.ajax({
+                    url: 'api/chat_actions.php',
+                    type: 'POST',
+                    data: {
+                        action: 'get_messages',
+                        room_id: roomId,
+                        last_message_id: lastMessageId
+                    },
+                    success: function(response) {
+                        if (response.success && response.messages) {
+                            response.messages.forEach(function(message) {
+                                addMessageToChat(message);
+                            });
+                            scrollToBottom();
+                        }
+                    }
+                });
             }
-            
-            // Get current teacher info
-            var teacherId = <?php echo $teacher_id; ?>;
-            var teacherUserId = <?php echo $teacher_user_id; ?>;
-            var teacherName = '<?php echo addslashes($teacher_name); ?>';
-            
-            var windowFeatures = 'width=800,height=600,scrollbars=yes,resizable=yes,status=yes,toolbar=no,menubar=no,location=no';
-            var chatUrl = `parent_chat_window.php?student_id=${studentId}&user_id=${userId}&student_name=${encodeURIComponent(studentName)}&teacher_id=${teacherId}&teacher_user_id=${teacherUserId}&teacher_name=${encodeURIComponent(teacherName)}`;
-            
-            console.log('Chat URL:', chatUrl);
-            
-            try {
-                var chatWindow = window.open(chatUrl, 'chatWindow', windowFeatures);
-                
-                if (chatWindow) {
-                    console.log('Chat window opened successfully');
-                    // Focus the window
-                    chatWindow.focus();
+
+            // Send message
+            function sendMessage(roomId) {
+                var message = $('#messageInput').val().trim();
+                var messageType = $('#messageType').val();
+                var fileInput = $('#fileInput')[0];
+                if (!message && messageType === 'text') return;
+                var formData = new FormData($('#messageForm')[0]);
+                $.ajax({
+                    url: 'api/chat_actions.php',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(response) {
+                        if (response.success && response.message) {
+                            addMessageToChat(response.message);
+                            $('#messageInput').val('');
+                            $('#messageType').val('text');
+                            $('#fileInput').val('');
+                            scrollToBottom();
+                        } else {
+                            showError(response.error || 'Failed to send message');
+                        }
+                    }
+                });
+            }
+
+            // Replace addMessageToChat and chat input rendering to match parent_chat_window.php
+            function addMessageToChat(message) {
+                if ($(`#chatMessages [data-message-id='${message.id}']`).length > 0) return;
+                var isSent = message.sender_id == <?php echo $teacher['user_id']; ?>;
+                var messageClass = isSent ? 'sent' : 'received';
+                var avatarHtml = '';
+                if (!isSent && message.profile_picture) {
+                    avatarHtml = `<div class="message-avatar"><img src="${message.profile_picture}" alt="Profile"></div>`;
+                } else if (!isSent) {
+                    avatarHtml = `<div class="message-avatar bg-secondary"><i class="fas fa-user text-white"></i></div>`;
                 } else {
-                    showError('Popup blocked! Please allow popups for this site and try again.');
+                    avatarHtml = `<div class="message-avatar bg-primary"><i class="fas fa-user text-white"></i></div>`;
                 }
-            } catch (error) {
-                console.error('Error opening chat window:', error);
-                showError('Error opening chat window. Please try again.');
+                var contentHtml = '';
+                if (message.message_type === 'text') {
+                    contentHtml = `<div class="message-text">${message.message.replace(/\n/g, '<br>')}</div>`;
+                } else if (message.message_type === 'file') {
+                    contentHtml = `<div class="file-message"><span class="file-icon"><i class="fas fa-file"></i></span><span class="file-info"><span class="file-name"><a href="${message.file_url}" target="_blank">${message.file_url.split('/').pop()}</a></span></span></div>`;
+                    if (message.message) contentHtml += `<div class="message-text mt-2">${message.message.replace(/\n/g, '<br>')}</div>`;
+                }
+                var timeHtml = `<div class="message-time">${message.created_at}</div>`;
+                var html = `<div class="message ${messageClass}" data-message-id="${message.id}">${avatarHtml}<div class="message-content">${contentHtml}${timeHtml}</div></div>`;
+                $('#chatMessages').append(html);
             }
-        }
+
+            // Scroll chat to bottom
+            function scrollToBottom() {
+                var chatMessages = document.getElementById('chatMessages');
+                if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            // Remove old popup logic
+            window.openChatWindow = function(){};
+
+        });
 
         function refreshUnreadCounts() {
             $.ajax({
@@ -534,6 +1182,158 @@ $recent_chats = $stmt->fetchAll();
                 text: message
             });
         }
+        
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl/Cmd + F to focus search
+            if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                e.preventDefault();
+                const searchInput = document.getElementById('studentSearch');
+                if (searchInput) {
+                    searchInput.focus();
+                }
+            }
+            
+            // Escape to close modal
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('studentsModal');
+                if (modal && modal.classList.contains('show')) {
+                    const closeBtn = modal.querySelector('.btn-close');
+                    if (closeBtn) {
+                        closeBtn.click();
+                    }
+                }
+            }
+        });
+
+        // Add smooth scrolling for better UX
+        document.addEventListener('DOMContentLoaded', function() {
+            // Smooth scroll to top when clicking on class cards
+            document.querySelectorAll('.card').forEach(card => {
+                card.addEventListener('click', function(e) {
+                    if (!e.target.closest('a') && !e.target.closest('button')) {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                });
+            });
+
+            // Add loading animation for buttons
+            document.querySelectorAll('.btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (!this.classList.contains('disabled')) {
+                        this.style.transform = 'scale(0.95)';
+                        setTimeout(() => {
+                            this.style.transform = '';
+                        }, 150);
+                    }
+                });
+            });
+        });
+
+        // Auto-refresh functionality (optional)
+        let autoRefreshTimer;
+        function setupAutoRefresh() {
+            // Refresh page every 5 minutes if user is active
+            autoRefreshTimer = setInterval(() => {
+                if (!document.hidden) {
+                    location.reload();
+                }
+            }, 5 * 60 * 1000);
+        }
+
+        // Start auto-refresh when page loads
+        setupAutoRefresh();
+        
+        // Scroll to top function
+        function scrollToTop() {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+        
+        // Show/hide floating action button based on scroll
+        window.addEventListener('scroll', function() {
+            const fab = document.querySelector('.fab');
+            if (window.scrollY > 300) {
+                fab.style.display = 'flex';
+            } else {
+                fab.style.display = 'none';
+            }
+        });
+        
+        // Initialize floating action button
+        document.addEventListener('DOMContentLoaded', function() {
+            const fab = document.querySelector('.fab');
+            fab.style.display = 'none';
+        });
+        
+        // Add smooth animations for cards
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+        
+        const observer = new IntersectionObserver(function(entries) {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+        
+        // Observe all cards
+        document.querySelectorAll('.card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = 'all 0.6s ease';
+            observer.observe(card);
+        });
+        
+        // Add particle effect to sidebar
+        function createParticle() {
+            const particle = document.createElement('div');
+            particle.style.position = 'absolute';
+            particle.style.width = '2px';
+            particle.style.height = '2px';
+            particle.style.background = 'rgba(255,255,255,0.5)';
+            particle.style.borderRadius = '50%';
+            particle.style.pointerEvents = 'none';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.top = '100%';
+            particle.style.animation = 'float 3s linear infinite';
+            
+            document.querySelector('.sidebar').appendChild(particle);
+            
+            setTimeout(() => {
+                particle.remove();
+            }, 3000);
+        }
+        
+        // Create particles periodically
+        setInterval(createParticle, 2000);
+        
+        // Add CSS animation for particles
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes float {
+                0% {
+                    transform: translateY(0) rotate(0deg);
+                    opacity: 1;
+                }
+                100% {
+                    transform: translateY(-100vh) rotate(360deg);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
     </script>
+
+    <!-- Floating Action Button -->
+    <div class="fab" onclick="scrollToTop()" title="Scroll to Top">
+        <i class="fas fa-arrow-up"></i>
+    </div>
 </body>
 </html>

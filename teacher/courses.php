@@ -48,53 +48,449 @@ $active_page = 'courses';
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
+        /* Modern Sidebar Design */
         .sidebar {
             min-height: 100vh;
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-        }
-        .sidebar .nav-link {
-            color: rgba(255,255,255,0.8);
-            padding: 0.75rem 1rem;
-            border-radius: 0.375rem;
-            margin: 0.125rem 0.5rem;
-            transition: all 0.3s ease;
-        }
-        .sidebar .nav-link:hover,
-        .sidebar .nav-link.active {
-            color: white;
-            background-color: rgba(255,255,255,0.1);
-            transform: translateX(5px);
-        }
-        .sidebar .nav-link i {
-            width: 20px;
-            margin-right: 10px;
-        }
-        .main-content {
-            background-color: #f8f9fa;
-            min-height: 100vh;
-        }
-        .card {
-            transition: transform 0.2s, box-shadow 0.2s;
-            border: 1px solid rgba(0,0,0,.125);
-            border-radius: 0.5rem;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 4px 0 15px rgba(0,0,0,0.1);
+            position: relative;
             overflow: hidden;
         }
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            pointer-events: none;
         }
+        
+        .sidebar .position-sticky {
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Teacher Profile Section */
+        .teacher-profile {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+            text-align: center;
+        }
+        
+        .teacher-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 24px;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .teacher-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 5px;
+        }
+        
+        .teacher-role {
+            font-size: 12px;
+            color: rgba(255,255,255,0.8);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Navigation Links */
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.9);
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin: 5px 15px;
+            font-weight: 500;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid transparent;
+        }
+        
+        .sidebar .nav-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s;
+        }
+        
+        .sidebar .nav-link:hover::before {
+            left: 100%;
+        }
+        
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateX(8px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            border-color: rgba(255,255,255,0.3);
+        }
+        
+        .sidebar .nav-link.active {
+            background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba(255,255,255,0.15));
+            border-left: 4px solid #fff;
+            font-weight: 600;
+            transform: translateX(8px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+        
+        .sidebar .nav-link i {
+            width: 24px;
+            margin-right: 12px;
+            font-size: 16px;
+            transition: transform 0.3s ease;
+        }
+        
+        .sidebar .nav-link:hover i {
+            transform: scale(1.1);
+        }
+        
+        .sidebar .nav-link span {
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        /* Section Headers */
+        .sidebar-heading {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: rgba(255,255,255,0.7);
+            font-weight: 600;
+            margin: 25px 15px 10px;
+            padding: 8px 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            border-left: 3px solid rgba(255,255,255,0.5);
+        }
+        
+        /* Main Content */
+        .main-content {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        .main-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="%23e0e6ed" opacity="0.3"/></pattern></defs><rect width="100" height="100" fill="url(%23dots)"/></svg>');
+            pointer-events: none;
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            color: white !important;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            border-radius: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+        .card-header {
+            background-color: #fff;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: 600;
+        }
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+        }
+        .btn {
+            border-radius: 0.375rem;
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: #495057;
+        }
+        .badge {
+            font-size: 0.75em;
+        }
+        .progress {
+            border-radius: 10px;
+            background-color: #e9ecef;
+        }
+        .progress-bar {
+            border-radius: 10px;
+            transition: width 0.6s ease;
+        }
+        .alert {
+            border: none;
+            border-radius: 0.5rem;
+        }
+        .btn-group .btn {
+            border-radius: 0.375rem;
+            margin: 0 2px;
+        }
+        .btn-group .btn:first-child {
+            border-top-left-radius: 0.375rem;
+            border-bottom-left-radius: 0.375rem;
+        }
+        .btn-group .btn:last-child {
+            border-top-right-radius: 0.375rem;
+            border-bottom-right-radius: 0.375rem;
+        }
+        .modal-xl {
+            max-width: 1140px;
+        }
+        .student-card {
+            transition: all 0.3s ease;
+            border-radius: 0.5rem;
+        }
+        .student-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+        }
+        .stats-card .card-body {
+            padding: 1.5rem;
+        }
+        .stats-card h3 {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        .stats-card p {
+            margin-bottom: 0;
+            opacity: 0.9;
+        }
+        
+        /* Enhanced Card Styles */
+        .card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom: none;
+            border-radius: 0.5rem 0.5rem 0 0 !important;
+        }
+        
+        /* Enhanced Button Styles */
+        .btn {
+            border-radius: 12px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            font-size: 12px;
+            padding: 10px 20px;
+        }
+        
+        .btn-outline-primary {
+            border-color: #667eea;
+            color: #667eea;
+        }
+        
+        .btn-outline-primary:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+        
+        .btn-outline-success {
+            border-color: #28a745;
+            color: #28a745;
+        }
+        
+        .btn-outline-success:hover {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+        
+        .btn-outline-warning {
+            border-color: #ffc107;
+            color: #ffc107;
+        }
+        
+        .btn-outline-warning:hover {
+            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+        
+        .btn-outline-info {
+            border-color: #17a2b8;
+            color: #17a2b8;
+        }
+        
+        .btn-outline-info:hover {
+            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+        
+        /* Enhanced Table Styles */
+        .table {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .table thead th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 12px;
+        }
+        
+        .table tbody tr {
+            transition: all 0.3s ease;
+        }
+        
+        .table tbody tr:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: scale(1.01);
+        }
+        
+        /* Enhanced Progress Bar */
+        .progress {
+            height: 12px;
+            border-radius: 20px;
+            background: rgba(102, 126, 234, 0.1);
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            border-radius: 20px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+        }
+        
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        /* Enhanced Alert Styles */
+        .alert {
+            border-radius: 15px;
+            border: none;
+            backdrop-filter: blur(10px);
+        }
+        
+        .alert-info {
+            background: linear-gradient(135deg, rgba(23, 162, 184, 0.1), rgba(111, 66, 193, 0.1));
+            color: #17a2b8;
+        }
+        
+        /* Enhanced Badge Styles */
+        .badge {
+            border-radius: 20px;
+            padding: 8px 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* Responsive Enhancements */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 280px;
+                z-index: 1050;
+                transition: left 0.3s ease;
+            }
+            
+            .sidebar.show {
+                left: 0;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+        
+        /* Course Materials Specific Styles */
         .card-title {
             color: #2c3e50;
             font-weight: 600;
         }
-        .badge {
-            font-weight: 500;
-            padding: 0.4em 0.6em;
-        }
+        
         .btn-group .btn {
             padding: 0.25rem 0.5rem;
             font-size: 0.875rem;
         }
+        
         /* File type badge colors */
         .text-purple {
             color: #6f42c1 !important;
@@ -129,28 +525,30 @@ $active_page = 'courses';
             align-items: center;
             justify-content: center;
         }
+        
         .file-icon {
             font-size: 1.5rem;
             margin-right: 0.5rem;
             color: #6c757d;
         }
-        .alert {
-            border-radius: 0.5rem;
-        }
+        
         .modal-content {
             border: none;
             border-radius: 0.5rem;
             box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
         }
+        
         .modal-header {
             border-bottom: 1px solid #e9ecef;
             background-color: #f8f9fa;
             border-radius: 0.5rem 0.5rem 0 0;
         }
+        
         .form-control, .form-select {
             border-radius: 0.375rem;
             padding: 0.5rem 0.75rem;
         }
+        
         .form-control:focus, .form-select:focus {
             border-color: #86b7fe;
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
@@ -160,93 +558,145 @@ $active_page = 'courses';
 <body>
 <div class="container-fluid">
     <div class="row">
-        <!-- Sidebar -->
+        <!-- Modern Sidebar -->
         <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
             <div class="position-sticky pt-3">
-                <div class="text-center mb-4">
-                    <h4 class="text-white mb-0">
-                        <i class="fas fa-chalkboard-teacher me-2"></i>
-                        Scratch E-School
-                    </h4>
-                    <small class="text-white-50">Teacher Panel</small>
-                    <p class="text-white-50 mt-2">Welcome, <?php echo htmlspecialchars($teacher['first_name']); ?></p>
+                <!-- Teacher Profile Section -->
+                <div class="teacher-profile">
+                    <div class="teacher-avatar">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                    </div>
+                    <div class="teacher-name"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></div>
+                    <div class="teacher-role">Teacher</div>
                 </div>
+
+                <!-- Navigation Menu -->
                 <ul class="nav flex-column">
+                    <!-- Dashboard -->
                     <li class="nav-item">
-                        <a class="nav-link<?php if($active_page=='dashboard') echo ' active'; ?>" href="index.php">
+                        <a class="nav-link" href="index.php">
                             <i class="fas fa-tachometer-alt"></i>
-                            Dashboard
+                            <span>Dashboard</span>
                         </a>
                     </li>
+                    
+                    <!-- Academic Management -->
                     <li class="nav-item">
-                        <a class="nav-link<?php if($active_page=='classes') echo ' active'; ?>" href="classes.php">
+                        <h6 class="sidebar-heading">
+                            <i class="fas fa-graduation-cap me-2"></i>
+                            Academic
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="classes.php">
                             <i class="fas fa-chalkboard"></i>
-                            My Classes
+                            <span>My Classes</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link<?php if($active_page=='schedule') echo ' active'; ?>" href="schedule.php">
+                        <a class="nav-link" href="schedule.php">
                             <i class="fas fa-clock"></i>
-                            Schedule
+                            <span>Schedule</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link<?php if($active_page=='attendance') echo ' active'; ?>" href="attendance.php">
+                        <a class="nav-link" href="attendance.php">
                             <i class="fas fa-clipboard-check"></i>
-                            Attendance
+                            <span>Attendance</span>
                         </a>
                     </li>
+                    
+                    <!-- Assessment -->
                     <li class="nav-item">
-                        <a class="nav-link<?php if($active_page=='grades') echo ' active'; ?>" href="grades.php">
+                        <h6 class="sidebar-heading">
+                            <i class="fas fa-chart-bar me-2"></i>
+                            Assessment
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="grades.php">
                             <i class="fas fa-chart-line"></i>
-                            Grades
+                            <span>Grades</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link<?php if($active_page=='exams') echo ' active'; ?>" href="exams.php">
+                        <a class="nav-link" href="exams.php">
                             <i class="fas fa-file-alt"></i>
-                            Exams
+                            <span>Exams</span>
                         </a>
                     </li>
+                    
+                    <!-- Resources -->
                     <li class="nav-item">
-                        <a class="nav-link<?php if($active_page=='courses') echo ' active'; ?>" href="courses.php">
+                        <h6 class="sidebar-heading">
+                            <i class="fas fa-folder-open me-2"></i>
+                            Resources
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="courses.php">
                             <i class="fas fa-book"></i>
-                            Course Materials
+                            <span>Course Materials</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Communication -->
+                    <li class="nav-item">
+                        <h6 class="sidebar-heading">
+                            <i class="fas fa-comments me-2"></i>
+                            Communication
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="parent_chat.php">
+                            <i class="fas fa-user-friends"></i>
+                            <span>Parent Chat</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link<?php if($active_page=='chat') echo ' active'; ?>" href="chat.php">
-                            <i class="fas fa-comments"></i>
-                            Chat
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link<?php if($active_page=='tickets') echo ' active'; ?>" href="tickets.php">
+                        <a class="nav-link" href="tickets.php">
                             <i class="fas fa-ticket-alt"></i>
-                            Support Tickets
+                            <span>Support Tickets</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Account -->
+                    <li class="nav-item">
+                        <h6 class="sidebar-heading">
+                            <i class="fas fa-user-circle me-2"></i>
+                            Account
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="profile.php">
+                            <i class="fas fa-user-cog"></i>
+                            <span>Profile</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link<?php if($active_page=='profile') echo ' active'; ?>" href="profile.php">
-                            <i class="fas fa-user"></i>
-                            Profile
-                        </a>
-                    </li>
-                    <li class="nav-item mt-3">
                         <a class="nav-link" href="../logout.php">
                             <i class="fas fa-sign-out-alt"></i>
-                            Logout
+                            <span>Logout</span>
                         </a>
                     </li>
                 </ul>
+
             </div>
         </nav>
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-
-
-<!-- Main Content -->
-<div class="container-fluid py-4">
+            <div class="pt-3 pb-2 mb-3">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
+                    <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="btn-group me-2">
+                            <span class="text-muted"><?php echo date('l, F j, Y'); ?></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- PAGE CONTENT STARTS HERE -->
+            <div class="container-fluid py-4">
     <div class="row mb-4">
         <div class="col-12">
             <div class="d-flex justify-content-between align-items-center">
@@ -871,7 +1321,159 @@ $(document).ready(function() {
         }
     });
 });
+
+// Add keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    // Ctrl/Cmd + F to focus search
+    if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault();
+        const searchInput = document.getElementById('studentSearch');
+        if (searchInput) {
+            searchInput.focus();
+        }
+    }
+    
+    // Escape to close modal
+    if (e.key === 'Escape') {
+        const modal = document.getElementById('studentsModal');
+        if (modal && modal.classList.contains('show')) {
+            const closeBtn = modal.querySelector('.btn-close');
+            if (closeBtn) {
+                closeBtn.click();
+            }
+        }
+    }
+});
+
+// Add smooth scrolling for better UX
+document.addEventListener('DOMContentLoaded', function() {
+    // Smooth scroll to top when clicking on class cards
+    document.querySelectorAll('.card').forEach(card => {
+        card.addEventListener('click', function(e) {
+            if (!e.target.closest('a') && !e.target.closest('button')) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        });
+    });
+
+    // Add loading animation for buttons
+    document.querySelectorAll('.btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            if (!this.classList.contains('disabled')) {
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 150);
+            }
+        });
+    });
+});
+
+// Auto-refresh functionality (optional)
+let autoRefreshTimer;
+function setupAutoRefresh() {
+    // Refresh page every 5 minutes if user is active
+    autoRefreshTimer = setInterval(() => {
+        if (!document.hidden) {
+            location.reload();
+        }
+    }, 5 * 60 * 1000);
+}
+
+// Start auto-refresh when page loads
+setupAutoRefresh();
+
+// Scroll to top function
+function scrollToTop() {
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+}
+
+// Show/hide floating action button based on scroll
+window.addEventListener('scroll', function() {
+    const fab = document.querySelector('.fab');
+    if (window.scrollY > 300) {
+        fab.style.display = 'flex';
+    } else {
+        fab.style.display = 'none';
+    }
+});
+
+// Initialize floating action button
+document.addEventListener('DOMContentLoaded', function() {
+    const fab = document.querySelector('.fab');
+    fab.style.display = 'none';
+});
+
+// Add smooth animations for cards
+const observerOptions = {
+    threshold: 0.1,
+    rootMargin: '0px 0px -50px 0px'
+};
+
+const observer = new IntersectionObserver(function(entries) {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.style.opacity = '1';
+            entry.target.style.transform = 'translateY(0)';
+        }
+    });
+}, observerOptions);
+
+// Observe all cards
+document.querySelectorAll('.card').forEach(card => {
+    card.style.opacity = '0';
+    card.style.transform = 'translateY(20px)';
+    card.style.transition = 'all 0.6s ease';
+    observer.observe(card);
+});
+
+// Add particle effect to sidebar
+function createParticle() {
+    const particle = document.createElement('div');
+    particle.style.position = 'absolute';
+    particle.style.width = '2px';
+    particle.style.height = '2px';
+    particle.style.background = 'rgba(255,255,255,0.5)';
+    particle.style.borderRadius = '50%';
+    particle.style.pointerEvents = 'none';
+    particle.style.left = Math.random() * 100 + '%';
+    particle.style.top = '100%';
+    particle.style.animation = 'float 3s linear infinite';
+    
+    document.querySelector('.sidebar').appendChild(particle);
+    
+    setTimeout(() => {
+        particle.remove();
+    }, 3000);
+}
+
+// Create particles periodically
+setInterval(createParticle, 2000);
+
+// Add CSS animation for particles
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes float {
+        0% {
+            transform: translateY(0) rotate(0deg);
+            opacity: 1;
+        }
+        100% {
+            transform: translateY(-100vh) rotate(360deg);
+            opacity: 0;
+        }
+    }
+`;
+document.head.appendChild(style);
 </script>
+
+<!-- Floating Action Button -->
+<div class="fab" onclick="scrollToTop()" title="Scroll to Top">
+    <i class="fas fa-arrow-up"></i>
+</div>
 
 </body>
 </html>

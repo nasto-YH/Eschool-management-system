@@ -143,6 +143,31 @@ foreach ($rows as $row) {
             width: 20px;
             margin-right: 10px;
         }
+        .sidebar-heading {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+        .sidebar .nav-link {
+            border-radius: 8px;
+            margin: 2px 8px;
+            padding: 12px 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateX(8px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .sidebar .nav-link.active {
+            background: rgba(255,255,255,0.2);
+            border-left: 4px solid #fff;
+            font-weight: 600;
+        }
+        .sidebar .nav-link span {
+            font-size: 0.9rem;
+        }
         .main-content {
             background-color: #f8f9fa;
             min-height: 100vh;
@@ -207,58 +232,106 @@ foreach ($rows as $row) {
                     <p class="text-white-50 mt-2">Welcome, <?php echo htmlspecialchars($teacher['first_name']); ?></p>
                 </div>
                 <ul class="nav flex-column">
+                    <!-- Dashboard -->
                     <li class="nav-item">
                         <a class="nav-link" href="index.php">
                             <i class="fas fa-tachometer-alt"></i>
-                            Dashboard
+                            <span>Dashboard</span>
                         </a>
+                    </li>
+                    
+                    <!-- Academic Management -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Academic</span>
+                        </h6>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="classes.php">
                             <i class="fas fa-chalkboard"></i>
-                            My Classes
+                            <span>My Classes</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="schedule.php">
                             <i class="fas fa-clock"></i>
-                            Schedule
+                            <span>Schedule</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link active" href="attendance.php">
                             <i class="fas fa-clipboard-check"></i>
-                            Attendance
+                            <span>Attendance</span>
                         </a>
+                    </li>
+                    
+                    <!-- Assessment -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Assessment</span>
+                        </h6>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="grades.php">
                             <i class="fas fa-chart-line"></i>
-                            Grades
+                            <span>Grades</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="exams.php">
                             <i class="fas fa-file-alt"></i>
-                            Exams
+                            <span>Exams</span>
                         </a>
+                    </li>
+                    
+                    <!-- Resources -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Resources</span>
+                        </h6>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="courses.php">
                             <i class="fas fa-book"></i>
-                            Course Materials
+                            <span>Course Materials</span>
                         </a>
+                    </li>
+                    
+                    <!-- Communication -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Communication</span>
+                        </h6>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="parent_chat.php">
                             <i class="fas fa-user-friends"></i>
-                            Parent Chat
+                            <span>Parent Chat</span>
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="tickets.php">
+                            <i class="fas fa-ticket-alt"></i>
+                            <span>Support Tickets</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Account -->
                     <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Account</span>
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="profile.php">
+                            <i class="fas fa-user-cog"></i>
+                            <span>Profile</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link" href="../logout.php">
                             <i class="fas fa-sign-out-alt"></i>
-                            Logout
+                            <span>Logout</span>
                         </a>
                     </li>
                 </ul>

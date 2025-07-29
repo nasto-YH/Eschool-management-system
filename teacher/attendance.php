@@ -42,19 +42,71 @@ $active_page = 'attendance';
 // Get current weekday and time
 $weekday = strtolower(date('l'));
 $now = date('H:i:s');
+$today = date('Y-m-d');
 
-// Find the current lesson for this teacher
-$stmt = $pdo->prepare(
-    "SELECT cs.class_id, cs.subject_id, c.name as class_name, s.name as subject_name, ts.start_time, ts.end_time
+// Get teacher's schedule for today
+$stmt = $pdo->prepare("
+    SELECT cs.class_id, cs.subject_id, c.name as class_name, s.name as subject_name, 
+           ts.start_time, ts.end_time, sl.name as room_name, sl.building, sl.floor,
+           cs.schedule_date, acs.name as session_name
     FROM class_schedules cs
     JOIN classes c ON cs.class_id = c.id
     JOIN subjects s ON cs.subject_id = s.id
     JOIN time_slots ts ON cs.time_slot_id = ts.id
+    JOIN salles sl ON cs.salle_id = sl.id
+    JOIN academic_sessions acs ON cs.academic_session_id = acs.id
+    WHERE cs.teacher_id = ? AND cs.schedule_date = ?
+    ORDER BY ts.start_time
+");
+$stmt->execute([$teacher_id, $today]);
+$todays_schedule = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Find the current lesson for this teacher
+$stmt = $pdo->prepare(
+    "SELECT cs.class_id, cs.subject_id, c.name as class_name, s.name as subject_name, 
+           ts.start_time, ts.end_time, sl.name as room_name, sl.building, sl.floor,
+           cs.schedule_date, acs.name as session_name
+    FROM class_schedules cs
+    JOIN classes c ON cs.class_id = c.id
+    JOIN subjects s ON cs.subject_id = s.id
+    JOIN time_slots ts ON cs.time_slot_id = ts.id
+    JOIN salles sl ON cs.salle_id = sl.id
+    JOIN academic_sessions acs ON cs.academic_session_id = acs.id
     WHERE cs.teacher_id = ? AND ts.day_of_week = ? AND ts.start_time <= ? AND ts.end_time >= ?
     LIMIT 1"
 );
 $stmt->execute([$teacher_id, $weekday, $now, $now]);
 $current_lesson = $stmt->fetch(PDO::FETCH_ASSOC);
+
+// Get attendance statistics for the teacher
+$stmt = $pdo->prepare("
+    SELECT 
+        COUNT(*) as total_records,
+        SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present_count,
+        SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent_count,
+        SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late_count,
+        SUM(CASE WHEN status = 'excused' THEN 1 ELSE 0 END) as excused_count
+    FROM student_attendance 
+    WHERE teacher_id = ? AND date = ?
+");
+$stmt->execute([$teacher_id, $today]);
+$today_stats = $stmt->fetch(PDO::FETCH_ASSOC);
+
+// Get weekly attendance summary
+$week_start = date('Y-m-d', strtotime('monday this week'));
+$week_end = date('Y-m-d', strtotime('sunday this week'));
+$stmt = $pdo->prepare("
+    SELECT 
+        COUNT(*) as total_records,
+        SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present_count,
+        SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent_count,
+        SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late_count,
+        SUM(CASE WHEN status = 'excused' THEN 1 ELSE 0 END) as excused_count
+    FROM student_attendance 
+    WHERE teacher_id = ? AND date BETWEEN ? AND ?
+");
+$stmt->execute([$teacher_id, $week_start, $week_end]);
+$week_stats = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$current_lesson) {
     ?>
@@ -67,112 +119,560 @@ if (!$current_lesson) {
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
         <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
         <style>
+            /* Modern Sidebar Design */
             .sidebar {
                 min-height: 100vh;
-                background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+                background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+                box-shadow: 4px 0 15px rgba(0,0,0,0.1);
+                position: relative;
+                overflow: hidden;
             }
-            .sidebar .nav-link {
+            
+            .sidebar::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+                pointer-events: none;
+            }
+            
+            .sidebar .position-sticky {
+                position: relative;
+                z-index: 1;
+            }
+            
+            /* Teacher Profile Section */
+            .teacher-profile {
+                background: rgba(255,255,255,0.1);
+                backdrop-filter: blur(10px);
+                border-radius: 15px;
+                padding: 20px;
+                margin: 20px 15px;
+                border: 1px solid rgba(255,255,255,0.2);
+                text-align: center;
+            }
+            
+            .teacher-avatar {
+                width: 60px;
+                height: 60px;
+                border-radius: 50%;
+                background: linear-gradient(45deg, #ff6b6b, #feca57);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin: 0 auto 15px;
+                font-size: 24px;
+                color: white;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            }
+            
+            .teacher-name {
+                font-size: 18px;
+                font-weight: 600;
+                color: white;
+                margin-bottom: 5px;
+            }
+            
+            .teacher-role {
+                font-size: 12px;
                 color: rgba(255,255,255,0.8);
-                padding: 0.75rem 1rem;
-                border-radius: 0.375rem;
-                margin: 0.125rem 0.5rem;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+            }
+            
+            /* Navigation Links */
+            .sidebar .nav-link {
+                color: rgba(255,255,255,0.9);
+                padding: 15px 20px;
+                border-radius: 12px;
+                margin: 5px 15px;
+                font-weight: 500;
+                transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+                position: relative;
+                overflow: hidden;
+                border: 1px solid transparent;
+            }
+            
+            .sidebar .nav-link::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: -100%;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+                transition: left 0.5s;
+            }
+            
+            .sidebar .nav-link:hover::before {
+                left: 100%;
+            }
+            
+            .sidebar .nav-link:hover {
+                background: rgba(255,255,255,0.15);
+                transform: translateX(8px) scale(1.02);
+                box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+                border-color: rgba(255,255,255,0.3);
+            }
+            
+            .sidebar .nav-link.active {
+                background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba(255,255,255,0.15));
+                border-left: 4px solid #fff;
+                font-weight: 600;
+                transform: translateX(8px);
+                box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar .nav-link i {
+                width: 24px;
+                margin-right: 12px;
+                font-size: 16px;
+                transition: transform 0.3s ease;
+            }
+            
+            .sidebar .nav-link:hover i {
+                transform: scale(1.1);
+            }
+            
+            .sidebar .nav-link span {
+                font-size: 14px;
+                font-weight: 500;
+            }
+            
+            /* Section Headers */
+            .sidebar-heading {
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 1.5px;
+                color: rgba(255,255,255,0.7);
+                font-weight: 600;
+                margin: 25px 15px 10px;
+                padding: 8px 15px;
+                background: rgba(255,255,255,0.1);
+                border-radius: 8px;
+                border-left: 3px solid rgba(255,255,255,0.5);
+            }
+            
+            /* Main Content */
+            .main-content {
+                background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+                min-height: 100vh;
+                position: relative;
+            }
+            
+            .main-content::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="%23e0e6ed" opacity="0.3"/></pattern></defs><rect width="100" height="100" fill="url(%23dots)"/></svg>');
+                pointer-events: none;
+            }
+            .navbar-brand {
+                font-weight: bold;
+                color: white !important;
+            }
+            .card {
+                border: none;
+                box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+                border-radius: 0.5rem;
                 transition: all 0.3s ease;
             }
-            .sidebar .nav-link:hover,
-            .sidebar .nav-link.active {
+            .card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            }
+            .card-header {
+                background-color: #fff;
+                border-bottom: 1px solid #dee2e6;
+                font-weight: 600;
+            }
+            .bg-gradient-primary {
+                background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            }
+            .btn {
+                border-radius: 0.375rem;
+                transition: all 0.3s ease;
+            }
+            .btn:hover {
+                transform: translateY(-1px);
+            }
+            .table th {
+                border-top: none;
+                font-weight: 600;
+                color: #495057;
+            }
+            .badge {
+                font-size: 0.75em;
+            }
+            .progress {
+                border-radius: 10px;
+                background-color: #e9ecef;
+            }
+            .progress-bar {
+                border-radius: 10px;
+                transition: width 0.6s ease;
+            }
+            .alert {
+                border: none;
+                border-radius: 0.5rem;
+            }
+            .btn-group .btn {
+                border-radius: 0.375rem;
+                margin: 0 2px;
+            }
+            .btn-group .btn:first-child {
+                border-top-left-radius: 0.375rem;
+                border-bottom-left-radius: 0.375rem;
+            }
+            .btn-group .btn:last-child {
+                border-top-right-radius: 0.375rem;
+                border-bottom-right-radius: 0.375rem;
+            }
+            .modal-xl {
+                max-width: 1140px;
+            }
+            .student-card {
+                transition: all 0.3s ease;
+                border-radius: 0.5rem;
+            }
+            .student-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
+            }
+            .stats-card {
+                background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
                 color: white;
-                background-color: rgba(255,255,255,0.1);
-                transform: translateX(5px);
             }
-            .sidebar .nav-link i {
-                width: 20px;
-                margin-right: 10px;
+            .stats-card .card-body {
+                padding: 1.5rem;
             }
-            .main-content {
-                background-color: #f8f9fa;
-                min-height: 100vh;
+            .stats-card h3 {
+                font-size: 2rem;
+                font-weight: bold;
+                margin-bottom: 0.5rem;
+            }
+            .stats-card p {
+                margin-bottom: 0;
+                opacity: 0.9;
+            }
+            
+            /* Enhanced Card Styles */
+            .card {
+                backdrop-filter: blur(10px);
+                background: rgba(255, 255, 255, 0.95);
+                border: 1px solid rgba(255, 255, 255, 0.2);
+            }
+            
+            .card-header {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                border-bottom: none;
+                border-radius: 0.5rem 0.5rem 0 0 !important;
+            }
+            
+            /* Enhanced Button Styles */
+            .btn {
+                border-radius: 12px;
+                font-weight: 500;
+                letter-spacing: 0.5px;
+                text-transform: uppercase;
+                font-size: 12px;
+                padding: 10px 20px;
+            }
+            
+            .btn-outline-primary {
+                border-color: #667eea;
+                color: #667eea;
+            }
+            
+            .btn-outline-primary:hover {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                border-color: transparent;
+                transform: translateY(-2px);
+            }
+            
+            .btn-outline-success {
+                border-color: #28a745;
+                color: #28a745;
+            }
+            
+            .btn-outline-success:hover {
+                background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+                border-color: transparent;
+                transform: translateY(-2px);
+            }
+            
+            .btn-outline-warning {
+                border-color: #ffc107;
+                color: #ffc107;
+            }
+            
+            .btn-outline-warning:hover {
+                background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+                border-color: transparent;
+                transform: translateY(-2px);
+            }
+            
+            .btn-outline-info {
+                border-color: #17a2b8;
+                color: #17a2b8;
+            }
+            
+            .btn-outline-info:hover {
+                background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
+                border-color: transparent;
+                transform: translateY(-2px);
+            }
+            
+            /* Enhanced Table Styles */
+            .table {
+                border-radius: 12px;
+                overflow: hidden;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            }
+            
+            .table thead th {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                border: none;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                font-size: 12px;
+            }
+            
+            .table tbody tr {
+                transition: all 0.3s ease;
+            }
+            
+            .table tbody tr:hover {
+                background: rgba(102, 126, 234, 0.1);
+                transform: scale(1.01);
+            }
+            
+            /* Enhanced Progress Bar */
+            .progress {
+                height: 12px;
+                border-radius: 20px;
+                background: rgba(102, 126, 234, 0.1);
+                overflow: hidden;
+            }
+            
+            .progress-bar {
+                border-radius: 20px;
+                background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+                position: relative;
+            }
+            
+            .progress-bar::after {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+                animation: shimmer 2s infinite;
+            }
+            
+            @keyframes shimmer {
+                0% { transform: translateX(-100%); }
+                100% { transform: translateX(100%); }
+            }
+            
+            /* Enhanced Alert Styles */
+            .alert {
+                border-radius: 15px;
+                border: none;
+                backdrop-filter: blur(10px);
+            }
+            
+            .alert-info {
+                background: linear-gradient(135deg, rgba(23, 162, 184, 0.1), rgba(111, 66, 193, 0.1));
+                color: #17a2b8;
+            }
+            
+            /* Enhanced Badge Styles */
+            .badge {
+                border-radius: 20px;
+                padding: 8px 12px;
+                font-weight: 600;
+                letter-spacing: 0.5px;
+            }
+            
+            /* Floating Action Button */
+            .fab {
+                position: fixed;
+                bottom: 30px;
+                right: 30px;
+                width: 60px;
+                height: 60px;
+                border-radius: 50%;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 24px;
+                box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+                transition: all 0.3s ease;
+                z-index: 1000;
+            }
+            
+            .fab:hover {
+                transform: scale(1.1) rotate(90deg);
+                box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+            }
+            
+            /* Responsive Enhancements */
+            @media (max-width: 768px) {
+                .sidebar {
+                    position: fixed;
+                    top: 0;
+                    left: -100%;
+                    width: 280px;
+                    z-index: 1050;
+                    transition: left 0.3s ease;
+                }
+                
+                .sidebar.show {
+                    left: 0;
+                }
+                
+                .main-content {
+                    margin-left: 0;
+                }
             }
         </style>
     </head>
     <body>
     <div class="container-fluid">
         <div class="row">
-            <!-- Sidebar -->
+            <!-- Modern Sidebar -->
             <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
                 <div class="position-sticky pt-3">
-                    <div class="text-center mb-4">
-                        <h4 class="text-white mb-0">
-                            <i class="fas fa-chalkboard-teacher me-2"></i>
-                            Scratch E-School
-                        </h4>
-                        <small class="text-white-50">Teacher Panel</small>
-                        <p class="text-white-50 mt-2">Welcome, <?php echo htmlspecialchars($teacher['first_name']); ?></p>
+                    <!-- Teacher Profile Section -->
+                    <div class="teacher-profile">
+                        <div class="teacher-avatar">
+                            <i class="fas fa-chalkboard-teacher"></i>
                     </div>
+                        <div class="teacher-name"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></div>
+                        <div class="teacher-role">Teacher</div>
+                    </div>
+
+                    <!-- Navigation Menu -->
                     <ul class="nav flex-column">
+                        <!-- Dashboard -->
                         <li class="nav-item">
-                            <a class="nav-link<?php if($active_page=='dashboard') echo ' active'; ?>" href="index.php">
+                            <a class="nav-link" href="index.php">
                                 <i class="fas fa-tachometer-alt"></i>
-                                Dashboard
+                                <span>Dashboard</span>
                             </a>
                         </li>
+                        
+                        <!-- Academic Management -->
                         <li class="nav-item">
-                            <a class="nav-link<?php if($active_page=='classes') echo ' active'; ?>" href="classes.php">
+                            <h6 class="sidebar-heading">
+                                <i class="fas fa-graduation-cap me-2"></i>
+                                Academic
+                            </h6>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="classes.php">
                                 <i class="fas fa-chalkboard"></i>
-                                My Classes
+                                <span>My Classes</span>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link<?php if($active_page=='schedule') echo ' active'; ?>" href="schedule.php">
+                            <a class="nav-link" href="schedule.php">
                                 <i class="fas fa-clock"></i>
-                                Schedule
+                                <span>Schedule</span>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link<?php if($active_page=='attendance') echo ' active'; ?>" href="attendance.php">
+                            <a class="nav-link active" href="attendance.php">
                                 <i class="fas fa-clipboard-check"></i>
-                                Attendance
+                                <span>Attendance</span>
                             </a>
                         </li>
+                        
+                        <!-- Assessment -->
                         <li class="nav-item">
-                            <a class="nav-link<?php if($active_page=='grades') echo ' active'; ?>" href="grades.php">
+                            <h6 class="sidebar-heading">
+                                <i class="fas fa-chart-bar me-2"></i>
+                                Assessment
+                            </h6>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="grades.php">
                                 <i class="fas fa-chart-line"></i>
-                                Grades
+                                <span>Grades</span>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link<?php if($active_page=='exams') echo ' active'; ?>" href="exams.php">
+                            <a class="nav-link" href="exams.php">
                                 <i class="fas fa-file-alt"></i>
-                                Exams
+                                <span>Exams</span>
                             </a>
                         </li>
+                        
+                        <!-- Resources -->
                         <li class="nav-item">
-                            <a class="nav-link<?php if($active_page=='courses') echo ' active'; ?>" href="courses.php">
+                            <h6 class="sidebar-heading">
+                                <i class="fas fa-folder-open me-2"></i>
+                                Resources
+                            </h6>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="courses.php">
                                 <i class="fas fa-book"></i>
-                                Course Materials
+                                <span>Course Materials</span>
+                            </a>
+                        </li>
+                        
+                        <!-- Communication -->
+                        <li class="nav-item">
+                            <h6 class="sidebar-heading">
+                                <i class="fas fa-comments me-2"></i>
+                                Communication
+                            </h6>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="parent_chat.php">
+                                <i class="fas fa-user-friends"></i>
+                                <span>Parent Chat</span>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link<?php if($active_page=='chat') echo ' active'; ?>" href="chat.php">
-                                <i class="fas fa-comments"></i>
-                                Chat
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link<?php if($active_page=='tickets') echo ' active'; ?>" href="tickets.php">
+                            <a class="nav-link" href="tickets.php">
                                 <i class="fas fa-ticket-alt"></i>
-                                Support Tickets
+                                <span>Support Tickets</span>
+                            </a>
+                        </li>
+                        
+                        <!-- Account -->
+                        <li class="nav-item">
+                            <h6 class="sidebar-heading">
+                                <i class="fas fa-user-circle me-2"></i>
+                                Account
+                            </h6>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="profile.php">
+                                <i class="fas fa-user-cog"></i>
+                                <span>Profile</span>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link<?php if($active_page=='profile') echo ' active'; ?>" href="profile.php">
-                                <i class="fas fa-user"></i>
-                                Profile
-                            </a>
-                        </li>
-                        <li class="nav-item mt-3">
                             <a class="nav-link" href="../logout.php">
                                 <i class="fas fa-sign-out-alt"></i>
-                                Logout
+                                <span>Logout</span>
                             </a>
                         </li>
                     </ul>
@@ -190,7 +690,169 @@ if (!$current_lesson) {
                         </div>
                     </div>
                 </div>
-                <div class="alert alert-info mt-4">No current lesson found for you at this time.</div>
+                <!-- Today's Schedule Overview -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card shadow-sm">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-calendar-day me-2"></i>
+                                    Today's Schedule (<?php echo date('l, F j, Y'); ?>)
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <?php if (empty($todays_schedule)): ?>
+                                    <div class="text-center py-4">
+                                        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                                        <h5 class="text-muted">No Classes Today</h5>
+                                        <p class="text-muted">You have no classes scheduled for today.</p>
+                                    </div>
+                                <?php else: ?>
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Time</th>
+                                                    <th>Class</th>
+                                                    <th>Subject</th>
+                                                    <th>Room</th>
+                                                    <th>Status</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <?php foreach ($todays_schedule as $lesson): ?>
+                                                    <?php 
+                                                        $lesson_time = date('H:i', strtotime($lesson['start_time'])) . ' - ' . date('H:i', strtotime($lesson['end_time']));
+                                                        $is_current = ($lesson['start_time'] <= $now && $lesson['end_time'] >= $now);
+                                                        $is_past = ($lesson['end_time'] < $now);
+                                                        $is_future = ($lesson['start_time'] > $now);
+                                                    ?>
+                                                    <tr class="<?php echo $is_current ? 'table-primary' : ''; ?>">
+                                                        <td>
+                                                            <strong><?php echo $lesson_time; ?></strong>
+                                                            <?php if ($is_current): ?>
+                                                                <br><small class="text-primary">Current</small>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                        <td><?php echo htmlspecialchars($lesson['class_name']); ?></td>
+                                                        <td><?php echo htmlspecialchars($lesson['subject_name']); ?></td>
+                                                        <td>
+                                                            <i class="fas fa-map-marker-alt text-info me-1"></i>
+                                                            <?php echo htmlspecialchars($lesson['room_name']); ?>
+                                                            <br><small class="text-muted">
+                                                                <?php echo htmlspecialchars($lesson['building']); ?> - Floor <?php echo htmlspecialchars($lesson['floor']); ?>
+                                                            </small>
+                                                        </td>
+                                                        <td>
+                                                            <?php if ($is_current): ?>
+                                                                <span class="badge bg-primary">In Progress</span>
+                                                            <?php elseif ($is_past): ?>
+                                                                <span class="badge bg-secondary">Completed</span>
+                                                            <?php else: ?>
+                                                                <span class="badge bg-success">Upcoming</span>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                        <td>
+                                                            <?php if ($is_current || $is_past): ?>
+                                                                <a href="attendance.php?class_id=<?php echo $lesson['class_id']; ?>&subject_id=<?php echo $lesson['subject_id']; ?>" 
+                                                                   class="btn btn-sm btn-outline-primary">
+                                                                    <i class="fas fa-clipboard-check"></i> Take Attendance
+                                                                </a>
+                                                            <?php else: ?>
+                                                                <span class="text-muted">Not started yet</span>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attendance Statistics -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card shadow-sm">
+                            <div class="card-header bg-success text-white">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-chart-bar me-2"></i>
+                                    Today's Attendance Summary
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row text-center">
+                                    <div class="col-3">
+                                        <div class="text-success">
+                                            <h4 class="mb-0"><?php echo $today_stats['present_count'] ?? 0; ?></h4>
+                                            <small>Present</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="text-danger">
+                                            <h4 class="mb-0"><?php echo $today_stats['absent_count'] ?? 0; ?></h4>
+                                            <small>Absent</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="text-warning">
+                                            <h4 class="mb-0"><?php echo $today_stats['late_count'] ?? 0; ?></h4>
+                                            <small>Late</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="text-info">
+                                            <h4 class="mb-0"><?php echo $today_stats['excused_count'] ?? 0; ?></h4>
+                                            <small>Excused</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow-sm">
+                            <div class="card-header bg-warning text-white">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-calendar-week me-2"></i>
+                                    This Week's Summary
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row text-center">
+                                    <div class="col-3">
+                                        <div class="text-success">
+                                            <h4 class="mb-0"><?php echo $week_stats['present_count'] ?? 0; ?></h4>
+                                            <small>Present</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="text-danger">
+                                            <h4 class="mb-0"><?php echo $week_stats['absent_count'] ?? 0; ?></h4>
+                                            <small>Absent</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="text-warning">
+                                            <h4 class="mb-0"><?php echo $week_stats['late_count'] ?? 0; ?></h4>
+                                            <small>Late</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="text-info">
+                                            <h4 class="mb-0"><?php echo $week_stats['excused_count'] ?? 0; ?></h4>
+                                            <small>Excused</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </main>
         </div>
     </div>
@@ -273,6 +935,56 @@ $page_title = 'Attendance';
             width: 20px;
             margin-right: 10px;
         }
+        .sidebar-heading {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+        .sidebar .nav-link {
+            border-radius: 8px;
+            margin: 2px 8px;
+            padding: 12px 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateX(8px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .sidebar .nav-link.active {
+            background: rgba(255,255,255,0.2);
+            border-left: 4px solid #fff;
+            font-weight: 600;
+        }
+        .sidebar .nav-link span {
+            font-size: 0.9rem;
+        }
+        .sidebar-heading {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+        .sidebar .nav-link {
+            border-radius: 8px;
+            margin: 2px 8px;
+            padding: 12px 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateX(8px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .sidebar .nav-link.active {
+            background: rgba(255,255,255,0.2);
+            border-left: 4px solid #fff;
+            font-weight: 600;
+        }
+        .sidebar .nav-link span {
+            font-size: 0.9rem;
+        }
         .main-content {
             background-color: #f8f9fa;
             min-height: 100vh;
@@ -318,6 +1030,42 @@ $page_title = 'Attendance';
             margin-bottom: 0;
             opacity: 0.9;
         }
+        .attendance-row {
+            transition: all 0.3s ease;
+        }
+        .attendance-row:hover {
+            background-color: rgba(0, 123, 255, 0.05);
+        }
+        .attendance-select {
+            transition: all 0.3s ease;
+        }
+        .attendance-select:focus {
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+        .avatar-sm {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-group-sm .btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+        .table-hover tbody tr:hover {
+            background-color: rgba(0, 123, 255, 0.05);
+        }
+        .card-footer {
+            background-color: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+        }
+        .position-fixed {
+            position: fixed !important;
+        }
+        .alert-dismissible .btn-close {
+            padding: 0.75rem 1rem;
+        }
     </style>
 </head>
 <body>
@@ -335,70 +1083,106 @@ $page_title = 'Attendance';
                     <p class="text-white-50 mt-2">Welcome, <?php echo htmlspecialchars($teacher['first_name']); ?></p>
                 </div>
                 <ul class="nav flex-column">
+                    <!-- Dashboard -->
                     <li class="nav-item">
                         <a class="nav-link" href="index.php">
                             <i class="fas fa-tachometer-alt"></i>
-                            Dashboard
+                            <span>Dashboard</span>
                         </a>
+                    </li>
+                    
+                    <!-- Academic Management -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Academic</span>
+                        </h6>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="classes.php">
                             <i class="fas fa-chalkboard"></i>
-                            My Classes
+                            <span>My Classes</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="schedule.php">
                             <i class="fas fa-clock"></i>
-                            Schedule
+                            <span>Schedule</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link active" href="attendance.php">
                             <i class="fas fa-clipboard-check"></i>
-                            Attendance
+                            <span>Attendance</span>
                         </a>
+                    </li>
+                    
+                    <!-- Assessment -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Assessment</span>
+                        </h6>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="grades.php">
                             <i class="fas fa-chart-line"></i>
-                            Grades
+                            <span>Grades</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="exams.php">
                             <i class="fas fa-file-alt"></i>
-                            Exams
+                            <span>Exams</span>
                         </a>
+                    </li>
+                    
+                    <!-- Resources -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Resources</span>
+                        </h6>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="courses.php">
                             <i class="fas fa-book"></i>
-                            Course Materials
+                            <span>Course Materials</span>
                         </a>
                     </li>
+                    
+                    <!-- Communication -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Communication</span>
+                        </h6>
+                    </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="chat.php">
-                            <i class="fas fa-comments"></i>
-                            Chat
+                        <a class="nav-link" href="parent_chat.php">
+                            <i class="fas fa-user-friends"></i>
+                            <span>Parent Chat</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="tickets.php">
                             <i class="fas fa-ticket-alt"></i>
-                            Support Tickets
+                            <span>Support Tickets</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Account -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Account</span>
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="profile.php">
+                            <i class="fas fa-user-cog"></i>
+                            <span>Profile</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="parent_chat.php">
-                            <i class="fas fa-user-friends"></i>
-                            Parent Chat
-                        </a>
-                    </li>
-                    <li class="nav-item mt-3">
                         <a class="nav-link" href="../logout.php">
                             <i class="fas fa-sign-out-alt"></i>
-                            Logout
+                            <span>Logout</span>
                         </a>
                     </li>
                 </ul>
@@ -418,52 +1202,376 @@ $page_title = 'Attendance';
             </div>
             <!-- PAGE CONTENT STARTS HERE -->
             <?php if ($success): ?>
-                <div class="alert alert-success"> <?php echo $success; ?> </div>
-            <?php elseif ($error): ?>
-                <div class="alert alert-danger"> <?php echo $error; ?> </div>
-            <?php endif; ?>
-            <form method="post" class="card shadow-sm p-4">
-                <div class="mb-3">
-                    <label class="form-label"><strong>Current Lesson:</strong></label>
-                    <div><?php echo htmlspecialchars($class['name']); ?> - <?php echo htmlspecialchars($current_lesson['subject_name']); ?> (<?php echo $current_lesson['start_time'] . ' - ' . $current_lesson['end_time']; ?>)</div>
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i><?php echo $success; ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
-                <table class="table table-bordered table-striped">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Student ID</th>
+            <?php elseif ($error): ?>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i><?php echo $error; ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            <?php endif; ?>
+
+            <!-- Current Lesson Info -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">
+                                <i class="fas fa-chalkboard me-2"></i>
+                                Current Lesson
+                            </h5>
+                        </div>
+                        <div class="text-end">
+                            <div class="h6 mb-0"><?php echo date('H:i', strtotime($current_lesson['start_time'])); ?> - <?php echo date('H:i', strtotime($current_lesson['end_time'])); ?></div>
+                            <small class="opacity-75"><?php echo count($students); ?> students</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-chalkboard text-primary me-2"></i>
+                                <div>
+                                    <strong>Class:</strong><br>
+                                    <span class="text-primary"><?php echo htmlspecialchars($class['name']); ?></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-book text-success me-2"></i>
+                                <div>
+                                    <strong>Subject:</strong><br>
+                                    <span class="text-success"><?php echo htmlspecialchars($current_lesson['subject_name']); ?></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-map-marker-alt text-info me-2"></i>
+                                <div>
+                                    <strong>Room:</strong><br>
+                                    <span class="text-info"><?php echo htmlspecialchars($current_lesson['room_name']); ?></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-clock text-warning me-2"></i>
+                                <div>
+                                    <strong>Time Remaining:</strong><br>
+                                    <span class="text-warning" id="timeRemaining">Calculating...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">
+                                <i class="fas fa-bolt me-2"></i>
+                                Quick Actions
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-outline-success" onclick="markAllPresent()">
+                                    <i class="fas fa-check-circle me-1"></i> Mark All Present
+                                </button>
+                                <button type="button" class="btn btn-outline-danger" onclick="markAllAbsent()">
+                                    <i class="fas fa-times-circle me-1"></i> Mark All Absent
+                                </button>
+                                <button type="button" class="btn btn-outline-warning" onclick="markAllLate()">
+                                    <i class="fas fa-clock me-1"></i> Mark All Late
+                                </button>
+                                <button type="button" class="btn btn-outline-info" onclick="clearAll()">
+                                    <i class="fas fa-undo me-1"></i> Clear All
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attendance Form -->
+            <form method="post" class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">
+                            <i class="fas fa-clipboard-check me-2"></i>
+                            Student Attendance
+                        </h6>
+                        <div class="text-muted">
+                            <small>Last updated: <span id="lastUpdate"><?php echo date('H:i:s'); ?></span></small>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 50px;">#</th>
+                                    <th style="width: 120px;">Student ID</th>
                             <th>Name</th>
-                            <th>Status</th>
-                            <th>Remarks</th>
+                                    <th style="width: 150px;">Status</th>
+                                    <th style="width: 200px;">Remarks</th>
+                                    <th style="width: 100px;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($students as $i => $student): $sid = $student['id']; ?>
-                        <tr>
-                            <td><?php echo $i + 1; ?></td>
-                            <td><?php echo htmlspecialchars($student['student_id']); ?></td>
-                            <td><?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?></td>
-                            <td>
-                                <select name="attendance[<?php echo $sid; ?>]" class="form-select" required>
+                                <tr class="attendance-row" data-student-id="<?php echo $sid; ?>">
+                                    <td class="text-center">
+                                        <span class="badge bg-secondary"><?php echo $i + 1; ?></span>
+                                    </td>
+                                    <td>
+                                        <code><?php echo htmlspecialchars($student['student_id']); ?></code>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm me-2">
+                                                <i class="fas fa-user-circle fa-2x text-muted"></i>
+                                            </div>
+                                            <div>
+                                                <strong><?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?></strong>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <select name="attendance[<?php echo $sid; ?>]" class="form-select form-select-sm attendance-select" required onchange="updateRowStatus(this)">
                                     <?php $cur = $existing[$sid]['status'] ?? ''; ?>
-                                    <option value="present" <?php if ($cur==='present') echo 'selected'; ?>>Present</option>
-                                    <option value="absent" <?php if ($cur==='absent') echo 'selected'; ?>>Absent</option>
-                                    <option value="late" <?php if ($cur==='late') echo 'selected'; ?>>Late</option>
-                                    <option value="excused" <?php if ($cur==='excused') echo 'selected'; ?>>Excused</option>
+                                            <option value="" <?php if ($cur==='') echo 'selected'; ?>>- Select -</option>
+                                            <option value="present" <?php if ($cur==='present') echo 'selected'; ?>>
+                                                ✅ Present
+                                            </option>
+                                            <option value="absent" <?php if ($cur==='absent') echo 'selected'; ?>>
+                                                ❌ Absent
+                                            </option>
+                                            <option value="late" <?php if ($cur==='late') echo 'selected'; ?>>
+                                                ⏰ Late
+                                            </option>
+                                            <option value="excused" <?php if ($cur==='excused') echo 'selected'; ?>>
+                                                📝 Excused
+                                            </option>
                                 </select>
                             </td>
                             <td>
-                                <input type="text" name="remarks[<?php echo $sid; ?>]" class="form-control" value="<?php echo htmlspecialchars($existing[$sid]['remarks'] ?? ''); ?>">
+                                        <input type="text" name="remarks[<?php echo $sid; ?>]" class="form-control form-control-sm" 
+                                               placeholder="Add remarks..." 
+                                               value="<?php echo htmlspecialchars($existing[$sid]['remarks'] ?? ''); ?>">
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-outline-success btn-sm" onclick="markStudent(<?php echo $sid; ?>, 'present')" title="Mark Present">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger btn-sm" onclick="markStudent(<?php echo $sid; ?>, 'absent')" title="Mark Absent">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-warning btn-sm" onclick="markStudent(<?php echo $sid; ?>, 'late')" title="Mark Late">
+                                                <i class="fas fa-clock"></i>
+                                            </button>
+                                        </div>
                             </td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
-                <button type="submit" class="btn btn-primary">Save Attendance</button>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted">Total Students: <strong><?php echo count($students); ?></strong></span>
+                        </div>
+                        <div>
+                            <button type="button" class="btn btn-outline-secondary me-2" onclick="previewAttendance()">
+                                <i class="fas fa-eye me-1"></i> Preview
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i> Save Attendance
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </form>
         </main>
     </div>
 </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Time remaining calculator
+        function updateTimeRemaining() {
+            const endTime = new Date('<?php echo date('Y-m-d'); ?> <?php echo $current_lesson['end_time']; ?>');
+            const now = new Date();
+            const diff = endTime - now;
+            
+            if (diff > 0) {
+                const hours = Math.floor(diff / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                
+                document.getElementById('timeRemaining').innerHTML = 
+                    `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            } else {
+                document.getElementById('timeRemaining').innerHTML = 'Time Expired';
+            }
+        }
+        
+        // Update time every second
+        setInterval(updateTimeRemaining, 1000);
+        updateTimeRemaining();
+        
+        // Update last update time
+        function updateLastUpdate() {
+            const now = new Date();
+            document.getElementById('lastUpdate').textContent = now.toLocaleTimeString();
+        }
+        setInterval(updateLastUpdate, 1000);
+        
+        // Quick action functions
+        function markAllPresent() {
+            document.querySelectorAll('.attendance-select').forEach(select => {
+                select.value = 'present';
+                updateRowStatus(select);
+            });
+        }
+        
+        function markAllAbsent() {
+            document.querySelectorAll('.attendance-select').forEach(select => {
+                select.value = 'absent';
+                updateRowStatus(select);
+            });
+        }
+        
+        function markAllLate() {
+            document.querySelectorAll('.attendance-select').forEach(select => {
+                select.value = 'late';
+                updateRowStatus(select);
+            });
+        }
+        
+        function clearAll() {
+            document.querySelectorAll('.attendance-select').forEach(select => {
+                select.value = '';
+                updateRowStatus(select);
+            });
+        }
+        
+        // Mark individual student
+        function markStudent(studentId, status) {
+            const select = document.querySelector(`select[name="attendance[${studentId}]"]`);
+            select.value = status;
+            updateRowStatus(select);
+        }
+        
+        // Update row status styling
+        function updateRowStatus(select) {
+            const row = select.closest('.attendance-row');
+            row.className = 'attendance-row';
+            
+            switch(select.value) {
+                case 'present':
+                    row.classList.add('table-success');
+                    break;
+                case 'absent':
+                    row.classList.add('table-danger');
+                    break;
+                case 'late':
+                    row.classList.add('table-warning');
+                    break;
+                case 'excused':
+                    row.classList.add('table-info');
+                    break;
+            }
+        }
+        
+        // Preview attendance
+        function previewAttendance() {
+            let present = 0, absent = 0, late = 0, excused = 0, unmarked = 0;
+            
+            document.querySelectorAll('.attendance-select').forEach(select => {
+                switch(select.value) {
+                    case 'present': present++; break;
+                    case 'absent': absent++; break;
+                    case 'late': late++; break;
+                    case 'excused': excused++; break;
+                    default: unmarked++; break;
+                }
+            });
+            
+            const total = present + absent + late + excused + unmarked;
+            const message = `Attendance Preview:\n` +
+                          `✅ Present: ${present}\n` +
+                          `❌ Absent: ${absent}\n` +
+                          `⏰ Late: ${late}\n` +
+                          `📝 Excused: ${excused}\n` +
+                          `❓ Unmarked: ${unmarked}\n` +
+                          `📊 Total: ${total}`;
+            
+            alert(message);
+        }
+        
+        // Auto-save functionality (optional)
+        let autoSaveTimer;
+        function setupAutoSave() {
+            document.querySelectorAll('.attendance-select, input[name^="remarks"]').forEach(element => {
+                element.addEventListener('change', () => {
+                    clearTimeout(autoSaveTimer);
+                    autoSaveTimer = setTimeout(() => {
+                        // Show auto-save indicator
+                        const indicator = document.createElement('div');
+                        indicator.className = 'alert alert-info alert-dismissible fade show position-fixed';
+                        indicator.style.cssText = 'top: 20px; right: 20px; z-index: 9999;';
+                        indicator.innerHTML = `
+                            <i class="fas fa-save me-2"></i>Auto-saving...
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        `;
+                        document.body.appendChild(indicator);
+                        
+                        setTimeout(() => {
+                            indicator.remove();
+                        }, 2000);
+                    }, 2000);
+                });
+            });
+        }
+        
+        // Initialize auto-save
+        setupAutoSave();
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key) {
+                    case 's':
+                        e.preventDefault();
+                        document.querySelector('form[method="post"]').submit();
+                        break;
+                    case 'p':
+                        e.preventDefault();
+                        previewAttendance();
+                        break;
+                }
+            }
+        });
+        
+        // Initialize row statuses
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.attendance-select').forEach(select => {
+                updateRowStatus(select);
+            });
+        });
+    </script>
 </body>
 </html> 

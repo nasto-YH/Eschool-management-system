@@ -129,70 +129,106 @@ $recent_grades = $stmt->fetchAll();
                     <p class="text-white-50 mt-2">Welcome, <?php echo htmlspecialchars($teacher['first_name']); ?></p>
                 </div>
                 <ul class="nav flex-column">
+                    <!-- Dashboard -->
                     <li class="nav-item">
                         <a class="nav-link<?php if($active_page=='dashboard') echo ' active'; ?>" href="index.php">
                             <i class="fas fa-tachometer-alt"></i>
-                            Dashboard
+                            <span>Dashboard</span>
                         </a>
+                    </li>
+                    
+                    <!-- Academic Management -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Academic</span>
+                        </h6>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link<?php if($active_page=='classes') echo ' active'; ?>" href="classes.php">
                             <i class="fas fa-chalkboard"></i>
-                            My Classes
+                            <span>My Classes</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link<?php if($active_page=='schedule') echo ' active'; ?>" href="schedule.php">
                             <i class="fas fa-clock"></i>
-                            Schedule
+                            <span>Schedule</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link<?php if($active_page=='attendance') echo ' active'; ?>" href="attendance.php">
                             <i class="fas fa-clipboard-check"></i>
-                            Attendance
+                            <span>Attendance</span>
                         </a>
+                    </li>
+                    
+                    <!-- Assessment -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Assessment</span>
+                        </h6>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link<?php if($active_page=='grades') echo ' active'; ?>" href="grades.php">
                             <i class="fas fa-chart-line"></i>
-                            Grades
+                            <span>Grades</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link<?php if($active_page=='exams') echo ' active'; ?>" href="exams.php">
                             <i class="fas fa-file-alt"></i>
-                            Exams
+                            <span>Exams</span>
                         </a>
+                    </li>
+                    
+                    <!-- Resources -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Resources</span>
+                        </h6>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link<?php if($active_page=='courses') echo ' active'; ?>" href="courses.php">
                             <i class="fas fa-book"></i>
-                            Course Materials
+                            <span>Course Materials</span>
                         </a>
                     </li>
+                    
+                    <!-- Communication -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Communication</span>
+                        </h6>
+                    </li>
                     <li class="nav-item">
-                        <a class="nav-link<?php if($active_page=='chat') echo ' active'; ?>" href="chat.php">
-                            <i class="fas fa-comments"></i>
-                            Chat
+                        <a class="nav-link<?php if($active_page=='parent_chat') echo ' active'; ?>" href="parent_chat.php">
+                            <i class="fas fa-user-friends"></i>
+                            <span>Parent Chat</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link<?php if($active_page=='tickets') echo ' active'; ?>" href="tickets.php">
                             <i class="fas fa-ticket-alt"></i>
-                            Support Tickets
+                            <span>Support Tickets</span>
                         </a>
+                    </li>
+                    
+                    <!-- Account -->
+                    <li class="nav-item mt-3">
+                        <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-white-50">
+                            <span>Account</span>
+                        </h6>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link<?php if($active_page=='profile') echo ' active'; ?>" href="profile.php">
-                            <i class="fas fa-user"></i>
-                            Profile
+                            <i class="fas fa-user-cog"></i>
+                            <span>Profile</span>
                         </a>
                     </li>
-                    <li class="nav-item mt-3">
+                    <li class="nav-item">
                         <a class="nav-link" href="../logout.php">
                             <i class="fas fa-sign-out-alt"></i>
-                            Logout
+                            <span>Logout</span>
                         </a>
                     </li>
                 </ul>
@@ -200,10 +236,24 @@ $recent_grades = $stmt->fetchAll();
         </nav>
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-            <div>
-                <h4 class="mb-0">
-                    <i class="fas fa-chalkboard me-2"></i>
-                    <?php echo htmlspecialchars($class_info['class_name']); ?>
+            <div class="pt-3 pb-2 mb-3">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
+                    <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="btn-group me-2">
+                            <span class="text-muted"><?php echo date('l, F j, Y'); ?></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- PAGE CONTENT STARTS HERE -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="mb-0">
+                                <i class="fas fa-chalkboard me-2"></i>
+                                <?php echo htmlspecialchars($class_info['class_name']); ?>
                             </h4>
                             <p class="mb-0"><?php echo htmlspecialchars($class_info['subject_name']); ?> (<?php echo htmlspecialchars($class_info['subject_code']); ?>)</p>
                         </div>
@@ -304,7 +354,7 @@ $recent_grades = $stmt->fetchAll();
                            class="btn btn-warning">
                             <i class="fas fa-book me-2"></i>Course Materials
                         </a>
-                        <a href="chat.php?class_id=<?php echo $class_id; ?>" 
+                                                                <a href="parent_chat.php?class_id=<?php echo $class_id; ?>" 
                            class="btn btn-primary">
                             <i class="fas fa-comments me-2"></i>Class Chat
                         </a>
@@ -384,10 +434,35 @@ $recent_grades = $stmt->fetchAll();
         background-color: rgba(255,255,255,0.1);
         transform: translateX(5px);
     }
-    .sidebar .nav-link i {
-        width: 20px;
-        margin-right: 10px;
-    }
+            .sidebar .nav-link i {
+            width: 20px;
+            margin-right: 10px;
+        }
+        .sidebar-heading {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+        .sidebar .nav-link {
+            border-radius: 8px;
+            margin: 2px 8px;
+            padding: 12px 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateX(8px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .sidebar .nav-link.active {
+            background: rgba(255,255,255,0.2);
+            border-left: 4px solid #fff;
+            font-weight: 600;
+        }
+        .sidebar .nav-link span {
+            font-size: 0.9rem;
+        }
     .main-content {
         background-color: #f8f9fa;
         min-height: 100vh;
