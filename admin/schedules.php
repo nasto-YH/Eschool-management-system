@@ -790,7 +790,7 @@ class TimetableBuilder {
                 cell.dataset.endTime = slot.end;
                 // Set the date for this cell
                 const cellDate = new Date(this.currentWeekStart);
-                cellDate.setDate(cellDate.getDate() + i);
+                cellDate.setDate(cellDate.getDate() + i + 1);
                 cell.dataset.date = this.formatDate(cellDate);
                 // مفتاح الخانة
                 const cellKey = `${cell.dataset.date}_${day}_${slot.start}`;

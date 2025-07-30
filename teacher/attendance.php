@@ -78,7 +78,7 @@ $stmt = $pdo->prepare(
 $stmt->execute([$teacher_id, $weekday, $now, $now]);
 $current_lesson = $stmt->fetch(PDO::FETCH_ASSOC);
 
-// Get attendance statistics for the teacher
+// Get attendance statistics for the teacher - Fixed to handle all status types
 $stmt = $pdo->prepare("
     SELECT 
         COUNT(*) as total_records,
@@ -119,11 +119,26 @@ if (!$current_lesson) {
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
         <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
         <style>
+            :root {
+                --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                --success-gradient: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+                --warning-gradient: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+                --danger-gradient: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%);
+                --info-gradient: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
+                --secondary-gradient: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+            }
+
+            body {
+                background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                min-height: 100vh;
+            }
+
             /* Modern Sidebar Design */
             .sidebar {
                 min-height: 100vh;
-                background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
-                box-shadow: 4px 0 15px rgba(0,0,0,0.1);
+                background: var(--primary-gradient);
+                box-shadow: 4px 0 20px rgba(0,0,0,0.15);
                 position: relative;
                 overflow: hidden;
             }
@@ -146,54 +161,63 @@ if (!$current_lesson) {
             
             /* Teacher Profile Section */
             .teacher-profile {
-                background: rgba(255,255,255,0.1);
-                backdrop-filter: blur(10px);
-                border-radius: 15px;
-                padding: 20px;
+                background: rgba(255,255,255,0.15);
+                backdrop-filter: blur(15px);
+                border-radius: 20px;
+                padding: 25px;
                 margin: 20px 15px;
                 border: 1px solid rgba(255,255,255,0.2);
                 text-align: center;
+                box-shadow: 0 8px 32px rgba(0,0,0,0.1);
             }
             
             .teacher-avatar {
-                width: 60px;
-                height: 60px;
+                width: 70px;
+                height: 70px;
                 border-radius: 50%;
                 background: linear-gradient(45deg, #ff6b6b, #feca57);
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 margin: 0 auto 15px;
-                font-size: 24px;
+                font-size: 28px;
                 color: white;
-                box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+                box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+                transition: transform 0.3s ease;
+            }
+            
+            .teacher-avatar:hover {
+                transform: scale(1.1);
             }
             
             .teacher-name {
-                font-size: 18px;
-                font-weight: 600;
+                font-size: 20px;
+                font-weight: 700;
                 color: white;
                 margin-bottom: 5px;
+                text-shadow: 0 2px 4px rgba(0,0,0,0.3);
             }
             
             .teacher-role {
-                font-size: 12px;
-                color: rgba(255,255,255,0.8);
+                font-size: 13px;
+                color: rgba(255,255,255,0.9);
                 text-transform: uppercase;
-                letter-spacing: 1px;
+                letter-spacing: 1.5px;
+                font-weight: 500;
             }
             
             /* Navigation Links */
             .sidebar .nav-link {
                 color: rgba(255,255,255,0.9);
-                padding: 15px 20px;
-                border-radius: 12px;
-                margin: 5px 15px;
+                padding: 16px 20px;
+                border-radius: 15px;
+                margin: 6px 15px;
                 font-weight: 500;
                 transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
                 position: relative;
                 overflow: hidden;
                 border: 1px solid transparent;
+                backdrop-filter: blur(10px);
             }
             
             .sidebar .nav-link::before {
@@ -203,8 +227,8 @@ if (!$current_lesson) {
                 left: -100%;
                 width: 100%;
                 height: 100%;
-                background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
-                transition: left 0.5s;
+                background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+                transition: left 0.6s;
             }
             
             .sidebar .nav-link:hover::before {
@@ -212,325 +236,320 @@ if (!$current_lesson) {
             }
             
             .sidebar .nav-link:hover {
-                background: rgba(255,255,255,0.15);
-                transform: translateX(8px) scale(1.02);
-                box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+                background: rgba(255,255,255,0.2);
+                transform: translateX(10px) scale(1.02);
+                box-shadow: 0 10px 30px rgba(0,0,0,0.2);
                 border-color: rgba(255,255,255,0.3);
             }
             
             .sidebar .nav-link.active {
-                background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba(255,255,255,0.15));
-                border-left: 4px solid #fff;
+                background: rgba(255,255,255,0.25);
+                border-left: 5px solid #fff;
                 font-weight: 600;
-                transform: translateX(8px);
-                box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+                transform: translateX(10px);
+                box-shadow: 0 10px 30px rgba(0,0,0,0.25);
             }
             
             .sidebar .nav-link i {
-                width: 24px;
-                margin-right: 12px;
-                font-size: 16px;
+                width: 26px;
+                margin-right: 15px;
+                font-size: 18px;
                 transition: transform 0.3s ease;
             }
             
             .sidebar .nav-link:hover i {
-                transform: scale(1.1);
+                transform: scale(1.2);
             }
             
             .sidebar .nav-link span {
-                font-size: 14px;
+                font-size: 15px;
                 font-weight: 500;
             }
             
             /* Section Headers */
             .sidebar-heading {
-                font-size: 11px;
+                font-size: 12px;
                 text-transform: uppercase;
-                letter-spacing: 1.5px;
-                color: rgba(255,255,255,0.7);
-                font-weight: 600;
-                margin: 25px 15px 10px;
-                padding: 8px 15px;
-                background: rgba(255,255,255,0.1);
-                border-radius: 8px;
-                border-left: 3px solid rgba(255,255,255,0.5);
+                letter-spacing: 2px;
+                color: rgba(255,255,255,0.8);
+                font-weight: 700;
+                margin: 30px 15px 15px;
+                padding: 10px 18px;
+                background: rgba(255,255,255,0.15);
+                border-radius: 12px;
+                border-left: 4px solid rgba(255,255,255,0.6);
             }
             
             /* Main Content */
             .main-content {
-                background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+                background: transparent;
                 min-height: 100vh;
                 position: relative;
+                padding: 20px;
             }
             
-            .main-content::before {
+            /* Enhanced Card Styles */
+            .card {
+                border: none;
+                border-radius: 20px;
+                box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+                backdrop-filter: blur(15px);
+                background: rgba(255, 255, 255, 0.95);
+                transition: all 0.4s ease;
+                overflow: hidden;
+            }
+            
+            .card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            }
+            
+            .card-header {
+                background: var(--primary-gradient);
+                color: white;
+                border-bottom: none;
+                border-radius: 20px 20px 0 0 !important;
+                padding: 20px 25px;
+                font-weight: 600;
+                font-size: 18px;
+            }
+            
+            .card-body {
+                padding: 25px;
+            }
+            
+            /* Statistics Cards */
+            .stats-card {
+                border-radius: 20px;
+                overflow: hidden;
+                position: relative;
+                min-height: 120px;
+                display: flex;
+                align-items: center;
+                color: white;
+                margin-bottom: 20px;
+            }
+            
+            .stats-card.present {
+                background: var(--success-gradient);
+            }
+            
+            .stats-card.absent {
+                background: var(--danger-gradient);
+            }
+            
+            .stats-card.late {
+                background: var(--warning-gradient);
+            }
+            
+            .stats-card.excused {
+                background: var(--info-gradient);
+            }
+            
+            .stats-card::before {
                 content: '';
                 position: absolute;
                 top: 0;
                 left: 0;
                 right: 0;
                 bottom: 0;
-                background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="%23e0e6ed" opacity="0.3"/></pattern></defs><rect width="100" height="100" fill="url(%23dots)"/></svg>');
+                background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23dots)"/></svg>');
                 pointer-events: none;
             }
-            .navbar-brand {
-                font-weight: bold;
-                color: white !important;
+            
+            .stats-card .stats-content {
+                position: relative;
+                z-index: 1;
+                width: 100%;
+                padding: 20px;
             }
-            .card {
-                border: none;
-                box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-                border-radius: 0.5rem;
-                transition: all 0.3s ease;
+            
+            .stats-card .stats-icon {
+                position: absolute;
+                right: 20px;
+                top: 50%;
+                transform: translateY(-50%);
+                font-size: 40px;
+                opacity: 0.3;
             }
-            .card:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            
+            .stats-card .stats-number {
+                font-size: 2.5rem;
+                font-weight: 800;
+                margin-bottom: 5px;
+                text-shadow: 0 2px 4px rgba(0,0,0,0.3);
             }
-            .card-header {
-                background-color: #fff;
-                border-bottom: 1px solid #dee2e6;
+            
+            .stats-card .stats-label {
+                font-size: 14px;
                 font-weight: 600;
-            }
-            .bg-gradient-primary {
-                background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
-            }
-            .btn {
-                border-radius: 0.375rem;
-                transition: all 0.3s ease;
-            }
-            .btn:hover {
-                transform: translateY(-1px);
-            }
-            .table th {
-                border-top: none;
-                font-weight: 600;
-                color: #495057;
-            }
-            .badge {
-                font-size: 0.75em;
-            }
-            .progress {
-                border-radius: 10px;
-                background-color: #e9ecef;
-            }
-            .progress-bar {
-                border-radius: 10px;
-                transition: width 0.6s ease;
-            }
-            .alert {
-                border: none;
-                border-radius: 0.5rem;
-            }
-            .btn-group .btn {
-                border-radius: 0.375rem;
-                margin: 0 2px;
-            }
-            .btn-group .btn:first-child {
-                border-top-left-radius: 0.375rem;
-                border-bottom-left-radius: 0.375rem;
-            }
-            .btn-group .btn:last-child {
-                border-top-right-radius: 0.375rem;
-                border-bottom-right-radius: 0.375rem;
-            }
-            .modal-xl {
-                max-width: 1140px;
-            }
-            .student-card {
-                transition: all 0.3s ease;
-                border-radius: 0.5rem;
-            }
-            .student-card:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
-            }
-            .stats-card {
-                background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-                color: white;
-            }
-            .stats-card .card-body {
-                padding: 1.5rem;
-            }
-            .stats-card h3 {
-                font-size: 2rem;
-                font-weight: bold;
-                margin-bottom: 0.5rem;
-            }
-            .stats-card p {
-                margin-bottom: 0;
-                opacity: 0.9;
-            }
-            
-            /* Enhanced Card Styles */
-            .card {
-                backdrop-filter: blur(10px);
-                background: rgba(255, 255, 255, 0.95);
-                border: 1px solid rgba(255, 255, 255, 0.2);
-            }
-            
-            .card-header {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: white;
-                border-bottom: none;
-                border-radius: 0.5rem 0.5rem 0 0 !important;
-            }
-            
-            /* Enhanced Button Styles */
-            .btn {
-                border-radius: 12px;
-                font-weight: 500;
-                letter-spacing: 0.5px;
                 text-transform: uppercase;
-                font-size: 12px;
-                padding: 10px 20px;
-            }
-            
-            .btn-outline-primary {
-                border-color: #667eea;
-                color: #667eea;
-            }
-            
-            .btn-outline-primary:hover {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                border-color: transparent;
-                transform: translateY(-2px);
-            }
-            
-            .btn-outline-success {
-                border-color: #28a745;
-                color: #28a745;
-            }
-            
-            .btn-outline-success:hover {
-                background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-                border-color: transparent;
-                transform: translateY(-2px);
-            }
-            
-            .btn-outline-warning {
-                border-color: #ffc107;
-                color: #ffc107;
-            }
-            
-            .btn-outline-warning:hover {
-                background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
-                border-color: transparent;
-                transform: translateY(-2px);
-            }
-            
-            .btn-outline-info {
-                border-color: #17a2b8;
-                color: #17a2b8;
-            }
-            
-            .btn-outline-info:hover {
-                background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
-                border-color: transparent;
-                transform: translateY(-2px);
+                letter-spacing: 1px;
+                opacity: 0.9;
             }
             
             /* Enhanced Table Styles */
             .table {
-                border-radius: 12px;
+                border-radius: 15px;
                 overflow: hidden;
-                box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+                box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+                margin: 0;
             }
             
             .table thead th {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                background: var(--primary-gradient);
                 color: white;
                 border: none;
                 font-weight: 600;
                 text-transform: uppercase;
                 letter-spacing: 1px;
-                font-size: 12px;
+                font-size: 13px;
+                padding: 18px 15px;
             }
             
             .table tbody tr {
                 transition: all 0.3s ease;
+                border-bottom: 1px solid rgba(0,0,0,0.05);
             }
             
             .table tbody tr:hover {
-                background: rgba(102, 126, 234, 0.1);
+                background: rgba(102, 126, 234, 0.08);
                 transform: scale(1.01);
             }
             
-            /* Enhanced Progress Bar */
-            .progress {
-                height: 12px;
-                border-radius: 20px;
-                background: rgba(102, 126, 234, 0.1);
+            .table tbody td {
+                padding: 15px;
+                vertical-align: middle;
+                border: none;
+            }
+            
+            /* Enhanced Button Styles */
+            .btn {
+                border-radius: 15px;
+                font-weight: 600;
+                letter-spacing: 0.5px;
+                text-transform: uppercase;
+                font-size: 13px;
+                padding: 12px 25px;
+                transition: all 0.3s ease;
+                border: none;
+                position: relative;
                 overflow: hidden;
             }
             
-            .progress-bar {
-                border-radius: 20px;
-                background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-                position: relative;
-            }
-            
-            .progress-bar::after {
+            .btn::before {
                 content: '';
                 position: absolute;
                 top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-                animation: shimmer 2s infinite;
+                left: -100%;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+                transition: left 0.5s;
             }
             
-            @keyframes shimmer {
-                0% { transform: translateX(-100%); }
-                100% { transform: translateX(100%); }
+            .btn:hover::before {
+                left: 100%;
             }
             
-            /* Enhanced Alert Styles */
-            .alert {
-                border-radius: 15px;
-                border: none;
-                backdrop-filter: blur(10px);
+            .btn-outline-primary {
+                background: var(--primary-gradient);
+                color: white;
+                border: 2px solid transparent;
             }
             
-            .alert-info {
-                background: linear-gradient(135deg, rgba(23, 162, 184, 0.1), rgba(111, 66, 193, 0.1));
-                color: #17a2b8;
+            .btn-outline-primary:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+            }
+            
+            .btn-outline-success {
+                background: var(--success-gradient);
+                color: white;
+                border: 2px solid transparent;
+            }
+            
+            .btn-outline-success:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 25px rgba(40, 167, 69, 0.4);
+            }
+            
+            .btn-outline-warning {
+                background: var(--warning-gradient);
+                color: white;
+                border: 2px solid transparent;
+            }
+            
+            .btn-outline-warning:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 25px rgba(255, 193, 7, 0.4);
+            }
+            
+            .btn-outline-info {
+                background: var(--info-gradient);
+                color: white;
+                border: 2px solid transparent;
+            }
+            
+            .btn-outline-info:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 25px rgba(23, 162, 184, 0.4);
             }
             
             /* Enhanced Badge Styles */
             .badge {
-                border-radius: 20px;
-                padding: 8px 12px;
+                border-radius: 25px;
+                padding: 8px 15px;
                 font-weight: 600;
                 letter-spacing: 0.5px;
+                font-size: 11px;
+                text-transform: uppercase;
             }
             
-            /* Floating Action Button */
-            .fab {
-                position: fixed;
-                bottom: 30px;
-                right: 30px;
-                width: 60px;
-                height: 60px;
-                border-radius: 50%;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: white;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 24px;
-                box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-                transition: all 0.3s ease;
-                z-index: 1000;
+            .badge.bg-primary {
+                background: var(--primary-gradient) !important;
             }
             
-            .fab:hover {
-                transform: scale(1.1) rotate(90deg);
-                box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+            .badge.bg-success {
+                background: var(--success-gradient) !important;
             }
             
-            /* Responsive Enhancements */
+            .badge.bg-warning {
+                background: var(--warning-gradient) !important;
+            }
+            
+            .badge.bg-secondary {
+                background: var(--secondary-gradient) !important;
+            }
+            
+            /* Page Header */
+            .page-header {
+                background: rgba(255, 255, 255, 0.9);
+                backdrop-filter: blur(15px);
+                border-radius: 20px;
+                padding: 25px;
+                margin-bottom: 30px;
+                box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+                border: 1px solid rgba(255, 255, 255, 0.2);
+            }
+            
+            .page-title {
+                font-size: 2.5rem;
+                font-weight: 800;
+                background: var(--primary-gradient);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+                margin-bottom: 10px;
+            }
+            
+            .page-subtitle {
+                color: #6c757d;
+                font-size: 1.1rem;
+                font-weight: 500;
+            }
+            
+            /* Responsive Design */
             @media (max-width: 768px) {
                 .sidebar {
                     position: fixed;
@@ -547,7 +566,35 @@ if (!$current_lesson) {
                 
                 .main-content {
                     margin-left: 0;
+                    padding: 15px;
                 }
+                
+                .page-title {
+                    font-size: 2rem;
+                }
+                
+                .stats-card .stats-number {
+                    font-size: 2rem;
+                }
+            }
+            
+            /* Animation Classes */
+            .fade-in {
+                animation: fadeIn 0.6s ease-in;
+            }
+            
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(20px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            
+            .slide-in {
+                animation: slideIn 0.8s ease-out;
+            }
+            
+            @keyframes slideIn {
+                from { transform: translateX(-50px); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
             }
         </style>
     </head>
@@ -561,7 +608,7 @@ if (!$current_lesson) {
                     <div class="teacher-profile">
                         <div class="teacher-avatar">
                             <i class="fas fa-chalkboard-teacher"></i>
-                    </div>
+                        </div>
                         <div class="teacher-name"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></div>
                         <div class="teacher-role">Teacher</div>
                     </div>
@@ -678,39 +725,50 @@ if (!$current_lesson) {
                     </ul>
                 </div>
             </nav>
+            
             <!-- Main Content -->
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-                <div class="pt-3 pb-2 mb-3">
+                <!-- Page Header -->
+                <div class="page-header fade-in">
                     <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
-                        <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-                        <div class="btn-toolbar mb-2 mb-md-0">
+                        <div>
+                            <h1 class="page-title"><?php echo htmlspecialchars($page_title); ?></h1>
+                            <p class="page-subtitle"><?php echo date('l, F j, Y'); ?></p>
+                        </div>
+                        <div class="btn-toolbar">
                             <div class="btn-group me-2">
-                                <span class="text-muted"><?php echo date('l, F j, Y'); ?></span>
+                                <span class="badge bg-primary">
+                                    <i class="fas fa-clock me-1"></i>
+                                    <?php echo date('H:i'); ?>
+                                </span>
                             </div>
                         </div>
                     </div>
                 </div>
+
                 <!-- Today's Schedule Overview -->
-                <div class="row mb-4">
+                <div class="row mb-4 slide-in">
                     <div class="col-12">
-                        <div class="card shadow-sm">
-                            <div class="card-header bg-info text-white">
+                        <div class="card">
+                            <div class="card-header">
                                 <h5 class="mb-0">
                                     <i class="fas fa-calendar-day me-2"></i>
-                                    Today's Schedule (<?php echo date('l, F j, Y'); ?>)
+                                    Today's Schedule
                                 </h5>
                             </div>
                             <div class="card-body">
                                 <?php if (empty($todays_schedule)): ?>
-                                    <div class="text-center py-4">
-                                        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
-                                        <h5 class="text-muted">No Classes Today</h5>
-                                        <p class="text-muted">You have no classes scheduled for today.</p>
+                                    <div class="text-center py-5">
+                                        <div class="mb-4">
+                                            <i class="fas fa-calendar-times fa-4x text-muted"></i>
+                                        </div>
+                                        <h4 class="text-muted mb-3">No Classes Today</h4>
+                                        <p class="text-muted">You have no classes scheduled for today. Enjoy your day!</p>
                                     </div>
                                 <?php else: ?>
                                     <div class="table-responsive">
                                         <table class="table table-hover">
-                                            <thead class="table-light">
+                                            <thead>
                                                 <tr>
                                                     <th>Time</th>
                                                     <th>Class</th>
@@ -732,13 +790,19 @@ if (!$current_lesson) {
                                                         <td>
                                                             <strong><?php echo $lesson_time; ?></strong>
                                                             <?php if ($is_current): ?>
-                                                                <br><small class="text-primary">Current</small>
+                                                                <br><small class="text-primary fw-bold">Current</small>
                                                             <?php endif; ?>
                                                         </td>
-                                                        <td><?php echo htmlspecialchars($lesson['class_name']); ?></td>
-                                                        <td><?php echo htmlspecialchars($lesson['subject_name']); ?></td>
                                                         <td>
-                                                            <i class="fas fa-map-marker-alt text-info me-1"></i>
+                                                            <i class="fas fa-chalkboard text-primary me-2"></i>
+                                                            <?php echo htmlspecialchars($lesson['class_name']); ?>
+                                                        </td>
+                                                        <td>
+                                                            <i class="fas fa-book text-success me-2"></i>
+                                                            <?php echo htmlspecialchars($lesson['subject_name']); ?>
+                                                        </td>
+                                                        <td>
+                                                            <i class="fas fa-map-marker-alt text-info me-2"></i>
                                                             <?php echo htmlspecialchars($lesson['room_name']); ?>
                                                             <br><small class="text-muted">
                                                                 <?php echo htmlspecialchars($lesson['building']); ?> - Floor <?php echo htmlspecialchars($lesson['floor']); ?>
@@ -746,11 +810,17 @@ if (!$current_lesson) {
                                                         </td>
                                                         <td>
                                                             <?php if ($is_current): ?>
-                                                                <span class="badge bg-primary">In Progress</span>
+                                                                <span class="badge bg-primary">
+                                                                    <i class="fas fa-play me-1"></i>In Progress
+                                                                </span>
                                                             <?php elseif ($is_past): ?>
-                                                                <span class="badge bg-secondary">Completed</span>
+                                                                <span class="badge bg-secondary">
+                                                                    <i class="fas fa-check me-1"></i>Completed
+                                                                </span>
                                                             <?php else: ?>
-                                                                <span class="badge bg-success">Upcoming</span>
+                                                                <span class="badge bg-success">
+                                                                    <i class="fas fa-clock me-1"></i>Upcoming
+                                                                </span>
                                                             <?php endif; ?>
                                                         </td>
                                                         <td>
@@ -775,77 +845,127 @@ if (!$current_lesson) {
                 </div>
 
                 <!-- Attendance Statistics -->
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="card shadow-sm">
-                            <div class="card-header bg-success text-white">
+                <div class="row fade-in">
+                    <div class="col-12 mb-4">
+                        <h4 class="mb-3">
+                            <i class="fas fa-chart-bar me-2"></i>
+                            Attendance Statistics
+                        </h4>
+                    </div>
+                    
+                    <!-- Today's Statistics -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
                                 <h6 class="mb-0">
-                                    <i class="fas fa-chart-bar me-2"></i>
-                                    Today's Attendance Summary
+                                    <i class="fas fa-calendar-day me-2"></i>
+                                    Today's Summary
                                 </h6>
                             </div>
                             <div class="card-body">
-                                <div class="row text-center">
-                                    <div class="col-3">
-                                        <div class="text-success">
-                                            <h4 class="mb-0"><?php echo $today_stats['present_count'] ?? 0; ?></h4>
-                                            <small>Present</small>
+                                <div class="row">
+                                    <div class="col-6 mb-3">
+                                        <div class="stats-card present">
+                                            <div class="stats-content">
+                                                <div class="stats-number"><?php echo $today_stats['present_count'] ?? 0; ?></div>
+                                                <div class="stats-label">Present</div>
+                                            </div>
+                                            <div class="stats-icon">
+                                                <i class="fas fa-check-circle"></i>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="col-3">
-                                        <div class="text-danger">
-                                            <h4 class="mb-0"><?php echo $today_stats['absent_count'] ?? 0; ?></h4>
-                                            <small>Absent</small>
+                                    <div class="col-6 mb-3">
+                                        <div class="stats-card absent">
+                                            <div class="stats-content">
+                                                <div class="stats-number"><?php echo $today_stats['absent_count'] ?? 0; ?></div>
+                                                <div class="stats-label">Absent</div>
+                                            </div>
+                                            <div class="stats-icon">
+                                                <i class="fas fa-times-circle"></i>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="col-3">
-                                        <div class="text-warning">
-                                            <h4 class="mb-0"><?php echo $today_stats['late_count'] ?? 0; ?></h4>
-                                            <small>Late</small>
+                                    <div class="col-6 mb-3">
+                                        <div class="stats-card late">
+                                            <div class="stats-content">
+                                                <div class="stats-number"><?php echo $today_stats['late_count'] ?? 0; ?></div>
+                                                <div class="stats-label">Late</div>
+                                            </div>
+                                            <div class="stats-icon">
+                                                <i class="fas fa-clock"></i>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="col-3">
-                                        <div class="text-info">
-                                            <h4 class="mb-0"><?php echo $today_stats['excused_count'] ?? 0; ?></h4>
-                                            <small>Excused</small>
+                                    <div class="col-6 mb-3">
+                                        <div class="stats-card excused">
+                                            <div class="stats-content">
+                                                <div class="stats-number"><?php echo $today_stats['excused_count'] ?? 0; ?></div>
+                                                <div class="stats-label">Excused</div>
+                                            </div>
+                                            <div class="stats-icon">
+                                                <i class="fas fa-file-alt"></i>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <div class="card shadow-sm">
-                            <div class="card-header bg-warning text-white">
+                    
+                    <!-- Weekly Statistics -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
                                 <h6 class="mb-0">
                                     <i class="fas fa-calendar-week me-2"></i>
                                     This Week's Summary
                                 </h6>
                             </div>
                             <div class="card-body">
-                                <div class="row text-center">
-                                    <div class="col-3">
-                                        <div class="text-success">
-                                            <h4 class="mb-0"><?php echo $week_stats['present_count'] ?? 0; ?></h4>
-                                            <small>Present</small>
+                                <div class="row">
+                                    <div class="col-6 mb-3">
+                                        <div class="stats-card present">
+                                            <div class="stats-content">
+                                                <div class="stats-number"><?php echo $week_stats['present_count'] ?? 0; ?></div>
+                                                <div class="stats-label">Present</div>
+                                            </div>
+                                            <div class="stats-icon">
+                                                <i class="fas fa-check-circle"></i>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="col-3">
-                                        <div class="text-danger">
-                                            <h4 class="mb-0"><?php echo $week_stats['absent_count'] ?? 0; ?></h4>
-                                            <small>Absent</small>
+                                    <div class="col-6 mb-3">
+                                        <div class="stats-card absent">
+                                            <div class="stats-content">
+                                                <div class="stats-number"><?php echo $week_stats['absent_count'] ?? 0; ?></div>
+                                                <div class="stats-label">Absent</div>
+                                            </div>
+                                            <div class="stats-icon">
+                                                <i class="fas fa-times-circle"></i>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="col-3">
-                                        <div class="text-warning">
-                                            <h4 class="mb-0"><?php echo $week_stats['late_count'] ?? 0; ?></h4>
-                                            <small>Late</small>
+                                    <div class="col-6 mb-3">
+                                        <div class="stats-card late">
+                                            <div class="stats-content">
+                                                <div class="stats-number"><?php echo $week_stats['late_count'] ?? 0; ?></div>
+                                                <div class="stats-label">Late</div>
+                                            </div>
+                                            <div class="stats-icon">
+                                                <i class="fas fa-clock"></i>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="col-3">
-                                        <div class="text-info">
-                                            <h4 class="mb-0"><?php echo $week_stats['excused_count'] ?? 0; ?></h4>
-                                            <small>Excused</small>
+                                    <div class="col-6 mb-3">
+                                        <div class="stats-card excused">
+                                            <div class="stats-content">
+                                                <div class="stats-number"><?php echo $week_stats['excused_count'] ?? 0; ?></div>
+                                                <div class="stats-label">Excused</div>
+                                            </div>
+                                            <div class="stats-icon">
+                                                <i class="fas fa-file-alt"></i>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -998,13 +1118,24 @@ $page_title = 'Attendance';
             box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
             border-radius: 0.5rem;
         }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
         .card-header {
             background-color: #fff;
             border-bottom: 1px solid #dee2e6;
             font-weight: 600;
         }
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+        }
         .btn {
             border-radius: 0.375rem;
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
         }
         .table th {
             border-top: none;
@@ -1013,6 +1144,41 @@ $page_title = 'Attendance';
         }
         .badge {
             font-size: 0.75em;
+        }
+        .progress {
+            border-radius: 10px;
+            background-color: #e9ecef;
+        }
+        .progress-bar {
+            border-radius: 10px;
+            transition: width 0.6s ease;
+        }
+        .alert {
+            border: none;
+            border-radius: 0.5rem;
+        }
+        .btn-group .btn {
+            border-radius: 0.375rem;
+            margin: 0 2px;
+        }
+        .btn-group .btn:first-child {
+            border-top-left-radius: 0.375rem;
+            border-bottom-left-radius: 0.375rem;
+        }
+        .btn-group .btn:last-child {
+            border-top-right-radius: 0.375rem;
+            border-bottom-right-radius: 0.375rem;
+        }
+        .modal-xl {
+            max-width: 1140px;
+        }
+        .student-card {
+            transition: all 0.3s ease;
+            border-radius: 0.5rem;
+        }
+        .student-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
         }
         .stats-card {
             background: linear-gradient(135deg, #28a745 0%, #20c997 100%);

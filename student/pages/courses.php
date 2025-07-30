@@ -1,239 +1,591 @@
 <?php
-// Get courses for the student's class
+// Get subjects for the student's class
 $stmt = $pdo->prepare("
-    SELECT c.*, s.name as subject_name, s.code as subject_code,
-           CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
-           acss.name as subsession_name
-    FROM courses c
-    JOIN subjects s ON c.subject_id = s.id
-    JOIN teachers t ON c.teacher_id = t.id
-    JOIN users u ON t.user_id = u.id
-    JOIN academic_subsessions acss ON c.academic_subsession_id = acss.id
-    WHERE c.class_id = ? AND c.academic_session_id = ? AND c.is_published = 1
-    ORDER BY c.created_at DESC
+    SELECT DISTINCT s.*, 
+           COUNT(DISTINCT c.id) as course_count,
+           COUNT(DISTINCT ch.id) as chapter_count
+    FROM subjects s
+    JOIN class_subjects cs ON s.id = cs.subject_id
+    LEFT JOIN courses c ON s.id = c.subject_id AND c.class_id = ? AND c.academic_session_id = ? AND c.is_published = 1
+    LEFT JOIN chapters ch ON s.id = ch.subject_id
+    WHERE cs.class_id = ?
+    GROUP BY s.id
+    ORDER BY s.name ASC
 ");
-$stmt->execute([$student['class_id'], $student['academic_session_id']]);
-$courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$stmt->execute([$student['class_id'], $student['academic_session_id'], $student['class_id']]);
+$subjects = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Group courses by subject
-$courses_by_subject = [];
-foreach ($courses as $course) {
-    $subject = $course['subject_name'];
-    if (!isset($courses_by_subject[$subject])) {
-        $courses_by_subject[$subject] = [];
-    }
-    $courses_by_subject[$subject][] = $course;
+// Get chapters for a specific subject (if requested)
+$chapters = [];
+if (isset($_GET['subject_id']) && !empty($_GET['subject_id'])) {
+    $stmt = $pdo->prepare("
+        SELECT ch.*, 
+               COUNT(DISTINCT c.id) as course_count,
+               COUNT(CASE WHEN c.content_type = 'lesson' THEN 1 END) as lesson_count,
+               COUNT(CASE WHEN c.content_type = 'exercises' THEN 1 END) as exercise_count
+        FROM chapters ch
+        LEFT JOIN courses c ON ch.id = c.chapter_id AND c.class_id = ? AND c.academic_session_id = ? AND c.is_published = 1
+        WHERE ch.subject_id = ?
+        GROUP BY ch.id
+        ORDER BY ch.`order` ASC, ch.title ASC
+    ");
+    $stmt->execute([$student['class_id'], $student['academic_session_id'], $_GET['subject_id']]);
+    $chapters = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+    // Also get unassigned courses count for this subject
+    $stmt = $pdo->prepare("
+        SELECT 
+            COUNT(DISTINCT c.id) as unassigned_count,
+            COUNT(CASE WHEN c.content_type = 'lesson' THEN 1 END) as unassigned_lesson_count,
+            COUNT(CASE WHEN c.content_type = 'exercises' THEN 1 END) as unassigned_exercise_count
+        FROM courses c
+        WHERE c.subject_id = ? AND c.chapter_id IS NULL AND c.class_id = ? AND c.academic_session_id = ? AND c.is_published = 1
+    ");
+    $stmt->execute([$_GET['subject_id'], $student['class_id'], $student['academic_session_id']]);
+    $unassigned_stats = $stmt->fetch(PDO::FETCH_ASSOC);
 }
+
+// Get courses for a specific chapter (if requested)
+$courses = [];
+if (isset($_GET['chapter_id']) && !empty($_GET['chapter_id'])) {
+    $stmt = $pdo->prepare("
+        SELECT c.*, s.name as subject_name, s.code as subject_code,
+               CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
+               acss.name as subsession_name
+        FROM courses c
+        JOIN subjects s ON c.subject_id = s.id
+        JOIN teachers t ON c.teacher_id = t.id
+        JOIN users u ON t.user_id = u.id
+        JOIN academic_subsessions acss ON c.academic_subsession_id = acss.id
+        WHERE c.chapter_id = ? AND c.class_id = ? AND c.academic_session_id = ? AND c.is_published = 1
+        ORDER BY c.created_at DESC
+    ");
+    $stmt->execute([$_GET['chapter_id'], $student['class_id'], $student['academic_session_id']]);
+    $courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Get unassigned courses for a subject (if requested)
+if (isset($_GET['subject_id']) && !empty($_GET['subject_id']) && isset($_GET['unassigned']) && $_GET['unassigned'] == '1') {
+    $stmt = $pdo->prepare("
+        SELECT c.*, s.name as subject_name, s.code as subject_code,
+               CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
+               acss.name as subsession_name
+        FROM courses c
+        JOIN subjects s ON c.subject_id = s.id
+        JOIN teachers t ON c.teacher_id = t.id
+        JOIN users u ON t.user_id = u.id
+        JOIN academic_subsessions acss ON c.academic_subsession_id = acss.id
+        WHERE c.subject_id = ? AND c.chapter_id IS NULL AND c.class_id = ? AND c.academic_session_id = ? AND c.is_published = 1
+        ORDER BY c.created_at DESC
+    ");
+    $stmt->execute([$_GET['subject_id'], $student['class_id'], $student['academic_session_id']]);
+    $courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Get unique content types for filters
+$content_types = ['lesson', 'exercises'];
 
 // Get course statistics
+$total_subjects = count($subjects);
+$total_chapters = count($chapters);
 $total_courses = count($courses);
-$total_subjects = count($courses_by_subject);
-$recent_courses = array_slice($courses, 0, 5);
 
-// Filter courses
-$filter = isset($_GET['filter']) ? $_GET['filter'] : 'all';
+// Filter courses based on GET parameters
+$filter_content_type = isset($_GET['content_type']) ? $_GET['content_type'] : '';
+
 $filtered_courses = $courses;
 
-if ($filter === 'recent') {
-    $filtered_courses = array_slice($courses, 0, 10);
-} elseif ($filter === 'pdf') {
-    $filtered_courses = array_filter($courses, function($course) {
-        return $course['file_type'] === 'pdf';
-    });
-} elseif ($filter === 'video') {
-    $filtered_courses = array_filter($courses, function($course) {
-        return $course['file_type'] === 'video';
-    });
-} elseif ($filter === 'link') {
-    $filtered_courses = array_filter($courses, function($course) {
-        return $course['file_type'] === 'link';
+if ($filter_content_type) {
+    $filtered_courses = array_filter($filtered_courses, function($course) use ($filter_content_type) {
+        return $course['content_type'] === $filter_content_type;
     });
 }
+
+// Get subject name for breadcrumb
+$current_subject = null;
+if (isset($_GET['subject_id']) && !empty($_GET['subject_id'])) {
+    $stmt = $pdo->prepare("SELECT name FROM subjects WHERE id = ?");
+    $stmt->execute([$_GET['subject_id']]);
+    $current_subject = $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// Get chapter name for breadcrumb
+$current_chapter = null;
+if (isset($_GET['chapter_id']) && !empty($_GET['chapter_id'])) {
+    $stmt = $pdo->prepare("SELECT title FROM chapters WHERE id = ?");
+    $stmt->execute([$_GET['chapter_id']]);
+    $current_chapter = $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// Check if we're viewing unassigned courses
+$viewing_unassigned = isset($_GET['unassigned']) && $_GET['unassigned'] == '1';
 ?>
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">Cours</h1>
-    <div class="btn-toolbar mb-2 mb-md-0">
-        <div class="btn-group me-2">
-            <button type="button" class="btn btn-sm btn-outline-secondary btn-print">
-                <i class="fas fa-print me-1"></i>
-                Imprimer
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-secondary btn-export">
-                <i class="fas fa-download me-1"></i>
-                Exporter
-            </button>
-        </div>
-    </div>
-</div>
+<div class="container-fluid pt-4">
+    <!-- Breadcrumb Navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="?page=courses" class="text-decoration-none">
+                    <i class="fas fa-home me-1"></i>Accueil
+                </a>
+            </li>
+            <?php if ($current_subject): ?>
+                <li class="breadcrumb-item">
+                    <a href="?page=courses" class="text-decoration-none">Matières</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    <?php echo htmlspecialchars($current_subject['name']); ?>
+                </li>
+            <?php endif; ?>
+            <?php if ($current_chapter): ?>
+                <li class="breadcrumb-item">
+                    <a href="?page=courses&subject_id=<?php echo $_GET['subject_id']; ?>" class="text-decoration-none">
+                        <?php echo htmlspecialchars($current_subject['name']); ?>
+                    </a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    <?php echo htmlspecialchars($current_chapter['title']); ?>
+                </li>
+            <?php endif; ?>
+            <?php if ($viewing_unassigned): ?>
+                <li class="breadcrumb-item">
+                    <a href="?page=courses&subject_id=<?php echo $_GET['subject_id']; ?>" class="text-decoration-none">
+                        <?php echo htmlspecialchars($current_subject['name']); ?>
+                    </a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    Cours non assignés
+                </li>
+            <?php endif; ?>
+        </ol>
+    </nav>
 
-<!-- Course Statistics -->
-<div class="row mb-4">
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="stats-card">
-            <div class="d-flex justify-content-between">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <div class="stats-number"><?php echo $total_courses; ?></div>
-                    <div class="stats-label">Total cours</div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-book me-2"></i>
+                        <?php if ($current_chapter): ?>
+                            <?php echo htmlspecialchars($current_chapter['title']); ?>
+                        <?php elseif ($viewing_unassigned): ?>
+                            Cours non assignés
+                        <?php elseif ($current_subject): ?>
+                            <?php echo htmlspecialchars($current_subject['name']); ?>
+                        <?php else: ?>
+                            Cours
+                        <?php endif; ?>
+                    </h2>
+                    <p class="text-muted mb-0">
+                        <?php if ($current_chapter): ?>
+                            Cours et exercices du chapitre
+                        <?php elseif ($viewing_unassigned): ?>
+                            Cours et exercices non assignés à un chapitre
+                        <?php elseif ($current_subject): ?>
+                            Chapitres de la matière
+                        <?php else: ?>
+                            Accédez à tous vos cours et ressources pédagogiques
+                        <?php endif; ?>
+                    </p>
                 </div>
-                <div class="stats-icon">
-                    <i class="fas fa-book"></i>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="window.print()">
+                        <i class="fas fa-print me-1"></i>Imprimer
+                    </button>
+                    <button type="button" class="btn btn-outline-success btn-sm" onclick="exportCourses()">
+                        <i class="fas fa-download me-1"></i>Exporter
+                    </button>
                 </div>
             </div>
         </div>
     </div>
-    
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="stats-card success">
-            <div class="d-flex justify-content-between">
-                <div>
-                    <div class="stats-number"><?php echo $total_subjects; ?></div>
-                    <div class="stats-label">Matières</div>
-                </div>
-                <div class="stats-icon">
-                    <i class="fas fa-graduation-cap"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="stats-card warning">
-            <div class="d-flex justify-content-between">
-                <div>
-                    <div class="stats-number"><?php echo count(array_filter($courses, function($course) { return $course['file_type'] === 'pdf'; })); ?></div>
-                    <div class="stats-label">Documents PDF</div>
-                </div>
-                <div class="stats-icon">
-                    <i class="fas fa-file-pdf"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="stats-card info">
-            <div class="d-flex justify-content-between">
-                <div>
-                    <div class="stats-number"><?php echo count(array_filter($courses, function($course) { return $course['file_type'] === 'video'; })); ?></div>
-                    <div class="stats-label">Vidéos</div>
-                </div>
-                <div class="stats-icon">
-                    <i class="fas fa-video"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
 
-<!-- Filter Buttons -->
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body">
-                <div class="btn-group" role="group">
-                    <a href="?page=courses&filter=all" 
-                       class="btn btn-<?php echo $filter === 'all' ? 'primary' : 'outline-primary'; ?>">
-                        <i class="fas fa-list me-1"></i>
-                        Tous (<?php echo $total_courses; ?>)
-                    </a>
-                    <a href="?page=courses&filter=recent" 
-                       class="btn btn-<?php echo $filter === 'recent' ? 'success' : 'outline-success'; ?>">
-                        <i class="fas fa-clock me-1"></i>
-                        Récents (<?php echo min(10, $total_courses); ?>)
-                    </a>
-                    <a href="?page=courses&filter=pdf" 
-                       class="btn btn-<?php echo $filter === 'pdf' ? 'warning' : 'outline-warning'; ?>">
-                        <i class="fas fa-file-pdf me-1"></i>
-                        PDF (<?php echo count(array_filter($courses, function($course) { return $course['file_type'] === 'pdf'; })); ?>)
-                    </a>
-                    <a href="?page=courses&filter=video" 
-                       class="btn btn-<?php echo $filter === 'video' ? 'info' : 'outline-info'; ?>">
-                        <i class="fas fa-video me-1"></i>
-                        Vidéos (<?php echo count(array_filter($courses, function($course) { return $course['file_type'] === 'video'; })); ?>)
-                    </a>
-                    <a href="?page=courses&filter=link" 
-                       class="btn btn-<?php echo $filter === 'link' ? 'secondary' : 'outline-secondary'; ?>">
-                        <i class="fas fa-link me-1"></i>
-                        Liens (<?php echo count(array_filter($courses, function($course) { return $course['file_type'] === 'link'; })); ?>)
-                    </a>
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <?php if (!$current_subject && !$current_chapter): ?>
+            <!-- Subject Level Statistics -->
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                                    <i class="fas fa-graduation-cap fa-2x text-primary"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="mb-1"><?php echo $total_subjects; ?></h4>
+                                <p class="text-muted mb-0">Matières</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php elseif ($current_subject && !$current_chapter && !$viewing_unassigned): ?>
+            <!-- Chapter Level Statistics -->
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <div class="bg-success bg-opacity-10 rounded-circle p-3">
+                                    <i class="fas fa-list fa-2x text-success"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="mb-1"><?php echo $total_chapters; ?></h4>
+                                <p class="text-muted mb-0">Chapitres</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <?php if ($unassigned_stats['unassigned_count'] > 0): ?>
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <div class="bg-warning bg-opacity-10 rounded-circle p-3">
+                                    <i class="fas fa-folder-open fa-2x text-warning"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="mb-1"><?php echo $unassigned_stats['unassigned_count']; ?></h4>
+                                <p class="text-muted mb-0">Cours non assignés</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
+        <?php else: ?>
+            <!-- Course Level Statistics -->
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                                    <i class="fas fa-book fa-2x text-primary"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="mb-1"><?php echo $total_courses; ?></h4>
+                                <p class="text-muted mb-0">Total cours</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <div class="bg-info bg-opacity-10 rounded-circle p-3">
+                                    <i class="fas fa-chalkboard-teacher fa-2x text-info"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="mb-1"><?php echo count(array_filter($courses, function($course) { return $course['content_type'] === 'lesson'; })); ?></h4>
+                                <p class="text-muted mb-0">Leçons</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <div class="bg-warning bg-opacity-10 rounded-circle p-3">
+                                    <i class="fas fa-tasks fa-2x text-warning"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="mb-1"><?php echo count(array_filter($courses, function($course) { return $course['content_type'] === 'exercises'; })); ?></h4>
+                                <p class="text-muted mb-0">Exercices</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <!-- Filters (only show for courses level) -->
+    <?php if ($current_chapter || $viewing_unassigned): ?>
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filtres</h5>
+                </div>
+                <div class="card-body">
+                    <form method="GET" action="">
+                        <input type="hidden" name="page" value="courses">
+                        <?php if ($current_chapter): ?>
+                            <input type="hidden" name="subject_id" value="<?php echo $_GET['subject_id']; ?>">
+                            <input type="hidden" name="chapter_id" value="<?php echo $_GET['chapter_id']; ?>">
+                        <?php elseif ($viewing_unassigned): ?>
+                            <input type="hidden" name="subject_id" value="<?php echo $_GET['subject_id']; ?>">
+                            <input type="hidden" name="unassigned" value="1">
+                        <?php endif; ?>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="content_type" class="form-label">Type de contenu</label>
+                                <select class="form-select" id="content_type" name="content_type">
+                                    <option value="">Tous les types</option>
+                                    <option value="lesson" <?php echo $filter_content_type === 'lesson' ? 'selected' : ''; ?>>Leçons</option>
+                                    <option value="exercises" <?php echo $filter_content_type === 'exercises' ? 'selected' : ''; ?>>Exercices</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <div class="d-grid gap-2 w-100">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-search me-1"></i>Filtrer
+                                    </button>
+                                    <?php if ($current_chapter): ?>
+                                        <a href="?page=courses&subject_id=<?php echo $_GET['subject_id']; ?>&chapter_id=<?php echo $_GET['chapter_id']; ?>" class="btn btn-outline-secondary">
+                                            <i class="fas fa-undo me-1"></i>Réinitialiser
+                                        </a>
+                                    <?php elseif ($viewing_unassigned): ?>
+                                        <a href="?page=courses&subject_id=<?php echo $_GET['subject_id']; ?>&unassigned=1" class="btn btn-outline-secondary">
+                                            <i class="fas fa-undo me-1"></i>Réinitialiser
+                                        </a>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
     </div>
-</div>
+    <?php endif; ?>
 
-<!-- Courses by Subject -->
-<?php if (!empty($courses_by_subject)): ?>
-    <?php foreach ($courses_by_subject as $subject => $subject_courses): ?>
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-book me-2"></i>
-                    <?php echo htmlspecialchars($subject); ?>
-                    <span class="badge bg-primary ms-2"><?php echo count($subject_courses); ?> cours</span>
-                </h5>
+    <!-- Results Summary -->
+    <?php if (($current_chapter || $viewing_unassigned) && $filter_content_type): ?>
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Résultats filtrés:</strong> 
+                <?php echo count($filtered_courses); ?> cours trouvé(s)
+                • Type: <strong><?php echo $filter_content_type === 'lesson' ? 'Leçons' : 'Exercices'; ?></strong>
             </div>
-            <div class="card-body">
-                <div class="row">
-                    <?php foreach ($subject_courses as $course): ?>
-                        <div class="col-lg-4 col-md-6 mb-4">
-                            <div class="card course-card h-100">
-                                <div class="card-img-top position-relative" style="height: 200px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                                    <div class="d-flex align-items-center justify-content-center h-100">
-                                        <?php
-                                        $icon_class = 'fas fa-file';
-                                        $icon_color = 'text-white';
-                                        switch ($course['file_type']) {
-                                            case 'pdf':
-                                                $icon_class = 'fas fa-file-pdf';
-                                                break;
-                                            case 'video':
-                                                $icon_class = 'fas fa-video';
-                                                break;
-                                            case 'link':
-                                                $icon_class = 'fas fa-link';
-                                                break;
-                                            case 'doc':
-                                                $icon_class = 'fas fa-file-word';
-                                                break;
-                                            case 'ppt':
-                                                $icon_class = 'fas fa-file-powerpoint';
-                                                break;
-                                        }
-                                        ?>
-                                        <i class="<?php echo $icon_class; ?> fa-4x <?php echo $icon_color; ?>"></i>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Content Display -->
+    <?php if (!$current_subject && !$current_chapter): ?>
+        <!-- Subjects Level -->
+        <div class="row g-4">
+            <?php foreach ($subjects as $subject): ?>
+                <div class="col-lg-4 col-md-6">
+                    <div class="card h-100 border-0 shadow-sm subject-card" onclick="window.location.href='?page=courses&subject_id=<?php echo $subject['id']; ?>'">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3">
+                                <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                                    <i class="fas fa-graduation-cap fa-2x text-primary"></i>
+                                </div>
+                            </div>
+                            <h5 class="card-title mb-2"><?php echo htmlspecialchars($subject['name']); ?></h5>
+                            <p class="text-muted small mb-3"><?php echo htmlspecialchars($subject['code']); ?></p>
+                            <div class="row text-center">
+                                <div class="col-6">
+                                    <div class="text-primary fw-bold"><?php echo $subject['chapter_count']; ?></div>
+                                    <small class="text-muted">Chapitres</small>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-success fw-bold"><?php echo $subject['course_count']; ?></div>
+                                    <small class="text-muted">Cours</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 text-center">
+                            <button class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-arrow-right me-1"></i>Voir les chapitres
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+    <?php elseif ($current_subject && !$current_chapter && !$viewing_unassigned): ?>
+        <!-- Chapters Level -->
+        <?php if (!empty($chapters)): ?>
+            <div class="row g-4">
+                <?php foreach ($chapters as $chapter): ?>
+                    <div class="col-lg-4 col-md-6">
+                        <div class="card h-100 border-0 shadow-sm chapter-card" onclick="window.location.href='?page=courses&subject_id=<?php echo $_GET['subject_id']; ?>&chapter_id=<?php echo $chapter['id']; ?>'">
+                            <div class="card-body p-4">
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                                        <i class="fas fa-list fa-lg text-success"></i>
                                     </div>
-                                    <div class="course-badge">
-                                        <?php echo strtoupper($course['file_type']); ?>
+                                    <div>
+                                        <h6 class="card-title mb-1"><?php echo htmlspecialchars($chapter['title']); ?></h6>
+                                        <small class="text-muted">Chapitre <?php echo $chapter['order']; ?></small>
                                     </div>
                                 </div>
-                                <div class="card-body">
-                                    <h6 class="card-title"><?php echo htmlspecialchars($course['title']); ?></h6>
-                                    <p class="card-text text-muted small">
-                                        <?php echo htmlspecialchars(substr($course['description'], 0, 100)); ?>
-                                        <?php if (strlen($course['description']) > 100): ?>...<?php endif; ?>
+                                <?php if ($chapter['description']): ?>
+                                    <p class="card-text text-muted small mb-3">
+                                        <?php echo htmlspecialchars(substr($chapter['description'], 0, 100)); ?>
+                                        <?php if (strlen($chapter['description']) > 100): ?>...<?php endif; ?>
                                     </p>
-                                    <div class="mb-2">
-                                        <small class="text-muted">
+                                <?php endif; ?>
+                                <div class="row text-center">
+                                    <div class="col-4">
+                                        <div class="text-primary fw-bold"><?php echo $chapter['course_count']; ?></div>
+                                        <small class="text-muted">Total</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-info fw-bold"><?php echo $chapter['lesson_count']; ?></div>
+                                        <small class="text-muted">Leçons</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-warning fw-bold"><?php echo $chapter['exercise_count']; ?></div>
+                                        <small class="text-muted">Exercices</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-transparent border-0 text-center">
+                                <button class="btn btn-outline-success btn-sm">
+                                    <i class="fas fa-arrow-right me-1"></i>Voir les cours
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
+            
+            <?php if ($unassigned_stats['unassigned_count'] > 0): ?>
+                <div class="col-lg-4 col-md-6">
+                    <div class="card h-100 border-0 shadow-sm chapter-card" onclick="window.location.href='?page=courses&subject_id=<?php echo $_GET['subject_id']; ?>&unassigned=1'">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="bg-warning bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                                    <i class="fas fa-folder-open fa-lg text-warning"></i>
+                                </div>
+                                <div>
+                                    <h6 class="card-title mb-1">Cours non assignés</h6>
+                                    <small class="text-muted">Cours généraux</small>
+                                </div>
+                            </div>
+                            <p class="card-text text-muted small mb-3">
+                                Cours et exercices qui ne sont pas assignés à un chapitre spécifique.
+                            </p>
+                            <div class="row text-center">
+                                <div class="col-4">
+                                    <div class="text-primary fw-bold"><?php echo $unassigned_stats['unassigned_count']; ?></div>
+                                    <small class="text-muted">Total</small>
+                                </div>
+                                <div class="col-4">
+                                    <div class="text-info fw-bold"><?php echo $unassigned_stats['unassigned_lesson_count']; ?></div>
+                                    <small class="text-muted">Leçons</small>
+                                </div>
+                                <div class="col-4">
+                                    <div class="text-warning fw-bold"><?php echo $unassigned_stats['unassigned_exercise_count']; ?></div>
+                                    <small class="text-muted">Exercices</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 text-center">
+                            <button class="btn btn-outline-warning btn-sm">
+                                <i class="fas fa-arrow-right me-1"></i>Voir les cours
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+            
+            <?php if (empty($chapters) && $unassigned_stats['unassigned_count'] == 0): ?>
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body">
+                            <div class="text-center text-muted py-5">
+                                <i class="fas fa-list fa-4x mb-3 text-muted"></i>
+                                <h5>Aucun contenu trouvé</h5>
+                                <p>Il n'y a actuellement aucun chapitre ou cours pour cette matière.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+    <?php else: ?>
+        <!-- Courses Level -->
+        <?php if (!empty($filtered_courses)): ?>
+            <div class="row g-4">
+                <?php foreach ($filtered_courses as $course): ?>
+                    <div class="col-lg-4 col-md-6">
+                        <div class="card h-100 border-0 shadow-sm course-card">
+                            <div class="card-img-top position-relative" style="height: 180px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                <div class="d-flex align-items-center justify-content-center h-100">
+                                    <?php
+                                    $icon_class = 'fas fa-file';
+                                    $icon_color = 'text-white';
+                                    switch ($course['file_type']) {
+                                        case 'pdf':
+                                            $icon_class = 'fas fa-file-pdf';
+                                            break;
+                                        case 'video':
+                                            $icon_class = 'fas fa-video';
+                                            break;
+                                        case 'link':
+                                            $icon_class = 'fas fa-link';
+                                            break;
+                                        case 'doc':
+                                            $icon_class = 'fas fa-file-word';
+                                            break;
+                                        case 'ppt':
+                                            $icon_class = 'fas fa-file-powerpoint';
+                                            break;
+                                    }
+                                    ?>
+                                    <i class="<?php echo $icon_class; ?> fa-3x <?php echo $icon_color; ?>"></i>
+                                </div>
+                                <div class="position-absolute top-0 end-0 m-2">
+                                    <span class="badge bg-light text-dark">
+                                        <?php echo $course['content_type'] === 'lesson' ? 'LEÇON' : 'EXERCICE'; ?>
+                                    </span>
+                                </div>
+                                <?php if ($course['file_type']): ?>
+                                <div class="position-absolute top-0 start-0 m-2">
+                                    <span class="badge bg-secondary">
+                                        <?php echo strtoupper($course['file_type']); ?>
+                                    </span>
+                                </div>
+                                <?php endif; ?>
+                            </div>
+                            <div class="card-body d-flex flex-column">
+                                <h6 class="card-title"><?php echo htmlspecialchars($course['title']); ?></h6>
+                                <p class="card-text text-muted small flex-grow-1">
+                                    <?php echo htmlspecialchars(substr($course['description'], 0, 80)); ?>
+                                    <?php if (strlen($course['description']) > 80): ?>...<?php endif; ?>
+                                </p>
+                                <div class="mt-auto">
+                                    <div class="row text-muted small mb-2">
+                                        <div class="col-6">
                                             <i class="fas fa-user me-1"></i>
                                             <?php echo htmlspecialchars($course['teacher_name']); ?>
-                                        </small>
-                                    </div>
-                                    <div class="mb-2">
-                                        <small class="text-muted">
+                                        </div>
+                                        <div class="col-6">
                                             <i class="fas fa-calendar me-1"></i>
-                                            <?php echo htmlspecialchars($course['subsession_name']); ?>
-                                        </small>
-                                    </div>
-                                    <div class="mb-2">
-                                        <small class="text-muted">
-                                            <i class="fas fa-clock me-1"></i>
                                             <?php echo date('d/m/Y', strtotime($course['created_at'])); ?>
-                                        </small>
+                                        </div>
                                     </div>
-                                </div>
-                                <div class="card-footer bg-transparent">
                                     <div class="d-grid">
                                         <?php if ($course['file_type'] === 'link'): ?>
                                             <a href="<?php echo htmlspecialchars($course['content_url']); ?>" 
@@ -253,190 +605,63 @@ if ($filter === 'recent') {
                                 </div>
                             </div>
                         </div>
-                    <?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <!-- No Courses Available -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-book fa-4x mb-3 text-muted"></i>
+                        <h5>Aucun cours trouvé</h5>
+                        <p>
+                            <?php if ($filter_content_type): ?>
+                                Aucun cours ne correspond aux critères de recherche sélectionnés.
+                            <?php else: ?>
+                                Il n'y a actuellement aucun cours publié pour ce chapitre.
+                            <?php endif; ?>
+                        </p>
+                    </div>
                 </div>
             </div>
-        </div>
-    <?php endforeach; ?>
-<?php else: ?>
-    <!-- No Courses Available -->
-    <div class="card">
-        <div class="card-body">
-            <div class="text-center text-muted py-5">
-                <i class="fas fa-book fa-4x mb-3"></i>
-                <h5>Aucun cours disponible</h5>
-                <p>Il n'y a actuellement aucun cours publié pour votre classe.</p>
-            </div>
-        </div>
-    </div>
-<?php endif; ?>
-
-<!-- Recent Courses Sidebar -->
-<?php if (!empty($recent_courses)): ?>
-<div class="row mt-4">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-clock me-2"></i>
-                    Cours récents
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <?php foreach ($recent_courses as $course): ?>
-                        <div class="col-md-6 col-lg-4 mb-3">
-                            <div class="d-flex align-items-center p-3 border rounded">
-                                <div class="flex-shrink-0 me-3">
-                                    <?php
-                                    $icon_class = 'fas fa-file';
-                                    $icon_color = 'text-primary';
-                                    switch ($course['file_type']) {
-                                        case 'pdf':
-                                            $icon_class = 'fas fa-file-pdf';
-                                            $icon_color = 'text-danger';
-                                            break;
-                                        case 'video':
-                                            $icon_class = 'fas fa-video';
-                                            $icon_color = 'text-success';
-                                            break;
-                                        case 'link':
-                                            $icon_class = 'fas fa-link';
-                                            $icon_color = 'text-info';
-                                            break;
-                                    }
-                                    ?>
-                                    <i class="<?php echo $icon_class; ?> fa-2x <?php echo $icon_color; ?>"></i>
-                                </div>
-                                <div class="flex-grow-1">
-                                    <h6 class="mb-1"><?php echo htmlspecialchars($course['title']); ?></h6>
-                                    <p class="mb-1 text-muted small">
-                                        <i class="fas fa-book me-1"></i>
-                                        <?php echo htmlspecialchars($course['subject_name']); ?>
-                                    </p>
-                                    <small class="text-muted">
-                                        <?php echo date('d/m/Y', strtotime($course['created_at'])); ?>
-                                    </small>
-                                </div>
-                                <div class="flex-shrink-0">
-                                    <?php if ($course['file_type'] === 'link'): ?>
-                                        <a href="<?php echo htmlspecialchars($course['content_url']); ?>" 
-                                           target="_blank" class="btn btn-sm btn-outline-primary">
-                                            <i class="fas fa-external-link-alt"></i>
-                                        </a>
-                                    <?php else: ?>
-                                        <a href="<?php echo htmlspecialchars($course['content_url']); ?>" 
-                                           class="btn btn-sm btn-outline-primary btn-download">
-                                            <i class="fas fa-download"></i>
-                                        </a>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        </div>
-    </div>
+        <?php endif; ?>
+    <?php endif; ?>
 </div>
-<?php endif; ?>
 
-<!-- Course Search -->
-<div class="row mt-4">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-search me-2"></i>
-                    Rechercher un cours
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-4">
-                        <label for="searchSubject" class="form-label">Matière</label>
-                        <select class="form-select" id="searchSubject">
-                            <option value="">Toutes les matières</option>
-                            <?php foreach (array_keys($courses_by_subject) as $subject): ?>
-                                <option value="<?php echo htmlspecialchars($subject); ?>">
-                                    <?php echo htmlspecialchars($subject); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <label for="searchType" class="form-label">Type de fichier</label>
-                        <select class="form-select" id="searchType">
-                            <option value="">Tous les types</option>
-                            <option value="pdf">PDF</option>
-                            <option value="video">Vidéo</option>
-                            <option value="link">Lien</option>
-                            <option value="doc">Document</option>
-                            <option value="ppt">Présentation</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <label for="searchKeyword" class="form-label">Mot-clé</label>
-                        <input type="text" class="form-control" id="searchKeyword" placeholder="Rechercher...">
-                    </div>
-                </div>
-                <div class="row mt-3">
-                    <div class="col-12">
-                        <button type="button" class="btn btn-primary" onclick="searchCourses()">
-                            <i class="fas fa-search me-1"></i>
-                            Rechercher
-                        </button>
-                        <button type="button" class="btn btn-secondary" onclick="resetSearch()">
-                            <i class="fas fa-undo me-1"></i>
-                            Réinitialiser
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+<style>
+.subject-card, .chapter-card {
+    cursor: pointer;
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+.subject-card:hover, .chapter-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15) !important;
+}
+
+.course-card {
+    transition: transform 0.2s ease-in-out;
+}
+
+.course-card:hover {
+    transform: translateY(-3px);
+}
+</style>
 
 <script>
-function searchCourses() {
-    const subject = document.getElementById('searchSubject').value;
-    const type = document.getElementById('searchType').value;
-    const keyword = document.getElementById('searchKeyword').value.toLowerCase();
-    
-    const courseCards = document.querySelectorAll('.course-card');
-    
-    courseCards.forEach(card => {
-        const title = card.querySelector('.card-title').textContent.toLowerCase();
-        const description = card.querySelector('.card-text').textContent.toLowerCase();
-        const subjectText = card.querySelector('.card-text').textContent.toLowerCase();
-        const fileType = card.querySelector('.course-badge').textContent.toLowerCase();
-        
-        let show = true;
-        
-        if (subject && !subjectText.includes(subject.toLowerCase())) {
-            show = false;
-        }
-        
-        if (type && !fileType.includes(type)) {
-            show = false;
-        }
-        
-        if (keyword && !title.includes(keyword) && !description.includes(keyword)) {
-            show = false;
-        }
-        
-        card.closest('.col-lg-4').style.display = show ? 'block' : 'none';
-    });
+function exportCourses() {
+    // Simple export functionality - can be enhanced
+    alert('Fonctionnalité d\'export à implémenter');
 }
 
-function resetSearch() {
-    document.getElementById('searchSubject').value = '';
-    document.getElementById('searchType').value = '';
-    document.getElementById('searchKeyword').value = '';
-    
-    const courseCards = document.querySelectorAll('.course-card');
-    courseCards.forEach(card => {
-        card.closest('.col-lg-4').style.display = 'block';
+// Auto-submit form when filters change
+document.addEventListener('DOMContentLoaded', function() {
+    const filterSelects = document.querySelectorAll('#content_type');
+    filterSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            this.closest('form').submit();
+        });
     });
-}
+});
 </script> 
