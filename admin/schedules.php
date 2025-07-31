@@ -163,16 +163,19 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
                 </div>
                 <div class="row mt-3 align-items-center">
                     <div class="col-auto">
-                        <button type="button" class="btn btn-outline-secondary" id="prev_week_btn"><i class="fas fa-chevron-left"></i></button>
+                        <button type="button" class="btn btn-outline-secondary" id="prev_week_btn" title="Previous week"><i class="fas fa-chevron-left"></i></button>
+                    </div>
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-outline-primary" id="today_btn" title="Go to current week">Today</button>
                     </div>
                     <div class="col text-center">
                         <span id="current_week_label" class="fw-bold"></span>
                     </div>
                     <div class="col-auto">
-                        <button type="button" class="btn btn-outline-secondary" id="next_week_btn"><i class="fas fa-chevron-right"></i></button>
+                        <button type="button" class="btn btn-outline-secondary" id="next_week_btn" title="Next week"><i class="fas fa-chevron-right"></i></button>
                     </div>
                     <div class="col-auto">
-                        <button class="btn btn-outline-primary" id="copy_week_btn"><i class="fas fa-copy me-1"></i>Copy Week</button>
+                        <button class="btn btn-outline-primary" id="copy_week_btn" title="Copy this week's schedule"><i class="fas fa-copy me-1"></i>Copy Week</button>
                     </div>
                 </div>
             </div>
@@ -627,6 +630,14 @@ class TimetableBuilder {
     }
 
     init() {
+        const todayBtn = document.getElementById('today_btn');
+        todayBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            this.goToToday();
+        });
+        
+        // Disable Today button if current date is outside session dates
+        this.updateTodayButtonState();
         document.getElementById('prev_week_btn').addEventListener('click', (e) => {
             e.preventDefault();
             this.changeWeek(-1);
@@ -732,6 +743,42 @@ class TimetableBuilder {
         const allowedEnd = new Date(this.allowedEnd);
         if (newStart < allowedStart || newStart > allowedEnd) return;
         this.currentWeekStart = newStart;
+        this.updateWeekLabel();
+        this.loadSchedules();
+    }
+
+    updateTodayButtonState() {
+        const today = new Date();
+        const sessionStart = new Date(window.SCHEDULE_SESSION.sessionStart);
+        const sessionEnd = new Date(window.SCHEDULE_SESSION.sessionEnd);
+        const todayBtn = document.getElementById('today_btn');
+        
+        // Disable button if today is outside the academic session dates
+        todayBtn.disabled = today < sessionStart || today > sessionEnd;
+        if (todayBtn.disabled) {
+            todayBtn.title = 'Current date is outside the academic session dates';
+            todayBtn.classList.add('disabled');
+        } else {
+            todayBtn.title = 'Go to current week';
+            todayBtn.classList.remove('disabled');
+        }
+    }
+
+    goToToday() {
+        const today = new Date();
+        const weekStart = this.getWeekStart(today);
+        const allowedStart = new Date(this.allowedStart);
+        const allowedEnd = new Date(this.allowedEnd);
+        
+        // If today is outside allowed range, snap to the nearest allowed date
+        if (weekStart < allowedStart) {
+            this.currentWeekStart = allowedStart;
+        } else if (weekStart > allowedEnd) {
+            this.currentWeekStart = allowedEnd;
+        } else {
+            this.currentWeekStart = weekStart;
+        }
+        
         this.updateWeekLabel();
         this.loadSchedules();
     }
@@ -881,6 +928,8 @@ class TimetableBuilder {
                 cell.classList.remove('drag-over');
                 const data = JSON.parse(e.dataTransfer.getData('text/plain'));
                 this.openScheduleModal(data, cell);
+                // Reset the drag state
+                document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
             }
         });
     }
@@ -930,7 +979,44 @@ class TimetableBuilder {
     }
 
     openScheduleModal(subjectData, cell, existingSchedule = null) {
-        const modal = new bootstrap.Modal(document.getElementById('scheduleModal'));
+        const modalElement = document.getElementById('scheduleModal');
+        const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+        
+        // Clean up any existing modal instances and backdrops
+        const cleanupModal = () => {
+            document.body.classList.remove('modal-open');
+            const backdrops = document.querySelectorAll('.modal-backdrop');
+            backdrops.forEach(backdrop => backdrop.remove());
+        };
+        
+        // Add event listener for when the modal is hidden
+        const onModalHidden = () => {
+            modalElement.removeEventListener('hidden.bs.modal', onModalHidden);
+            cleanupModal();
+            // Re-enable body scrolling
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = ''; // Reset any padding added by Bootstrap
+        };
+        
+        // Remove any existing listeners to prevent duplicates
+        modalElement.removeEventListener('hidden.bs.modal', onModalHidden);
+        modalElement.addEventListener('hidden.bs.modal', onModalHidden);
+        
+        // Handle modal close button and overlay click
+        const closeButtons = modalElement.querySelectorAll('[data-bs-dismiss="modal"]');
+        closeButtons.forEach(button => {
+            button.onclick = () => {
+                modal.hide();
+            };
+        });
+        
+        // Handle ESC key press
+        document.onkeydown = (e) => {
+            if (e.key === 'Escape' && modalElement.classList.contains('show')) {
+                modal.hide();
+            }
+        };
+        
         // Fill form data
         const subjectSelect = document.getElementById('subject_id');
         subjectSelect.value = subjectData.subjectId || '';
@@ -1032,10 +1118,16 @@ class TimetableBuilder {
             if (result.success) {
                 // Properly close modal and remove backdrop
                 const modalEl = document.getElementById('scheduleModal');
-                const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
-                modalInstance.hide();
-                document.body.classList.remove('modal-open');
-                document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                if (modalInstance) {
+                    modalInstance.hide();
+                } else {
+                    // If no instance found, manually hide and clean up
+                    modalEl.classList.remove('show');
+                    modalEl.style.display = 'none';
+                    document.body.classList.remove('modal-open');
+                    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                }
                 this.loadSchedules();
             } else {
                 alert(result.message || 'Error saving schedule');

@@ -2,7 +2,7 @@
 session_start();
 require_once '../config/database.php';
 
-// Robust session and teacher check (from profile.php)
+// Robust session and teacher check
 if (!isset($_SESSION['user_id'])) {
     header('Location: ../login.php');
     exit();
@@ -39,78 +39,186 @@ $teacher = $stmt->fetch();
 $page_title = 'My Schedule';
 $active_page = 'schedule';
 
-// --- PAGE-SPECIFIC LOGIC ---
-// Get teacher's schedule for the current week
-// Calculate week start (Monday) and end (Sunday) for current week
-$today_date = new DateTime();
-$week_start = clone $today_date;
-$week_start->modify('monday this week');
-$week_end = clone $week_start;
-$week_end->modify('sunday this week');
+// Get current week offset from URL parameter
+$week_offset = isset($_GET['week']) ? (int)$_GET['week'] : 0;
 
+// Calculate the start of the week based on offset
+$current_week_start = date('Y-m-d', strtotime('monday this week' . ($week_offset > 0 ? ' +' . $week_offset . ' weeks' : ($week_offset < 0 ? '-' . abs($week_offset) . ' weeks' : ''))));
+$week_start_date = $current_week_start;
+$week_end_date = date('Y-m-d', strtotime($week_start_date . ' +6 days'));
+
+// Get all time slots
+$stmt = $pdo->prepare("SELECT DISTINCT start_time, end_time FROM time_slots ORDER BY start_time ASC");
+$stmt->execute();
+$time_slots = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Get schedule for the teacher
 $stmt = $pdo->prepare("
-    SELECT DISTINCT cs.class_id, cs.subject_id, c.name as class_name, s.name as subject_name, s.code as subject_code,
-           sl.name as salle_name, sl.capacity, sl.room_type, sl.building, sl.floor, ts.start_time, ts.end_time, ts.day_of_week,
-           cs.schedule_date, acs.name as session_name
+    SELECT cs.*, s.name as subject_name, s.code as subject_code,
+           c.name as class_name,
+           CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
+           sal.name as salle_name, sal.capacity, sal.room_type, sal.building, sal.floor,
+           ts.start_time, ts.end_time, ts.day_of_week
     FROM class_schedules cs
-    JOIN classes c ON cs.class_id = c.id
     JOIN subjects s ON cs.subject_id = s.id
-    JOIN salles sl ON cs.salle_id = sl.id
+    JOIN classes c ON cs.class_id = c.id
+    JOIN teachers t ON cs.teacher_id = t.id
+    JOIN users u ON t.user_id = u.id
+    JOIN salles sal ON cs.salle_id = sal.id
     JOIN time_slots ts ON cs.time_slot_id = ts.id
-    JOIN academic_sessions acs ON cs.academic_session_id = acs.id
-    WHERE cs.teacher_id = ? AND acs.is_active = 1
-      AND cs.schedule_date >= ? AND cs.schedule_date <= ?
-    ORDER BY cs.schedule_date, ts.start_time
+    WHERE cs.teacher_id = ?
+      AND cs.academic_session_id = (SELECT id FROM academic_sessions WHERE is_active = 1 LIMIT 1)
+      AND cs.schedule_date BETWEEN ? AND ?
+    ORDER BY ts.day_of_week, ts.start_time ASC
 ");
-$stmt->execute([$teacher['id'], $week_start->format('Y-m-d'), $week_end->format('Y-m-d')]);
-$schedule_data = $stmt->fetchAll();
 
-// Organize schedule by day
-$schedule_by_day = [];
-$days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-$day_names = [
-    'monday' => 'Monday',
-    'tuesday' => 'Tuesday', 
-    'wednesday' => 'Wednesday',
-    'thursday' => 'Thursday',
-    'friday' => 'Friday',
-    'saturday' => 'Saturday',
-    'sunday' => 'Sunday'
-];
+$stmt->execute([
+    $teacher['id'],
+    $week_start_date,
+    $week_end_date
+]);
+$schedule_data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-foreach ($days as $day) {
-    $schedule_by_day[$day] = array_filter($schedule_data, function($item) use ($day) {
-        return $item['day_of_week'] === $day;
-    });
+// Organize schedule by day and time
+$schedule = [];
+foreach ($schedule_data as $class) {
+    $day = $class['day_of_week'];
+    $time = $class['start_time'];
+    if (!isset($schedule[$day])) {
+        $schedule[$day] = [];
+    }
+    $schedule[$day][$time] = $class;
 }
 
-// Get today's schedule
-$today = strtolower(date('l'));
-$today_schedule = $schedule_by_day[$today] ?? [];
+$days = ['monday' => 'Monday', 'tuesday' => 'Tuesday', 'wednesday' => 'Wednesday', 
+         'thursday' => 'Thursday', 'friday' => 'Friday', 'saturday' => 'Saturday', 'sunday' => 'Sunday'];
 
-// Get upcoming classes (next 7 days)
-// Upcoming Classes: next 7 days (excluding today)
-$next_7_start = (clone $today_date)->modify('+1 day')->format('Y-m-d');
-$next_7_end = (clone $today_date)->modify('+7 days')->format('Y-m-d');
+// Calculate dates for each day of the week
+$week_dates = [];
+for ($i = 0; $i < 7; $i++) {
+    $date = date('Y-m-d', strtotime($current_week_start . ' +' . $i . ' days'));
+    $day_name = strtolower(date('l', strtotime($date)));
+    $week_dates[$day_name] = $date;
+}
 
+$is_current_week = $week_offset == 0;
+
+// Get today's classes (always based on current date, not week offset)
+$today_date = date('Y-m-d');
+$today_day = strtolower(date('l'));
 $stmt = $pdo->prepare("
-    SELECT DISTINCT cs.class_id, cs.subject_id, c.name as class_name, s.name as subject_name, s.code as subject_code,
-           sl.name as salle_name, sl.capacity, sl.room_type, sl.building, sl.floor, ts.start_time, ts.end_time, ts.day_of_week,
-           cs.schedule_date, acs.name as session_name
+    SELECT cs.*, s.name as subject_name, s.code as subject_code,
+           c.name as class_name,
+           CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
+           sal.name as salle_name, sal.capacity, sal.room_type, sal.building, sal.floor,
+           ts.start_time, ts.end_time, ts.day_of_week
     FROM class_schedules cs
-    JOIN classes c ON cs.class_id = c.id
     JOIN subjects s ON cs.subject_id = s.id
-    JOIN salles sl ON cs.salle_id = sl.id
+    JOIN classes c ON cs.class_id = c.id
+    JOIN teachers t ON cs.teacher_id = t.id
+    JOIN users u ON t.user_id = u.id
+    JOIN salles sal ON cs.salle_id = sal.id
+    JOIN time_slots ts ON cs.time_slot_id = ts.id
+    WHERE cs.teacher_id = ?
+      AND cs.academic_session_id = (SELECT id FROM academic_sessions WHERE is_active = 1 LIMIT 1)
+      AND cs.schedule_date = ?
+    ORDER BY ts.start_time ASC
+");
+$stmt->execute([$teacher['id'], $today_date]);
+$today_classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Get upcoming classes (next 3 days) - always based on current date
+$upcoming_classes = [];
+$current_date = new DateTime();
+for ($i = 1; $i <= 3; $i++) {
+    $future_date = clone $current_date;
+    $future_date->modify("+$i days");
+    $future_date_str = $future_date->format('Y-m-d');
+    
+    $stmt = $pdo->prepare("
+        SELECT cs.*, s.name as subject_name, s.code as subject_code,
+               c.name as class_name,
+               CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
+               sal.name as salle_name, sal.capacity, sal.room_type, sal.building, sal.floor,
+               ts.start_time, ts.end_time, ts.day_of_week
+        FROM class_schedules cs
+    JOIN subjects s ON cs.subject_id = s.id
+        JOIN classes c ON cs.class_id = c.id
+        JOIN teachers t ON cs.teacher_id = t.id
+        JOIN users u ON t.user_id = u.id
+        JOIN salles sal ON cs.salle_id = sal.id
+        JOIN time_slots ts ON cs.time_slot_id = ts.id
+        WHERE cs.teacher_id = ?
+          AND cs.academic_session_id = (SELECT id FROM academic_sessions WHERE is_active = 1 LIMIT 1)
+          AND cs.schedule_date = ?
+        ORDER BY ts.start_time ASC
+    
+    ");
+    $stmt->execute([$teacher['id'], $future_date_str]);
+    $day_classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+    if (!empty($day_classes)) {
+        $upcoming_classes = array_merge($upcoming_classes, $day_classes);
+    }
+}
+
+// Calculate statistics for current academic session
+$current_date = date('Y-m-d');
+$stmt = $pdo->prepare("
+    SELECT cs.*, s.name as subject_name, s.code as subject_code,
+           c.name as class_name,
+           CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
+           sal.name as salle_name, sal.capacity, sal.room_type, sal.building, sal.floor,
+           ts.start_time, ts.end_time, ts.day_of_week
+    FROM class_schedules cs
+    JOIN subjects s ON cs.subject_id = s.id
+    JOIN classes c ON cs.class_id = c.id
+    JOIN teachers t ON cs.teacher_id = t.id
+    JOIN users u ON t.user_id = u.id
+    JOIN salles sal ON cs.salle_id = sal.id
     JOIN time_slots ts ON cs.time_slot_id = ts.id
     JOIN academic_sessions acs ON cs.academic_session_id = acs.id
-    WHERE cs.teacher_id = ? AND acs.is_active = 1
-      AND cs.schedule_date >= ? AND cs.schedule_date <= ?
-    ORDER BY cs.schedule_date, ts.start_time
-    LIMIT 10
+    WHERE cs.teacher_id = ?
+      AND cs.academic_session_id = (SELECT id FROM academic_sessions WHERE is_active = 1 LIMIT 1)
+      AND cs.schedule_date >= acs.start_date 
+      AND (acs.end_date IS NULL OR cs.schedule_date <= acs.end_date)
+    ORDER BY cs.schedule_date, ts.start_time ASC
 ");
-$stmt->execute([$teacher['id'], $next_7_start, $next_7_end]);
-$upcoming_classes = $stmt->fetchAll();
+$stmt->execute([$teacher['id']]);
+$all_schedule_data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Filter out past classes for statistics
+$current_date_time = new DateTime();
+$filtered_schedule_data = [];
+$total_hours = 0;
+$classes_per_day = [];
+
+foreach ($all_schedule_data as $class) {
+    $class_date = new DateTime($class['schedule_date'] . ' ' . $class['start_time']);
+    
+    // Only count classes that are today or in the future
+    if ($class_date >= $current_date_time) {
+        $filtered_schedule_data[] = $class;
+        
+        // Calculate duration
+        $start = strtotime($class['start_time']);
+        $end = strtotime($class['end_time']);
+        $duration = ($end - $start) / 3600;
+        $total_hours += $duration;
+        
+        // Count classes per day
+        $day = date('l', strtotime($class['schedule_date']));
+        if (!isset($classes_per_day[$day])) {
+            $classes_per_day[$day] = 0;
+        }
+        $classes_per_day[$day]++;
+    }
+}
+
+$total_classes = count($filtered_schedule_data);
+
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -120,24 +228,43 @@ $upcoming_classes = $stmt->fetchAll();
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
-        /* Modern Sidebar Design */
-        .sidebar {
-            min-height: 100vh;
-            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
-            box-shadow: 4px 0 15px rgba(0,0,0,0.1);
-            position: relative;
-            overflow: hidden;
+        /* Small Header Styles */
+        .small-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: white;
         }
         
-        .sidebar::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
-            pointer-events: none;
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+            color: white;
+        }
+        
+        .header-info {
+            font-size: 12px;
+            color: rgba(255,255,255,0.8);
+        }
+        
+        .current-date {
+            font-weight: 500;
+        }
+
+        /* Classic Sidebar Design */
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            box-shadow: 4px 0 15px rgba(0,0,0,0.1);
+            position: relative;
+            border-right: 1px solid rgba(255,255,255,0.1);
         }
         
         .sidebar .position-sticky {
@@ -145,13 +272,12 @@ $upcoming_classes = $stmt->fetchAll();
             z-index: 1;
         }
         
-        /* Teacher Profile Section */
+        /* Classic Teacher Profile Section */
         .teacher-profile {
             background: rgba(255,255,255,0.1);
-            backdrop-filter: blur(10px);
-            border-radius: 15px;
-            padding: 20px;
-            margin: 20px 15px;
+            border-radius: 8px;
+            padding: 20px 16px;
+            margin: 20px 16px;
             border: 1px solid rgba(255,255,255,0.2);
             text-align: center;
         }
@@ -160,14 +286,20 @@ $upcoming_classes = $stmt->fetchAll();
             width: 60px;
             height: 60px;
             border-radius: 50%;
-            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            background: linear-gradient(135deg, #3498db, #2980b9);
             display: flex;
             align-items: center;
             justify-content: center;
             margin: 0 auto 15px;
             font-size: 24px;
             color: white;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+            border: 2px solid rgba(255,255,255,0.3);
+            transition: transform 0.3s ease;
+        }
+        
+        .teacher-avatar:hover {
+            transform: scale(1.05);
         }
         
         .teacher-name {
@@ -182,49 +314,38 @@ $upcoming_classes = $stmt->fetchAll();
             color: rgba(255,255,255,0.8);
             text-transform: uppercase;
             letter-spacing: 1px;
+            font-weight: 500;
         }
         
-        /* Navigation Links */
+        /* Classic Navigation Links */
         .sidebar .nav-link {
             color: rgba(255,255,255,0.9);
-            padding: 15px 20px;
-            border-radius: 12px;
-            margin: 5px 15px;
+            padding: 14px 20px;
+            border-radius: 6px;
+            margin: 4px 16px;
             font-weight: 500;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 14px;
+            transition: all 0.3s ease;
             position: relative;
-            overflow: hidden;
             border: 1px solid transparent;
-        }
-        
-        .sidebar .nav-link::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
-            transition: left 0.5s;
-        }
-        
-        .sidebar .nav-link:hover::before {
-            left: 100%;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            text-decoration: none;
         }
         
         .sidebar .nav-link:hover {
-            background: rgba(255,255,255,0.15);
-            transform: translateX(8px) scale(1.02);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-            border-color: rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.12);
+            border-color: rgba(255,255,255,0.2);
+            color: white;
+            transform: translateX(4px);
         }
         
         .sidebar .nav-link.active {
-            background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba(255,255,255,0.15));
-            border-left: 4px solid #fff;
+            background: rgba(255,255,255,0.15);
+            border-left: 3px solid white;
+            color: white;
             font-weight: 600;
-            transform: translateX(8px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
         }
         
         .sidebar .nav-link i {
@@ -243,18 +364,30 @@ $upcoming_classes = $stmt->fetchAll();
             font-weight: 500;
         }
         
-        /* Section Headers */
+        /* Classic Section Headers */
         .sidebar-heading {
             font-size: 11px;
             text-transform: uppercase;
-            letter-spacing: 1.5px;
+            letter-spacing: 1px;
             color: rgba(255,255,255,0.7);
             font-weight: 600;
-            margin: 25px 15px 10px;
-            padding: 8px 15px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 8px;
+            margin: 25px 16px 8px;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
             border-left: 3px solid rgba(255,255,255,0.5);
+        }
+
+        :root {
+            --primary-color: #4e73df;
+            --primary-light: #eef1fd;
+            --success-color: #1cc88a;
+            --info-color: #36b9cc;
+            --gray-100: #f8f9fc;
+            --gray-200: #eaecf4;
+            --gray-300: #dddfeb;
+            --gray-600: #858796;
+            --gray-800: #5a5c69;
         }
         
         /* Main Content */
@@ -264,103 +397,234 @@ $upcoming_classes = $stmt->fetchAll();
             position: relative;
         }
         
-        .main-content::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="%23e0e6ed" opacity="0.3"/></pattern></defs><rect width="100" height="100" fill="url(%23dots)"/></svg>');
-            pointer-events: none;
-        }
-        .navbar-brand {
-            font-weight: bold;
-            color: white !important;
-        }
-        .card {
-            border: none;
-            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-            border-radius: 0.5rem;
-            transition: all 0.3s ease;
-        }
-        .card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-        }
-        .card-header {
-            background-color: #fff;
-            border-bottom: 1px solid #dee2e6;
-            font-weight: 600;
-        }
-        .bg-gradient-primary {
-            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
-        }
-        .btn {
-            border-radius: 0.375rem;
-            transition: all 0.3s ease;
-        }
-        .btn:hover {
-            transform: translateY(-1px);
-        }
-        .table th {
-            border-top: none;
-            font-weight: 600;
-            color: #495057;
-        }
-        .badge {
-            font-size: 0.75em;
-        }
-        .progress {
-            border-radius: 10px;
-            background-color: #e9ecef;
-        }
-        .progress-bar {
-            border-radius: 10px;
-            transition: width 0.6s ease;
-        }
-        .alert {
+        /* Modern Modal Styling */
+        .modal-content {
             border: none;
             border-radius: 0.5rem;
+            overflow: hidden;
+            box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.15);
         }
-        .btn-group .btn {
-            border-radius: 0.375rem;
-            margin: 0 2px;
+
+        .modal-header {
+            border: none;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, var(--primary-color) 0%, #224abe 100%);
         }
-        .btn-group .btn:first-child {
-            border-top-left-radius: 0.375rem;
-            border-bottom-left-radius: 0.375rem;
+
+        .modal-title {
+            font-weight: 700;
+            font-size: 1.25rem;
         }
-        .btn-group .btn:last-child {
-            border-top-right-radius: 0.375rem;
-            border-bottom-right-radius: 0.375rem;
-        }
-        .modal-xl {
-            max-width: 1140px;
-        }
-        .student-card {
-            transition: all 0.3s ease;
-            border-radius: 0.5rem;
-        }
-        .student-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
-        }
-        .stats-card {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-            color: white;
-        }
-        .stats-card .card-body {
+
+        .modal-body {
             padding: 1.5rem;
         }
-        .stats-card h3 {
-            font-size: 2rem;
-            font-weight: bold;
-            margin-bottom: 0.5rem;
+
+        .modal-footer {
+            border-top: 1px solid var(--gray-200);
+            padding: 1rem 1.5rem;
         }
-        .stats-card p {
-            margin-bottom: 0;
-            opacity: 0.9;
+
+        .bg-soft-primary { background-color: rgba(78, 115, 223, 0.1) !important; }
+        .bg-soft-success { background-color: rgba(28, 200, 138, 0.1) !important; }
+        .bg-soft-info { background-color: rgba(54, 185, 204, 0.1) !important; }
+
+        /* Modern Schedule Container */
+        .schedule-container {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        /* Modern Subjects Sidebar */
+        .subjects-sidebar {
+            width: 280px;
+            flex-shrink: 0;
+            background: white;
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            box-shadow: 0 0.125rem 0.375rem rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--gray-200);
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+            position: sticky;
+            top: 1.5rem;
+        }
+
+        .subjects-sidebar h4 {
+            margin: 0 0 1rem 0;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--gray-200);
+            color: var(--gray-800);
+            font-weight: 700;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .subjects-sidebar h4 i {
+            color: var(--primary-color);
+        }
+
+        .subject-item {
+            padding: 0.75rem 1rem;
+            margin: 0.5rem 0;
+            background: white;
+            border-radius: 0.5rem;
+            border-left: 4px solid var(--primary-color);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--gray-200);
+        }
+
+        .subject-item:hover {
+            background: var(--primary-light);
+            transform: translateX(4px);
+            box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08);
+        }
+
+        .subject-item .fw-bold {
+            color: var(--gray-800);
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .subject-item .small {
+            color: var(--gray-600);
+            font-size: 0.75rem;
+        }
+
+        /* Modern Timetable Styles */
+        .timetable-container {
+            flex: 1;
+            overflow-x: auto;
+            background: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 0.125rem 0.375rem rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--gray-200);
+            padding: 1px;
+        }
+
+        .timetable-grid {
+            display: grid;
+            grid-template-columns: 80px repeat(7, 1fr);
+            gap: 1px;
+            background-color: var(--gray-200);
+            min-width: 100%;
+            width: max-content;
+        }
+
+        .timetable-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #224abe 100%);
+            color: white;
+            padding: 1rem 0.5rem;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.8rem;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .timetable-time {
+            background-color: var(--gray-100);
+            padding: 0.5rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--gray-800);
+            font-weight: 500;
+            position: relative;
+            border-right: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .timetable-cell {
+            min-height: 60px;
+            background-color: white;
+            position: relative;
+            transition: background-color 0.1s ease;
+        }
+
+        .timetable-cell:hover {
+            background-color: var(--gray-100);
+        }
+
+        /* Modern Schedule Block */
+        .schedule-block {
+            position: absolute;
+            left: 4px;
+            right: 4px;
+            top: 2px;
+            bottom: 2px;
+            background: white;
+            border: none;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            font-size: 0.8rem;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 5;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border-left: 4px solid var(--primary-color);
+            background: linear-gradient(to right, rgba(78, 115, 223, 0.03) 0%, white 20%);
+        }
+
+        .schedule-block:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            z-index: 20;
+            background: linear-gradient(to right, rgba(78, 115, 223, 0.05) 0%, #fcfdff 20%);
+        }
+
+        .schedule-block .subject-name {
+            font-weight: 600;
+            color: var(--gray-800);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+            text-align: center;
+            line-height: 1.3;
+            font-size: 0.8rem;
+            padding: 0 0.25rem;
+        }
+
+        .schedule-block .schedule-time {
+            font-size: 0.7rem;
+            color: white;
+            background: var(--primary-color);
+            padding: 0.15rem 0.5rem;
+            border-radius: 1rem;
+            margin-top: 0.25rem;
+            font-weight: 500;
+            display: inline-block;
+            white-space: nowrap;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 992px) {
+            .schedule-container {
+                flex-direction: column;
+            }
+            
+            .subjects-sidebar {
+                width: 100%;
+                max-height: 200px;
+                margin-bottom: 20px;
+            }
         }
         
         /* Enhanced Card Styles */
@@ -368,6 +632,13 @@ $upcoming_classes = $stmt->fetchAll();
             backdrop-filter: blur(10px);
             background: rgba(255, 255, 255, 0.95);
             border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
         }
         
         .card-header {
@@ -375,6 +646,7 @@ $upcoming_classes = $stmt->fetchAll();
             color: white;
             border-bottom: none;
             border-radius: 0.5rem 0.5rem 0 0 !important;
+            font-weight: 600;
         }
         
         /* Enhanced Button Styles */
@@ -385,50 +657,11 @@ $upcoming_classes = $stmt->fetchAll();
             text-transform: uppercase;
             font-size: 12px;
             padding: 10px 20px;
+            transition: all 0.3s ease;
         }
         
-        .btn-outline-primary {
-            border-color: #667eea;
-            color: #667eea;
-        }
-        
-        .btn-outline-primary:hover {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
-        }
-        
-        .btn-outline-success {
-            border-color: #28a745;
-            color: #28a745;
-        }
-        
-        .btn-outline-success:hover {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
-        }
-        
-        .btn-outline-warning {
-            border-color: #ffc107;
-            color: #ffc107;
-        }
-        
-        .btn-outline-warning:hover {
-            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
-        }
-        
-        .btn-outline-info {
-            border-color: #17a2b8;
-            color: #17a2b8;
-        }
-        
-        .btn-outline-info:hover {
-            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
+        .btn:hover {
+            transform: translateY(-1px);
         }
         
         /* Enhanced Table Styles */
@@ -457,80 +690,6 @@ $upcoming_classes = $stmt->fetchAll();
             transform: scale(1.01);
         }
         
-        /* Enhanced Progress Bar */
-        .progress {
-            height: 12px;
-            border-radius: 20px;
-            background: rgba(102, 126, 234, 0.1);
-            overflow: hidden;
-        }
-        
-        .progress-bar {
-            border-radius: 20px;
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-            position: relative;
-        }
-        
-        .progress-bar::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-            animation: shimmer 2s infinite;
-        }
-        
-        @keyframes shimmer {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-        }
-        
-        /* Enhanced Alert Styles */
-        .alert {
-            border-radius: 15px;
-            border: none;
-            backdrop-filter: blur(10px);
-        }
-        
-        .alert-info {
-            background: linear-gradient(135deg, rgba(23, 162, 184, 0.1), rgba(111, 66, 193, 0.1));
-            color: #17a2b8;
-        }
-        
-        /* Enhanced Badge Styles */
-        .badge {
-            border-radius: 20px;
-            padding: 8px 12px;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-        }
-        
-        /* Floating Action Button */
-        .fab {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-            transition: all 0.3s ease;
-            z-index: 1000;
-        }
-        
-        .fab:hover {
-            transform: scale(1.1) rotate(90deg);
-            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
-        }
-        
         /* Responsive Enhancements */
         @media (max-width: 768px) {
             .sidebar {
@@ -550,72 +709,24 @@ $upcoming_classes = $stmt->fetchAll();
                 margin-left: 0;
             }
         }
-        
-        /* Schedule-specific styles */
-        .bg-gradient-info {
-            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
-        }
-        .hover-lift {
-            transition: all 0.3s ease;
-        }
-        .hover-lift:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
-        }
-        .table td {
-            vertical-align: middle;
-        }
-        .schedule-cell {
-            min-height: 80px;
-            padding: 8px;
-            border-radius: 6px;
-            transition: all 0.3s ease;
-        }
-        .schedule-cell:hover {
-            background-color: #f8f9fa;
-            transform: scale(1.02);
-        }
-        .schedule-cell.has-class {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-            color: white;
-            border: none;
-        }
-        .schedule-cell.has-class:hover {
-            background: linear-gradient(135deg, #218838 0%, #1e7e34 100%);
-            transform: scale(1.05);
-        }
-        .bg-gradient-warning {
-            background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
-        }
-        .schedule-item {
-            transition: all 0.3s ease;
-            border-radius: 8px;
-            border: 2px solid #28a745 !important;
-        }
-        .schedule-item:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 15px rgba(40, 167, 69, 0.3);
-        }
-        .table-hover tbody tr:hover {
-            background-color: rgba(0, 123, 255, 0.05);
-        }
     </style>
 </head>
 <body>
 <div class="container-fluid">
     <div class="row">
         <!-- Modern Sidebar -->
-        <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+        
+        <!-- Small Header -->
+        <header class="small-header">
+            <div class="header-content">
+                <h4 class="header-title">Teacher Portal</h4>
+                <div class="header-info">
+                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
+                </div>
+                </div>
+        </header>
+<nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
             <div class="position-sticky pt-3">
-                <!-- Teacher Profile Section -->
-                <div class="teacher-profile">
-                    <div class="teacher-avatar">
-                        <i class="fas fa-chalkboard-teacher"></i>
-                </div>
-                    <div class="teacher-name"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></div>
-                    <div class="teacher-role">Teacher</div>
-                </div>
-
                 <!-- Navigation Menu -->
                 <ul class="nav flex-column">
                     <!-- Dashboard -->
@@ -728,6 +839,7 @@ $upcoming_classes = $stmt->fetchAll();
                 </ul>
             </div>
         </nav>
+
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
             <div class="pt-3 pb-2 mb-3">
@@ -735,88 +847,166 @@ $upcoming_classes = $stmt->fetchAll();
                     <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
                     <div class="btn-toolbar mb-2 mb-md-0">
                         <div class="btn-group me-2">
-                            <span class="text-muted"><?php echo date('l, F j, Y'); ?></span>
+                            <a href="?week=<?php echo $week_offset -1?>" class="btn btn-sm btn-primary text-white">
+                                <i class="fas fa-chevron-left"></i> Previous Week
+                            </a>
+                            <a href="?week=0" class="btn btn-sm btn-secondary text-white">
+                                <i class="fas fa-calendar-day"></i> This Week
+                            </a>
+                            <a href="?week=<?php echo $week_offset +1?>" class="btn btn-sm btn-primary text-white">
+                                Next Week <i class="fas fa-chevron-right"></i>
+                            </a>
                         </div>
                     </div>
                 </div>
             </div>
-            <!-- PAGE CONTENT STARTS HERE -->
-            <!-- Today's Schedule -->
+
+            <!-- Statistics Cards -->
     <div class="row mb-4">
-        <div class="col-12">
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-gradient-primary text-white">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">
-                            <i class="fas fa-calendar-day me-2"></i>
-                            Today's Schedule
-                        </h5>
-                        <div class="text-end">
-                            <div class="h6 mb-0"><?php echo date('l, F j, Y'); ?></div>
-                            <small class="opacity-75"><?php echo count($today_schedule); ?> classes today</small>
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h4 class="mb-0"><?php echo $total_classes; ?></h4>
+                                    <p class="mb-0">Total Classes</p>
+                        </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-chalkboard fa-2x"></i>
+                    </div>
+                </div>
+                            </div>
+                        </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h4 class="mb-0"><?php echo round($total_hours, 1); ?>h</h4>
+                                    <p class="mb-0">Total Hours</p>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-clock fa-2x"></i>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="card-body p-4">
-                    <?php if (empty($today_schedule)): ?>
-                        <div class="text-center py-5">
-                            <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
-                                 style="width: 80px; height: 80px;">
-                                <i class="fas fa-calendar-times fa-2x text-muted"></i>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h4 class="mb-0"><?php echo count($today_classes); ?></h4>
+                                    <p class="mb-0">Today's Classes</p>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-calendar-day fa-2x"></i>
+                                </div>
                             </div>
-                            <h5 class="text-muted mb-2">No Classes Today</h5>
-                            <p class="text-muted mb-0">Enjoy your day off! 🎉</p>
                         </div>
-                    <?php else: ?>
-                        <div class="row g-3">
-                            <?php foreach ($today_schedule as $class): ?>
-                                <div class="col-md-6 col-lg-4">
-                                    <div class="card h-100 border-0 shadow-sm hover-lift">
-                                        <div class="card-header bg-success text-white py-3">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <h6 class="mb-0 fw-bold">
-                                                    <i class="fas fa-chalkboard me-2"></i>
-                                                    <?php echo htmlspecialchars($class['class_name']); ?>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h4 class="mb-0"><?php echo count($upcoming_classes); ?></h4>
+                                    <p class="mb-0">Upcoming Classes</p>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-calendar-alt fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Today's Classes & Upcoming Classes -->
+            <div class="row mb-4">
+                <!-- Today's Classes -->
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="fas fa-calendar-day me-1"></i> Today's Classes
                                                 </h6>
-                                                <span class="badge bg-light text-success fw-bold">
-                                                    <i class="fas fa-clock me-1"></i>
+                        </div>
+                        <div class="card-body">
+                            <?php if (empty($today_classes)): ?>
+                                <div class="text-center py-3">
+                                    <i class="fas fa-calendar-times fa-2x text-muted mb-2"></i>
+                                    <p class="text-muted mb-0">No classes scheduled for today</p>
+                                </div>
+                            <?php else: ?>
+                                <div class="list-group list-group-flush">
+                                    <?php foreach ($today_classes as $class): ?>
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="mb-1"><?php echo htmlspecialchars($class['subject_name']); ?></h6>
+                                                <small class="text-muted">
+                                                    <?php echo htmlspecialchars($class['class_name']); ?> • 
                                                     <?php echo date('H:i', strtotime($class['start_time'])); ?> - 
                                                     <?php echo date('H:i', strtotime($class['end_time'])); ?>
-                                                </span>
+                                                </small>
                                             </div>
-                                        </div>
-                                        <div class="card-body p-3">
-                                            <div class="mb-3">
-                                                <div class="d-flex align-items-center mb-2">
-                                                    <i class="fas fa-book text-primary me-2"></i>
-                                                    <strong class="text-primary"><?php echo htmlspecialchars($class['subject_name']); ?></strong>
-                                                </div>
-                                                <div class="d-flex align-items-center mb-2">
-                                                    <i class="fas fa-map-marker-alt text-info me-2"></i>
-                                                    <span><?php echo htmlspecialchars($class['salle_name']); ?> 
-                                                    (<?php echo htmlspecialchars($class['building']); ?> - Floor <?php echo htmlspecialchars($class['floor']); ?>)</span>
-                                                </div>
-                                                <div class="d-flex align-items-center mb-2">
-                                                    <i class="fas fa-users text-warning me-2"></i>
-                                                    <span>Capacity: <?php echo $class['capacity']; ?> | 
-                                                    Type: <?php echo ucfirst(str_replace('_', ' ', $class['room_type'])); ?></span>
-                                                </div>
-                                                <div class="d-flex align-items-center">
-                                                    <i class="fas fa-hashtag text-secondary me-2"></i>
-                                                    <span class="text-muted"><?php echo htmlspecialchars($class['subject_code']); ?></span>
-                                                </div>
-                                            </div>
-                                            <div class="d-grid gap-2">
+                                            <div class="btn-group">
                                                 <a href="attendance.php?class_id=<?php echo $class['class_id']; ?>&subject_id=<?php echo $class['subject_id']; ?>" 
-                                                   class="btn btn-success btn-sm">
-                                                    <i class="fas fa-clipboard-check me-1"></i> Take Attendance
+                                                   class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-clipboard-check"></i>
                                                 </a>
                                                 <a href="class_details.php?class_id=<?php echo $class['class_id']; ?>&subject_id=<?php echo $class['subject_id']; ?>" 
-                                                   class="btn btn-outline-primary btn-sm">
-                                                    <i class="fas fa-eye me-1"></i> View Class Details
+                                                   class="btn btn-sm btn-outline-info">
+                                                    <i class="fas fa-eye"></i>
                                                 </a>
-                                            </div>
                                         </div>
+                                                </div>
+                                    <?php endforeach; ?>
+                                                </div>
+                            <?php endif; ?>
+                                                </div>
+                                                </div>
+                                            </div>
+
+                <!-- Upcoming Classes -->
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="fas fa-calendar-alt me-1"></i> Upcoming Classes
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <?php if (empty($upcoming_classes)): ?>
+                                <div class="text-center py-3">
+                                    <i class="fas fa-calendar-check fa-2x text-muted mb-2"></i>
+                                    <p class="text-muted mb-0">No upcoming classes</p>
+                                </div>
+                            <?php else: ?>
+                                <div class="list-group list-group-flush">
+                                    <?php foreach (array_slice($upcoming_classes, 0, 5) as $class): ?>
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="mb-1"><?php echo htmlspecialchars($class['subject_name']); ?></h6>
+                                                <small class="text-muted">
+                                                    <?php echo htmlspecialchars($class['class_name']); ?> • 
+                                                    <?php echo ucfirst($class['day_of_week']); ?> • 
+                                                    <?php echo date('H:i', strtotime($class['start_time'])); ?> - 
+                                                    <?php echo date('H:i', strtotime($class['end_time'])); ?>
+                                                </small>
+                                            </div>
+                                            <div class="btn-group">
+                                                <a href="attendance.php?class_id=<?php echo $class['class_id']; ?>&subject_id=<?php echo $class['subject_id']; ?>" 
+                                                   class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-clipboard-check"></i>
+                                                </a>
+                                                <a href="class_details.php?class_id=<?php echo $class['class_id']; ?>&subject_id=<?php echo $class['subject_id']; ?>" 
+                                                   class="btn btn-sm btn-outline-info">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
@@ -827,227 +1017,333 @@ $upcoming_classes = $stmt->fetchAll();
         </div>
     </div>
 
-    <!-- Weekly Schedule -->
+            <!-- Timetable Grid -->
     <div class="row">
         <div class="col-12">
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-gradient-info text-white">
+                    <div class="card">
+                        <div class="card-header">
                     <div class="d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">
-                            <i class="fas fa-calendar-week me-2"></i>Weekly Schedule
-                        </h5>
-                        <div class="text-end">
-                            <div class="h6 mb-0">Week of <?php echo $week_start->format('M j'); ?> - <?php echo $week_end->format('M j, Y'); ?></div>
-                            <small class="opacity-75"><?php echo count($schedule_data); ?> total classes this week</small>
+                                <h6 class="mb-0">
+                                    <i class="fas fa-calendar-week me-1"></i> Weekly Schedule
+                                </h6>
+                                <div class="btn-group">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="window.print()">
+                                        <i class="fas fa-print me-1"></i> Print
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="exportSchedule()">
+                                        <i class="fas fa-download me-1"></i> Export
+                                    </button>
                         </div>
                     </div>
                 </div>
-                <div class="card-body p-4">
-                    <?php if (empty($schedule_data)): ?>
-                        <div class="text-center py-5">
-                            <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
-                                 style="width: 80px; height: 80px;">
-                                <i class="fas fa-calendar-alt fa-2x text-muted"></i>
+                        <div class="card-body">
+                            <div class="schedule-container">
+                                <!-- Classes Sidebar -->
+                                <div class="subjects-sidebar">
+                                    <h4><i class="fas fa-chalkboard me-2"></i>Classes</h4>
+                                    <div id="subjects_list">
+                                        <!-- Classes will be populated by JavaScript -->
                             </div>
-                            <h5 class="text-muted mb-2">No Schedule Found</h5>
-                            <p class="text-muted mb-0">Your teaching schedule hasn't been set up yet.</p>
                         </div>
-                    <?php else: ?>
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-hover">
-                                <thead class="table-dark">
-                                    <tr>
-                                        <th class="text-center" style="width: 120px;">
-                                            <i class="fas fa-clock me-1"></i>Time
-                                        </th>
-                                        <?php foreach ($days as $day): ?>
-                                            <th class="text-center <?php echo $day === $today ? 'bg-primary' : ''; ?>">
-                                                <div class="fw-bold"><?php echo $day_names[$day]; ?></div>
-                                                <?php if ($day === $today): ?>
-                                                    <small class="badge bg-warning text-dark">Today</small>
-                                                <?php endif; ?>
-                                            </th>
-                                        <?php endforeach; ?>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php
-                                    // Get unique time slots
-                                    $time_slots = [];
-                                    foreach ($schedule_data as $item) {
-                                        $time_key = $item['start_time'] . '-' . $item['end_time'];
-                                        if (!in_array($time_key, $time_slots)) {
-                                            $time_slots[] = $time_key;
-                                        }
-                                    }
-                                    sort($time_slots);
-                                    ?>
-                                    
-                                    <?php foreach ($time_slots as $time_slot): ?>
-                                        <tr>
-                                            <td class="fw-bold">
-                                                <?php 
-                                                $times = explode('-', $time_slot);
-                                                echo date('H:i', strtotime($times[0])) . ' - ' . date('H:i', strtotime($times[1]));
-                                                ?>
-                                            </td>
-                                            <?php foreach ($days as $day): ?>
-                                                <td class="text-center">
-                                                    <?php
-                                                    $day_classes = array_filter($schedule_data, function($item) use ($day, $time_slot) {
-                                                        return $item['day_of_week'] === $day && 
-                                                               $item['start_time'] . '-' . $item['end_time'] === $time_slot;
-                                                    });
-                                                    ?>
-                                                    <?php if (!empty($day_classes)): ?>
-                                                        <?php foreach ($day_classes as $class): ?>
-                                                            <div class="schedule-item mb-2 p-2 border rounded" 
-                                                                 style="background-color: #e8f5e8; border-color: #28a745 !important;">
-                                                                <small class="fw-bold d-block">
-                                                                    <?php echo htmlspecialchars($class['class_name']); ?>
-                                                                </small>
-                                                                <small class="text-muted d-block">
-    <?php echo htmlspecialchars($class['subject_name']); ?>
-</small>
-<small class="text-muted d-block">
-    <?php echo date('d-m-Y', strtotime($class['schedule_date'])); ?>
-</small>
-                                                                <small class="text-muted d-block">
-                                                                    <?php echo htmlspecialchars($class['salle_name']); ?> 
-                                                                    (<?php echo htmlspecialchars($class['building']); ?> - Floor <?php echo htmlspecialchars($class['floor']); ?>)
-                                                                </small>
-                                                                <small class="text-muted d-block">
-                                                                    Capacity: <?php echo $class['capacity']; ?> | <?php echo ucfirst(str_replace('_', ' ', $class['room_type'])); ?>
-                                                                </small>
-                                                                <div class="mt-1">
-                                                                    <a href="class_details.php?class_id=<?php echo $class['class_id']; ?>&subject_id=<?php echo $class['subject_id']; ?>" 
-                                                                       class="btn btn-sm btn-outline-primary btn-sm">
-                                                                        <i class="fas fa-eye"></i>
-                                                                    </a>
+                                
+                                <!-- Timetable -->
+                                <div class="timetable-container">
+                                    <div class="timetable-grid" id="timetable_grid">
+                                        <!-- Grid will be rendered by JS -->
                                                                 </div>
                                                             </div>
-                                                        <?php endforeach; ?>
-                                                    <?php else: ?>
-                                                        <span class="text-muted">-</span>
-                                                    <?php endif; ?>
-                                                </td>
-                                            <?php endforeach; ?>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
                         </div>
-                    <?php endif; ?>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Upcoming Classes -->
-    <div class="row mt-4">
-        <div class="col-12">
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-gradient-warning text-white">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">
-                            <i class="fas fa-clock me-2"></i>Upcoming Classes
-                        </h5>
-                        <div class="text-end">
-                            <div class="h6 mb-0">Next 7 Days</div>
-                            <small class="opacity-75"><?php echo count($upcoming_classes); ?> upcoming classes</small>
+            <!-- Modern Modal for class details -->
+            <div class="modal fade" id="classDetailsModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content overflow-hidden">
+                        <div class="modal-header text-white p-4">
+                            <div>
+                                <h5 class="modal-title fw-bold mb-1" id="modalSubjectName"></h5>
+                                <div class="d-flex align-items-center text-white-50 small">
+                                    <i class="fas fa-clock me-2"></i>
+                                    <span id="modalTime"></span>
                         </div>
                     </div>
+                            <button type="button" class="btn-close btn-close-white m-0" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="card-body p-4">
-                    <?php if (empty($upcoming_classes)): ?>
-                        <div class="text-center py-4">
-                            <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
-                                 style="width: 60px; height: 60px;">
-                                <i class="fas fa-calendar-check fa-lg text-muted"></i>
+                        <div class="modal-body p-4">
+                            <div class="d-flex align-items-center mb-4">
+                                <div class="bg-soft-primary rounded p-3 me-3">
+                                    <i class="fas fa-chalkboard fa-2x text-primary"></i>
                             </div>
-                            <h6 class="text-muted mb-2">No Upcoming Classes</h6>
-                            <p class="text-muted mb-0">You have no classes scheduled for the next 7 days.</p>
+                                <div>
+                                    <h6 class="mb-0 text-muted small">Class</h6>
+                                    <p class="mb-0 fw-bold" id="modalClassName"></p>
                         </div>
-                    <?php else: ?>
-                        <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead class="table-dark">
-                                    <tr>
-                                        <th><i class="fas fa-calendar me-1"></i>Date & Time</th>
-                                        <th><i class="fas fa-chalkboard me-1"></i>Class</th>
-                                        <th><i class="fas fa-book me-1"></i>Subject</th>
-                                        <th><i class="fas fa-map-marker-alt me-1"></i>Room</th>
-                                        <th class="text-center"><i class="fas fa-cogs me-1"></i>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php foreach ($upcoming_classes as $class): ?>
-                                        <tr class="hover-lift">
-                                            <td>
-                                                <div class="fw-bold">
-                                                    <i class="fas fa-calendar-day text-primary me-1"></i>
-                                                    <?php echo date('d-m-Y', strtotime($class['schedule_date'])); ?>
                                                 </div>
-                                                <div class="text-muted">
-                                                    <i class="fas fa-clock text-info me-1"></i>
-                                                    <?php echo date('H:i', strtotime($class['start_time'])) . ' - ' . date('H:i', strtotime($class['end_time'])); ?>
+                            <div class="d-flex align-items-center mb-4">
+                                <div class="bg-soft-success rounded p-3 me-3">
+                                    <i class="fas fa-door-open fa-2x text-success"></i>
                                                 </div>
-                                                <?php if ($class['day_of_week'] === $today): ?>
-                                                    <span class="badge bg-warning text-dark mt-1">
-                                                        <i class="fas fa-star me-1"></i>Today
-                                                    </span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td>
-                                                <div class="fw-bold text-success">
-                                                    <i class="fas fa-chalkboard me-1"></i>
-                                                    <?php echo htmlspecialchars($class['class_name']); ?>
+                                <div>
+                                    <h6 class="mb-0 text-muted small">Room</h6>
+                                    <p class="mb-0 fw-bold" id="modalSalleName"></p>
                                                 </div>
-                                            </td>
-                                            <td>
-                                                <div class="fw-bold">
-                                                    <?php echo htmlspecialchars($class['subject_name']); ?>
                                                 </div>
-                                                <small class="text-muted">
-                                                    <i class="fas fa-hashtag me-1"></i>
-                                                    <?php echo htmlspecialchars($class['subject_code']); ?>
-                                                </small>
-                                            </td>
-                                            <td>
                                                 <div class="d-flex align-items-center">
-                                                    <i class="fas fa-map-marker-alt text-info me-2"></i>
+                                <div class="bg-soft-info rounded p-3 me-3">
+                                    <i class="fas fa-calendar-day fa-2x text-info"></i>
+                                </div>
                                                     <div>
-                                                        <div class="fw-bold"><?php echo htmlspecialchars($class['salle_name']); ?></div>
-                                                        <small class="text-muted">
-                                                            <?php echo htmlspecialchars($class['building']); ?> - Floor <?php echo htmlspecialchars($class['floor']); ?>
-                                                        </small>
+                                    <h6 class="mb-0 text-muted small">Day</h6>
+                                    <p class="mb-0 fw-bold" id="modalDay"></p>
                                                     </div>
                                                 </div>
-                                            </td>
-                                            <td class="text-center">
-                                                <div class="btn-group" role="group">
-                                                    <a href="class_details.php?class_id=<?php echo $class['class_id']; ?>&subject_id=<?php echo $class['subject_id']; ?>" 
-                                                       class="btn btn-sm btn-outline-primary" title="View Class Details">
-                                                        <i class="fas fa-eye"></i>
-                                                    </a>
-                                                    <a href="attendance.php?class_id=<?php echo $class['class_id']; ?>&subject_id=<?php echo $class['subject_id']; ?>" 
-                                                       class="btn btn-sm btn-outline-success" title="Take Attendance">
-                                                        <i class="fas fa-clipboard-check"></i>
-                                                    </a>
                                                 </div>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
+                        <div class="modal-footer bg-light p-3">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                                <i class="fas fa-times me-2"></i>Close
+                            </button>
                         </div>
-                    <?php endif; ?>
                 </div>
             </div>
         </div>
+        </main>
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
 
+<script>
+// Render the timetable grid with dynamic time slots
+(function() {
+    // Get schedule data from PHP
+    const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    const dayLabels = <?php echo json_encode($days); ?>;
+    const weekDates = <?php echo json_encode($week_dates); ?>;
+    const scheduleData = <?php echo json_encode($schedule_data); ?>;
+    const timetableGrid = document.getElementById('timetable_grid');
+    const subjectsList = document.getElementById('subjects_list');
+    
+    // Extract unique classes for the sidebar
+    const classes = {};
+    scheduleData.forEach(item => {
+        if (!classes[item.class_id]) {
+            classes[item.class_id] = {
+                name: item.class_name,
+                subject: item.subject_name,
+                count: 0
+            };
+        }
+        classes[item.class_id].count++;
+    });
+    
+    // Populate classes sidebar
+    Object.entries(classes).forEach(([id, classInfo]) => {
+        const classEl = document.createElement('div');
+        classEl.className = 'subject-item';
+        classEl.innerHTML = `
+            <div class="fw-bold">${classInfo.name}</div>
+            <div class="text-muted small">${classInfo.subject} • ${classInfo.count} session${classInfo.count > 1 ? 's' : ''}</div>
+        `;
+        subjectsList.appendChild(classEl);
+    });
+    
+    // Create time slots from 08:00 to 19:00 with 30-minute intervals
+    const timeSlots = [];
+    for (let hour = 8; hour < 20; hour++) {
+        // Full hour
+        timeSlots.push({
+            time: `${String(hour).padStart(2, '0')}:00:00`,
+            isHalfHour: false
+        });
+        // Half hour (except for 19:30)
+        if (hour < 19) {
+            timeSlots.push({
+                time: `${String(hour).padStart(2, '0')}:30:00`,
+                isHalfHour: true
+            });
+        }
+    }
+    
+    // Helper function to convert time string to minutes since midnight
+    function timeToMinutes(timeStr) {
+        const [hours, minutes] = timeStr.split(':').map(Number);
+        return hours * 60 + minutes;
+    }
+    
+    // Helper function to format time for display
+    function formatTime(timeStr) {
+        return timeStr.substring(0, 5);
+    }
+    
+    // Create header row with day names and dates
+    const headerRow = document.createElement('div');
+    headerRow.className = 'timetable-header';
+    headerRow.textContent = 'Time';
+    timetableGrid.appendChild(headerRow);
+    
+    days.forEach(day => {
+        const dayHeader = document.createElement('div');
+        dayHeader.className = 'timetable-header';
+        const dayName = day.charAt(0).toUpperCase() + day.slice(1);
+        const dateLabel = document.createElement('div');
+        dateLabel.className = 'text-white-50';
+        dateLabel.style.fontSize = '0.8em';
+        dateLabel.textContent = weekDates[day] ? new Date(weekDates[day]).toLocaleDateString(undefined, { 
+            day: '2-digit', 
+            month: 'short', 
+            year: 'numeric' 
+        }) : '';
+        dayHeader.innerHTML = `${dayName}<br>${dateLabel.outerHTML}`;
+        timetableGrid.appendChild(dayHeader);
+    });
+    
+    // Create time slots and cells
+    timeSlots.forEach((slot, index) => {
+        // Skip half-hour rows for better readability
+        if (slot.isHalfHour) return;
+        
+        // Time column
+        const timeCell = document.createElement('div');
+        timeCell.className = 'timetable-time';
+        timeCell.textContent = formatTime(slot.time);
+        timeCell.style.gridRow = `span 2`;
+        timetableGrid.appendChild(timeCell);
+        
+        // Create cells for each day
+        days.forEach(day => {
+            const cell = document.createElement('div');
+            cell.className = 'timetable-cell';
+            cell.style.gridRow = `span 2`;
+            
+            // Find classes for this day and time slot
+            const currentTime = timeToMinutes(slot.time);
+            const classesForSlot = scheduleData.filter(cls => {
+                if (cls.day_of_week !== day) return false;
+                
+                const startTime = timeToMinutes(cls.start_time);
+                const endTime = timeToMinutes(cls.end_time);
+                
+                return currentTime >= startTime && currentTime < endTime;
+            });
+            
+            // Create blocks for classes
+            const PIXELS_PER_MINUTE = 1;
+
+            classesForSlot.forEach(cls => {
+                const startTime = timeToMinutes(cls.start_time);
+                const endTime = timeToMinutes(cls.end_time);
+                const duration = endTime - startTime;
+
+                if (currentTime === startTime) {
+                    const block = document.createElement('div');
+                    block.className = 'schedule-block';
+
+                    const height = duration * PIXELS_PER_MINUTE;
+                    block.style.height = `${height}px`;
+                    block.style.top = '2px';
+                    block.style.bottom = 'auto';
+
+                    // Handle overlapping classes
+                    const overlappingClasses = classesForSlot.length;
+                    if (overlappingClasses > 1) {
+                        const index = classesForSlot.indexOf(cls);
+                        const widthPercent = 100 / overlappingClasses;
+                        block.style.left = `${index * widthPercent}%`;
+                        block.style.width = `${widthPercent}%`;
+                    }
+
+                    // Store class data for modal
+                    block.dataset.subject = cls.subject_name;
+                    block.dataset.class = cls.class_name;
+                    block.dataset.salle = cls.salle_name;
+                    block.dataset.startTime = cls.start_time;
+                    block.dataset.endTime = cls.end_time;
+                    block.dataset.day = day.charAt(0).toUpperCase() + day.slice(1);
+
+                    // Block content
+                    block.innerHTML = `
+                        <div class="subject-name">${cls.subject_name}</div>
+                        <div class="schedule-time">${formatTime(cls.start_time)} - ${formatTime(cls.end_time)}</div>
+                    `;
+
+                    // Add click event for modal
+                    block.addEventListener('click', function () {
+                        const modal = new bootstrap.Modal(document.getElementById('classDetailsModal'));
+                        document.getElementById('modalSubjectName').textContent = this.dataset.subject;
+                        document.getElementById('modalClassName').textContent = this.dataset.class;
+                        document.getElementById('modalSalleName').textContent = this.dataset.salle;
+                        document.getElementById('modalTime').textContent =
+                            `${formatTime(this.dataset.startTime)} - ${formatTime(this.dataset.endTime)}`;
+                        document.getElementById('modalDay').textContent = this.dataset.day;
+                        modal.show();
+                    });
+
+                    cell.appendChild(block);
+                }
+            });
+            
+            timetableGrid.appendChild(cell);
+        });
+    });
+    
+    // Add a final time marker
+    const finalTimeCell = document.createElement('div');
+    finalTimeCell.className = 'timetable-time';
+    finalTimeCell.textContent = '19:00';
+    finalTimeCell.style.gridRow = 'span 1';
+    timetableGrid.appendChild(finalTimeCell);
+    
+    // Add empty cells for the last row
+    for (let i = 0; i < 7; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'timetable-cell';
+        cell.style.gridRow = 'span 1';
+        timetableGrid.appendChild(cell);
+    }
+})();
+
+// Export schedule function
+function exportSchedule() {
+    const scheduleData = <?php echo json_encode($schedule_data); ?>;
+    const weekDates = <?php echo json_encode($week_dates); ?>;
+    
+    let csvContent = "Subject,Class,Day,Time,Room\n";
+    
+    scheduleData.forEach(classItem => {
+        const day = classItem.day_of_week.charAt(0).toUpperCase() + classItem.day_of_week.slice(1);
+        const time = `${classItem.start_time.substring(0, 5)} - ${classItem.end_time.substring(0, 5)}`;
+        
+        csvContent += `"${classItem.subject_name}","${classItem.class_name}","${day}","${time}","${classItem.salle_name}"\n`;
+    });
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", "teacher_schedule.csv");
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// Highlight today's classes in the timetable
+function highlightTodayClasses() {
+    const today = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+    const todayCells = document.querySelectorAll(`[data-day="${today}"]`);
+    
+    todayCells.forEach(cell => {
+        cell.style.backgroundColor = 'rgba(255, 193, 7, 0.1)';
+        cell.style.border = '2px solid #ffc107';
+    });
+}
+
+// Call highlight function after timetable is rendered
+setTimeout(highlightTodayClasses, 1000);
+</script>
 
 <?php require_once 'includes/footer.php'; ?> 

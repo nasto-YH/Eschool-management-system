@@ -669,13 +669,7 @@ $page_title = 'Class Students';
                 </div>
                 
                 <!-- Teacher Profile Section -->
-                <div class="teacher-profile">
-                    <div class="teacher-avatar">
-                        <i class="fas fa-user-tie"></i>
-                    </div>
-                    <div class="teacher-name"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></div>
-                    <div class="teacher-role">Teacher</div>
-                </div>
+                
 
                 <!-- Navigation Menu -->
                 <div class="nav-section">

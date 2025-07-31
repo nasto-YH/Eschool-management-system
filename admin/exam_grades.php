@@ -108,7 +108,7 @@ $students = $students_stmt->fetchAll();
                             <th>#</th>
                             <th>Student ID</th>
                             <th>Name</th>
-                            <th>Grade</th>
+                            <th>Marks Obtained</th>
                             <th>Remarks</th>
                         </tr>
                     </thead>
@@ -118,7 +118,7 @@ $students = $students_stmt->fetchAll();
                             <td><?php echo $i + 1; ?></td>
                             <td><?php echo htmlspecialchars($student['student_id']); ?></td>
                             <td><?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?></td>
-                            <td><?php echo is_null($student['marks_obtained']) ? '<span class="text-muted">--</span>' : htmlspecialchars($student['marks_obtained']); ?></td>
+                            <td><?php echo is_null($student['marks_obtained']) ? '<span class="text-muted">--</span>' : htmlspecialchars($student['marks_obtained'] . ' / ' . $exam['total_marks']); ?></td>
                             <td><?php echo htmlspecialchars($student['remarks']); ?></td>
                         </tr>
                     <?php endforeach; ?>

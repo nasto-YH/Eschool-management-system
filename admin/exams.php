@@ -110,9 +110,7 @@ $stmt = $pdo->prepare("SELECT id, name FROM subjects WHERE is_active = 1 ORDER B
 $stmt->execute();
 $subjects = $stmt->fetchAll();
 
-$stmt = $pdo->prepare("SELECT id, name FROM classes WHERE is_active = 1 ORDER BY name");
-$stmt->execute();
-$classes = $stmt->fetchAll();
+$classes = [];
 
 $stmt = $pdo->prepare("SELECT id, name FROM salles WHERE is_active = 1 ORDER BY name");
 $stmt->execute();
@@ -300,7 +298,7 @@ $teachers = $stmt->fetchAll();
                             <div class="mb-3">
                                 <label for="total_marks" class="form-label">Total Marks</label>
                                 <input type="number" class="form-control" id="total_marks" name="total_marks" 
-                                       value="<?php echo $edit_exam ? $edit_exam['total_marks'] : '100'; ?>" 
+                                       value="<?php echo $edit_exam ? $edit_exam['total_marks'] : '20'; ?>" 
                                        min="1" max="1000" step="0.01" required>
                             </div>
                         </div>
@@ -308,7 +306,7 @@ $teachers = $stmt->fetchAll();
                             <div class="mb-3">
                                 <label for="passing_marks" class="form-label">Passing Marks</label>
                                 <input type="number" class="form-control" id="passing_marks" name="passing_marks" 
-                                       value="<?php echo $edit_exam ? $edit_exam['passing_marks'] : '50'; ?>" 
+                                       value="<?php echo $edit_exam ? $edit_exam['passing_marks'] : '1ث0'; ?>" 
                                        min="1" max="1000" step="0.01" required>
                             </div>
                         </div>
@@ -395,10 +393,20 @@ $teachers = $stmt->fetchAll();
 document.addEventListener('DOMContentLoaded', function() {
     const subjectSelect = document.getElementById('subject_id');
     const teacherSelect = document.getElementById('teacher_id');
+    const classSelect = document.getElementById('class_id');
 
-    subjectSelect.addEventListener('change', function() {
-        const subjectId = this.value;
+    // Helper to enable/disable
+    function setEnabled(select, enabled) {
+        select.disabled = !enabled;
+    }
+
+    // Fetch teachers for selected subject
+    function fetchTeachers() {
+        const subjectId = subjectSelect.value;
         teacherSelect.innerHTML = '<option value="">Loading...</option>';
+        setEnabled(teacherSelect, false);
+        setEnabled(classSelect, false);
+        classSelect.innerHTML = '<option value="">Select Class</option>';
         if (subjectId) {
             fetch('api/schedule_actions.php?action=get_teachers_by_subject&subject_id=' + encodeURIComponent(subjectId), {
                 credentials: 'same-origin'
@@ -413,6 +421,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         option.textContent = teacher.name;
                         teacherSelect.appendChild(option);
                     });
+                    setEnabled(teacherSelect, true);
                 } else {
                     teacherSelect.innerHTML = '<option value="">No teachers for this subject</option>';
                 }
@@ -423,7 +432,66 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             teacherSelect.innerHTML = '<option value="">Select Teacher</option>';
         }
+    }
+
+    // Fetch classes for selected teacher and subject
+    function fetchClasses() {
+        const teacherId = teacherSelect.value;
+        const subjectId = subjectSelect.value;
+        classSelect.innerHTML = '<option value="">Loading...</option>';
+        setEnabled(classSelect, false);
+        if (teacherId && subjectId) {
+            let url = 'api/schedule_actions.php?action=get_classes_by_teacher&teacher_id=' + encodeURIComponent(teacherId);
+            if(subjectId) url += '&subject_id=' + encodeURIComponent(subjectId);
+            fetch(url, { credentials: 'same-origin' })
+                .then(response => response.json())
+                .then(data => {
+                    classSelect.innerHTML = '<option value="">Select Class</option>';
+                    if (data.success && Array.isArray(data.classes)) {
+                        data.classes.forEach(function(cls) {
+                            const option = document.createElement('option');
+                            option.value = cls.id;
+                            option.textContent = cls.name;
+                            classSelect.appendChild(option);
+                        });
+                        setEnabled(classSelect, true);
+                    } else {
+                        classSelect.innerHTML = '<option value="">No classes found</option>';
+                    }
+                })
+                .catch(() => {
+                    classSelect.innerHTML = '<option value="">Error loading classes</option>';
+                });
+        } else {
+            classSelect.innerHTML = '<option value="">Select Class</option>';
+        }
+    }
+
+    // Initial state: disable teacher and class selects
+    setEnabled(teacherSelect, false);
+    setEnabled(classSelect, false);
+
+    // Event listeners
+    subjectSelect.addEventListener('change', function() {
+        fetchTeachers();
     });
+    teacherSelect.addEventListener('change', function() {
+        fetchClasses();
+    });
+
+    // If editing, pre-populate and enable as needed
+    if (subjectSelect.value) {
+        fetchTeachers();
+        // If editing and teacher is set, enable teacher select and fetch classes
+        if (teacherSelect.value) {
+            setEnabled(teacherSelect, true);
+            fetchClasses();
+            // If editing and class is set, enable class select
+            if (classSelect.value) {
+                setEnabled(classSelect, true);
+            }
+        }
+    }
 });
 </script>
 

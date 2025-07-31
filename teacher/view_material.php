@@ -213,6 +213,223 @@ function getMimeType($extension) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
+        /* Small Header Styles */
+        .small-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+            color: white;
+        }
+        
+        .header-info {
+            font-size: 12px;
+            color: rgba(255,255,255,0.8);
+        }
+        
+        .current-date {
+            font-weight: 500;
+        }
+
+        /* Teacher Header */
+        .teacher-header {
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 15px 16px;
+            margin: 20px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .teacher-header .btn-outline-light {
+            border-color: rgba(255,255,255,0.3);
+            color: rgba(255,255,255,0.8);
+            font-size: 12px;
+            padding: 6px 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .teacher-header .btn-outline-light:hover {
+            background: rgba(255,255,255,0.2);
+            border-color: rgba(255,255,255,0.5);
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .teacher-info h6 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        
+        .teacher-info small {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Teacher Header */
+        .teacher-header {
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 15px 16px;
+            margin: 20px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .teacher-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .teacher-info .teacher-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 2px;
+        }
+        
+        .teacher-info .teacher-role {
+            font-size: 11px;
+            color: rgba(255,255,255,0.8);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+        
+        .teacher-actions .btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .teacher-actions .btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-1px);
+        }
+
+        /* Classic Sidebar Design */
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            box-shadow: 4px 0 15px rgba(0,0,0,0.1);
+            position: relative;
+            border-right: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .sidebar .position-sticky {
+            position: relative;
+            z-index: 1;
+        }
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        /* Classic Navigation Links */
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.9);
+            padding: 14px 20px;
+            border-radius: 6px;
+            margin: 4px 16px;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            position: relative;
+            border: 1px solid transparent;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+        }
+        
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.12);
+            border-color: rgba(255,255,255,0.2);
+            color: white;
+            transform: translateX(4px);
+        }
+        
+        .sidebar .nav-link.active {
+            background: rgba(255,255,255,0.15);
+            border-left: 3px solid white;
+            color: white;
+            font-weight: 600;
+        }
+        
+        .sidebar .nav-link i {
+            width: 24px;
+            margin-right: 12px;
+            font-size: 16px;
+            transition: transform 0.3s ease;
+        }
+        
+        .sidebar .nav-link:hover i {
+            transform: scale(1.1);
+        }
+        
+        .sidebar .nav-link span {
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+
+        
+        .header-content {
+            color: white;
+        }
+        
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+            color: white;
+        }
+        
+        .header-subtitle {
+            font-size: 11px;
+            color: rgba(255,255,255,0.8);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+            margin-bottom: 0;
+        }
+/* Classic Section Headers */
+        .sidebar-heading {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.7);
+            font-weight: 600;
+            margin: 25px 16px 8px;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
+            border-left: 3px solid rgba(255,255,255,0.5);
+        }
+
+
         /* اجعل الصفحة بعرض كامل */
         body, html {
             background: #f8f9fa;
@@ -263,13 +480,7 @@ function getMimeType($extension) {
             padding-top: 1rem;
             border-top: 1px solid #eee;
         }
-        .teacher-avatar {
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            object-fit: cover;
-            margin-right: 1rem;
-        }
+        
         .file-icon {
             font-size: 3rem;
             margin-bottom: 1rem;
@@ -298,10 +509,7 @@ function getMimeType($extension) {
                 flex-direction: column;
                 text-align: center;
             }
-            .teacher-avatar {
-                margin-right: 0;
-                margin-bottom: 1rem;
-            }
+            
             .btn {
                 font-size: 0.875rem;
                 padding: 0.375rem 0.75rem;

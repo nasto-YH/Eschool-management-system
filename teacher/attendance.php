@@ -119,6 +119,211 @@ if (!$current_lesson) {
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
         <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
         <style>
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+            color: white;
+        }
+        
+        .header-info {
+            font-size: 12px;
+            color: rgba(255,255,255,0.8);
+        }
+        
+        .current-date {
+            font-weight: 500;
+        }
+
+        /* Teacher Header */
+        .teacher-header {
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 15px 16px;
+            margin: 20px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .teacher-header .btn-outline-light {
+            border-color: rgba(255,255,255,0.3);
+            color: rgba(255,255,255,0.8);
+            font-size: 12px;
+            padding: 6px 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .teacher-header .btn-outline-light:hover {
+            background: rgba(255,255,255,0.2);
+            border-color: rgba(255,255,255,0.5);
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .teacher-info h6 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        
+        .teacher-info small {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Teacher Header */
+        .teacher-header {
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 15px 16px;
+            margin: 20px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .teacher-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .teacher-info .teacher-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 2px;
+        }
+        
+        .teacher-info .teacher-role {
+            font-size: 11px;
+            color: rgba(255,255,255,0.8);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+        
+        .teacher-actions .btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .teacher-actions .btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-1px);
+        }
+
+        /* Classic Sidebar Design */
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            box-shadow: 4px 0 15px rgba(0,0,0,0.1);
+            position: relative;
+            border-right: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .sidebar .position-sticky {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Classic Navigation Links */
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.9);
+            padding: 14px 20px;
+            border-radius: 6px;
+            margin: 4px 16px;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            position: relative;
+            border: 1px solid transparent;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+        }
+        
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.12);
+            border-color: rgba(255,255,255,0.2);
+            color: white;
+            transform: translateX(4px);
+        }
+        
+        .sidebar .nav-link.active {
+            background: rgba(255,255,255,0.15);
+            border-left: 3px solid white;
+            color: white;
+            font-weight: 600;
+        }
+        
+        .sidebar .nav-link i {
+            width: 24px;
+            margin-right: 12px;
+            font-size: 16px;
+            transition: transform 0.3s ease;
+        }
+        
+        .sidebar .nav-link:hover i {
+            transform: scale(1.1);
+        }
+        
+        .sidebar .nav-link span {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* Small Header */
+        .small-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .header-content {
+            color: white;
+        }
+        
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+            color: white;
+        }
+        
+        .header-subtitle {
+            font-size: 11px;
+            color: rgba(255,255,255,0.8);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+            margin-bottom: 0;
+        }
+/* Classic Section Headers */
+        .sidebar-heading {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.7);
+            font-weight: 600;
+            margin: 25px 16px 8px;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
+            border-left: 3px solid rgba(255,255,255,0.5);
+        }
+
             :root {
                 --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
                 --success-gradient: linear-gradient(135deg, #28a745 0%, #20c997 100%);
@@ -134,152 +339,6 @@ if (!$current_lesson) {
                 min-height: 100vh;
             }
 
-            /* Modern Sidebar Design */
-            .sidebar {
-                min-height: 100vh;
-                background: var(--primary-gradient);
-                box-shadow: 4px 0 20px rgba(0,0,0,0.15);
-                position: relative;
-                overflow: hidden;
-            }
-            
-            .sidebar::before {
-                content: '';
-                position: absolute;
-                top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
-                pointer-events: none;
-            }
-            
-            .sidebar .position-sticky {
-                position: relative;
-                z-index: 1;
-            }
-            
-            /* Teacher Profile Section */
-            .teacher-profile {
-                background: rgba(255,255,255,0.15);
-                backdrop-filter: blur(15px);
-                border-radius: 20px;
-                padding: 25px;
-                margin: 20px 15px;
-                border: 1px solid rgba(255,255,255,0.2);
-                text-align: center;
-                box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-            }
-            
-            .teacher-avatar {
-                width: 70px;
-                height: 70px;
-                border-radius: 50%;
-                background: linear-gradient(45deg, #ff6b6b, #feca57);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                margin: 0 auto 15px;
-                font-size: 28px;
-                color: white;
-                box-shadow: 0 8px 25px rgba(0,0,0,0.2);
-                transition: transform 0.3s ease;
-            }
-            
-            .teacher-avatar:hover {
-                transform: scale(1.1);
-            }
-            
-            .teacher-name {
-                font-size: 20px;
-                font-weight: 700;
-                color: white;
-                margin-bottom: 5px;
-                text-shadow: 0 2px 4px rgba(0,0,0,0.3);
-            }
-            
-            .teacher-role {
-                font-size: 13px;
-                color: rgba(255,255,255,0.9);
-                text-transform: uppercase;
-                letter-spacing: 1.5px;
-                font-weight: 500;
-            }
-            
-            /* Navigation Links */
-            .sidebar .nav-link {
-                color: rgba(255,255,255,0.9);
-                padding: 16px 20px;
-                border-radius: 15px;
-                margin: 6px 15px;
-                font-weight: 500;
-                transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-                position: relative;
-                overflow: hidden;
-                border: 1px solid transparent;
-                backdrop-filter: blur(10px);
-            }
-            
-            .sidebar .nav-link::before {
-                content: '';
-                position: absolute;
-                top: 0;
-                left: -100%;
-                width: 100%;
-                height: 100%;
-                background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-                transition: left 0.6s;
-            }
-            
-            .sidebar .nav-link:hover::before {
-                left: 100%;
-            }
-            
-            .sidebar .nav-link:hover {
-                background: rgba(255,255,255,0.2);
-                transform: translateX(10px) scale(1.02);
-                box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-                border-color: rgba(255,255,255,0.3);
-            }
-            
-            .sidebar .nav-link.active {
-                background: rgba(255,255,255,0.25);
-                border-left: 5px solid #fff;
-                font-weight: 600;
-                transform: translateX(10px);
-                box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-            }
-            
-            .sidebar .nav-link i {
-                width: 26px;
-                margin-right: 15px;
-                font-size: 18px;
-                transition: transform 0.3s ease;
-            }
-            
-            .sidebar .nav-link:hover i {
-                transform: scale(1.2);
-            }
-            
-            .sidebar .nav-link span {
-                font-size: 15px;
-                font-weight: 500;
-            }
-            
-            /* Section Headers */
-            .sidebar-heading {
-                font-size: 12px;
-                text-transform: uppercase;
-                letter-spacing: 2px;
-                color: rgba(255,255,255,0.8);
-                font-weight: 700;
-                margin: 30px 15px 15px;
-                padding: 10px 18px;
-                background: rgba(255,255,255,0.15);
-                border-radius: 12px;
-                border-left: 4px solid rgba(255,255,255,0.6);
-            }
-            
             /* Main Content */
             .main-content {
                 background: transparent;
@@ -600,132 +659,133 @@ if (!$current_lesson) {
     </head>
     <body>
     <div class="container-fluid">
-        <div class="row">
-            <!-- Modern Sidebar -->
-            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
-                <div class="position-sticky pt-3">
-                    <!-- Teacher Profile Section -->
-                    <div class="teacher-profile">
-                        <div class="teacher-avatar">
-                            <i class="fas fa-chalkboard-teacher"></i>
-                        </div>
-                        <div class="teacher-name"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></div>
-                        <div class="teacher-role">Teacher</div>
-                    </div>
-
-                    <!-- Navigation Menu -->
-                    <ul class="nav flex-column">
-                        <!-- Dashboard -->
-                        <li class="nav-item">
-                            <a class="nav-link" href="index.php">
-                                <i class="fas fa-tachometer-alt"></i>
-                                <span>Dashboard</span>
-                            </a>
-                        </li>
-                        
-                        <!-- Academic Management -->
-                        <li class="nav-item">
-                            <h6 class="sidebar-heading">
-                                <i class="fas fa-graduation-cap me-2"></i>
-                                Academic
-                            </h6>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="classes.php">
-                                <i class="fas fa-chalkboard"></i>
-                                <span>My Classes</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="schedule.php">
-                                <i class="fas fa-clock"></i>
-                                <span>Schedule</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link active" href="attendance.php">
-                                <i class="fas fa-clipboard-check"></i>
-                                <span>Attendance</span>
-                            </a>
-                        </li>
-                        
-                        <!-- Assessment -->
-                        <li class="nav-item">
-                            <h6 class="sidebar-heading">
-                                <i class="fas fa-chart-bar me-2"></i>
-                                Assessment
-                            </h6>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="grades.php">
-                                <i class="fas fa-chart-line"></i>
-                                <span>Grades</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="exams.php">
-                                <i class="fas fa-file-alt"></i>
-                                <span>Exams</span>
-                            </a>
-                        </li>
-                        
-                        <!-- Resources -->
-                        <li class="nav-item">
-                            <h6 class="sidebar-heading">
-                                <i class="fas fa-folder-open me-2"></i>
-                                Resources
-                            </h6>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="courses.php">
-                                <i class="fas fa-book"></i>
-                                <span>Course Materials</span>
-                            </a>
-                        </li>
-                        
-                        <!-- Communication -->
-                        <li class="nav-item">
-                            <h6 class="sidebar-heading">
-                                <i class="fas fa-comments me-2"></i>
-                                Communication
-                            </h6>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="parent_chat.php">
-                                <i class="fas fa-user-friends"></i>
-                                <span>Parent Chat</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="tickets.php">
-                                <i class="fas fa-ticket-alt"></i>
-                                <span>Support Tickets</span>
-                            </a>
-                        </li>
-                        
-                        <!-- Account -->
-                        <li class="nav-item">
-                            <h6 class="sidebar-heading">
-                                <i class="fas fa-user-circle me-2"></i>
-                                Account
-                            </h6>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="profile.php">
-                                <i class="fas fa-user-cog"></i>
-                                <span>Profile</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="../logout.php">
-                                <i class="fas fa-sign-out-alt"></i>
-                                <span>Logout</span>
-                            </a>
-                        </li>
-                    </ul>
+    <div class="row">
+        <!-- Small Header -->
+        <header class="small-header">
+            <div class="header-content">
+                <h4 class="header-title">Teacher Portal</h4>
+                <div class="header-info">
+                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
                 </div>
-            </nav>
-            
+            </div>
+        </header>
+        
+        <!-- Classic Sidebar -->
+        <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+            <div class="position-sticky pt-3">
+                <!-- Navigation Menu -->
+                <ul class="nav flex-column">
+                    <!-- Dashboard -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.php">
+                            <i class="fas fa-tachometer-alt"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Academic Management -->
+                    <li class="nav-item">
+                        <h6 class="sidebar-heading">
+                            <i class="fas fa-graduation-cap me-2"></i>
+                            Academic
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="classes.php">
+                            <i class="fas fa-chalkboard"></i>
+                            <span>My Classes</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="schedule.php">
+                            <i class="fas fa-clock"></i>
+                            <span>Schedule</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="attendance.php">
+                            <i class="fas fa-clipboard-check"></i>
+                            <span>Attendance</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Assessment -->
+                    <li class="nav-item">
+                        <h6 class="sidebar-heading">
+                            <i class="fas fa-chart-bar me-2"></i>
+                            Assessment
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="grades.php">
+                            <i class="fas fa-chart-line"></i>
+                            <span>Grades</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="exams.php">
+                            <i class="fas fa-file-alt"></i>
+                            <span>Exams</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Resources -->
+                    <li class="nav-item">
+                        <h6 class="sidebar-heading">
+                            <i class="fas fa-folder-open me-2"></i>
+                            Resources
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="courses.php">
+                            <i class="fas fa-book"></i>
+                            <span>Course Materials</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Communication -->
+                    <li class="nav-item">
+                        <h6 class="sidebar-heading">
+                            <i class="fas fa-comments me-2"></i>
+                            Communication
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="parent_chat.php">
+                            <i class="fas fa-user-friends"></i>
+                            <span>Parent Chat</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="tickets.php">
+                            <i class="fas fa-ticket-alt"></i>
+                            <span>Support Tickets</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Account -->
+                    <li class="nav-item">
+                        <h6 class="sidebar-heading">
+                            <i class="fas fa-user-circle me-2"></i>
+                            Account
+                        </h6>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="profile.php">
+                            <i class="fas fa-user-cog"></i>
+                            <span>Profile</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="../logout.php">
+                            <i class="fas fa-sign-out-alt"></i>
+                            <span>Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
             <!-- Main Content -->
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
                 <!-- Page Header -->
@@ -1037,29 +1097,21 @@ $page_title = 'Attendance';
         .sidebar {
             min-height: 100vh;
             background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            padding: 20px 0;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.1);
         }
+        
         .sidebar .nav-link {
             color: rgba(255,255,255,0.8);
             padding: 0.75rem 1rem;
             border-radius: 0.375rem;
             margin: 0.125rem 0.5rem;
             transition: all 0.3s ease;
+            font-size: 0.9rem;
         }
+        
         .sidebar .nav-link:hover,
-        .sidebar .nav-link.active {
-            color: white;
-            background-color: rgba(255,255,255,0.1);
-            transform: translateX(5px);
-        }
-        .sidebar .nav-link i {
-            width: 20px;
-            margin-right: 10px;
-        }
-        .sidebar-heading {
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-        }
+
         .sidebar .nav-link {
             border-radius: 8px;
             margin: 2px 8px;
@@ -1067,24 +1119,7 @@ $page_title = 'Attendance';
             font-weight: 500;
             transition: all 0.3s ease;
         }
-        .sidebar .nav-link:hover {
-            background: rgba(255,255,255,0.15);
-            transform: translateX(8px);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-        .sidebar .nav-link.active {
-            background: rgba(255,255,255,0.2);
-            border-left: 4px solid #fff;
-            font-weight: 600;
-        }
-        .sidebar .nav-link span {
-            font-size: 0.9rem;
-        }
-        .sidebar-heading {
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-        }
+
         .sidebar .nav-link {
             border-radius: 8px;
             margin: 2px 8px;
@@ -1092,19 +1127,7 @@ $page_title = 'Attendance';
             font-weight: 500;
             transition: all 0.3s ease;
         }
-        .sidebar .nav-link:hover {
-            background: rgba(255,255,255,0.15);
-            transform: translateX(8px);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-        .sidebar .nav-link.active {
-            background: rgba(255,255,255,0.2);
-            border-left: 4px solid #fff;
-            font-weight: 600;
-        }
-        .sidebar .nav-link span {
-            font-size: 0.9rem;
-        }
+
         .main-content {
             background-color: #f8f9fa;
             min-height: 100vh;

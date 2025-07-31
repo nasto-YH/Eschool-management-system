@@ -2,6 +2,22 @@
 $page_title = "Grades Management";
 require_once 'includes/header.php';
 
+// One-time update for NULL percentages
+try {
+    $updateNullPercents = $pdo->prepare("
+        UPDATE student_grades sg
+        JOIN exam_schedules es ON sg.exam_schedule_id = es.id
+        SET sg.percentage = ROUND((sg.marks_obtained / es.total_marks) * 100, 2)
+        WHERE sg.percentage IS NULL 
+        AND es.total_marks > 0
+        AND sg.marks_obtained IS NOT NULL
+    ");
+    $updateNullPercents->execute();
+} catch (PDOException $e) {
+    // Log error but don't break the page
+    error_log("Error updating NULL percentages: " . $e->getMessage());
+}
+
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['action'])) {
@@ -23,8 +39,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $stmt->execute([$exam_schedule_id]);
                     $total_marks = $stmt->fetch()['total_marks'];
                     
-                    // Calculate percentage
-                    $percentage = ($marks_obtained / $total_marks) * 100;
+                    // Calculate percentage with proper error handling and rounding
+                    $percentage = 0;
+                    if ($total_marks > 0) {
+                        $percentage = round(($marks_obtained / $total_marks) * 100, 2);
+                    }
                     
                     // Determine grade
                     $grade = '';
@@ -62,8 +81,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $stmt->execute([$grade_id]);
                 $total_marks = $stmt->fetch()['total_marks'];
                 
-                // Calculate percentage
-                $percentage = ($marks_obtained / $total_marks) * 100;
+                // Calculate percentage with proper error handling and rounding
+                $percentage = 0;
+                if ($total_marks > 0) {
+                    $percentage = round(($marks_obtained / $total_marks) * 100, 2);
+                }
                 
                 // Determine grade
                 $grade = '';
@@ -116,6 +138,7 @@ $stmt = $pdo->prepare("
            CONCAT(u.first_name, ' ', u.last_name) as student_name,
            c.name as class_name, sub.name as subject_name,
            es.title as exam_title, es.total_marks, es.exam_date,
+           sg.marks_obtained, sg.percentage,
            et.name as exam_type, acs.name as session_name,
            CONCAT(tu.first_name, ' ', tu.last_name) as teacher_name
     FROM student_grades sg
@@ -255,14 +278,19 @@ $exams = $stmt->fetchAll();
                                 <th>Class</th>
                                 <th>Marks</th>
                                 <th>Percentage</th>
-                                <th>Grade</th>
                                 <th>Date</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php foreach ($grades as $grade): ?>
-                                <tr>
+                                <tr data-debug='<?php echo htmlspecialchars(json_encode([
+                                    'id' => $grade['id'],
+                                    'marks_obtained' => $grade['marks_obtained'],
+                                    'total_marks' => $grade['total_marks'],
+                                    'percentage' => $grade['percentage'],
+                                    'calculated' => $grade['total_marks'] > 0 ? ($grade['marks_obtained'] / $grade['total_marks']) * 100 : 0
+                                ]), ENT_QUOTES, 'UTF-8'); ?>'>
                                     <td>
                                         <strong><?php echo htmlspecialchars($grade['student_name']); ?></strong><br>
                                         <small class="text-muted"><?php echo $grade['student_number']; ?></small>
@@ -273,12 +301,24 @@ $exams = $stmt->fetchAll();
                                     <td><?php echo $grade['marks_obtained']; ?> / <?php echo $grade['total_marks']; ?></td>
                                     <td>
                                         <span class="badge <?php echo $grade['percentage'] >= 50 ? 'bg-success' : 'bg-danger'; ?>">
-                                            <?php echo number_format($grade['percentage'], 1); ?>%
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <span class="badge <?php echo $grade['grade'] == 'F' ? 'bg-danger' : 'bg-success'; ?>">
-                                            <?php echo $grade['grade']; ?>
+                                            <?php 
+                                            // Calculate percentage on the fly if it's not set
+                                            $percentage = $grade['percentage'];
+                                            if (!is_numeric($percentage) && is_numeric($grade['marks_obtained']) && is_numeric($grade['total_marks']) && $grade['total_marks'] > 0) {
+                                                $percentage = round(($grade['marks_obtained'] / $grade['total_marks']) * 100, 1);
+                                                
+                                                // Update the database with the calculated percentage
+                                                try {
+                                                    $updateStmt = $pdo->prepare("UPDATE student_grades SET percentage = ? WHERE id = ?");
+                                                    $updateStmt->execute([$percentage, $grade['id']]);
+                                                } catch (PDOException $e) {
+                                                    // Log error but don't break the page
+                                                    error_log("Error updating percentage for grade ID {$grade['id']}: " . $e->getMessage());
+                                                }
+                                            }
+                                            
+                                            echo is_numeric($percentage) ? number_format((float)$percentage, 1) . '%' : 'N/A';
+                                            ?>
                                         </span>
                                     </td>
                                     <td><?php echo date('M j, Y', strtotime($grade['exam_date'])); ?></td>

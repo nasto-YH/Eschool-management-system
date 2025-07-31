@@ -65,6 +65,10 @@ try {
             handleCopyWeek($pdo);
             break;
             
+        case 'get_classes_by_teacher':
+            handleGetClassesByTeacher($pdo);
+            exit;
+            
         default:
             echo json_encode(['success' => false, 'message' => 'Invalid action: ' . $action]);
     }
@@ -532,5 +536,25 @@ function handleCopyWeek($pdo) {
     } else {
         echo json_encode(['success' => false, 'message' => 'No schedules copied (possible conflicts in target week).']);
     }
+}
+
+function handleGetClassesByTeacher($pdo) {
+    $teacher_id = $_GET['teacher_id'] ?? null;
+    $subject_id = $_GET['subject_id'] ?? null;
+    if (!$teacher_id) {
+        echo json_encode(['success' => false, 'message' => 'Teacher ID is required']);
+        return;
+    }
+    $params = [$teacher_id];
+    $sql = "SELECT DISTINCT c.id, c.name FROM teacher_classes tc JOIN classes c ON tc.class_id = c.id WHERE tc.teacher_id = ? AND c.is_active = 1";
+    if ($subject_id) {
+        $sql .= " AND tc.subject_id = ?";
+        $params[] = $subject_id;
+    }
+    $sql .= " ORDER BY c.name";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    echo json_encode(['success' => true, 'classes' => $classes]);
 }
 ?> 

@@ -48,111 +48,152 @@ $active_page = 'courses';
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
-        /* Modern Sidebar Design */
-        .sidebar {
-            min-height: 100vh;
-            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
-            box-shadow: 4px 0 15px rgba(0,0,0,0.1);
-            position: relative;
-            overflow: hidden;
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
         
-        .sidebar::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
-            pointer-events: none;
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+            color: white;
+        }
+        
+        .header-info {
+            font-size: 12px;
+            color: rgba(255,255,255,0.8);
+        }
+        
+        .current-date {
+            font-weight: 500;
+        }
+
+        /* Teacher Header */
+        .teacher-header {
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 15px 16px;
+            margin: 20px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .teacher-header .btn-outline-light {
+            border-color: rgba(255,255,255,0.3);
+            color: rgba(255,255,255,0.8);
+            font-size: 12px;
+            padding: 6px 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .teacher-header .btn-outline-light:hover {
+            background: rgba(255,255,255,0.2);
+            border-color: rgba(255,255,255,0.5);
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .teacher-info h6 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        
+        .teacher-info small {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Teacher Header */
+        .teacher-header {
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 15px 16px;
+            margin: 20px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .teacher-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .teacher-info .teacher-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 2px;
+        }
+        
+        .teacher-info .teacher-role {
+            font-size: 11px;
+            color: rgba(255,255,255,0.8);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+        
+        .teacher-actions .btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .teacher-actions .btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-1px);
+        }
+
+        /* Classic Sidebar Design */
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            box-shadow: 4px 0 15px rgba(0,0,0,0.1);
+            position: relative;
+            border-right: 1px solid rgba(255,255,255,0.1);
         }
         
         .sidebar .position-sticky {
             position: relative;
             z-index: 1;
         }
-        
-        /* Teacher Profile Section */
-        .teacher-profile {
-            background: rgba(255,255,255,0.1);
-            backdrop-filter: blur(10px);
-            border-radius: 15px;
-            padding: 20px;
-            margin: 20px 15px;
-            border: 1px solid rgba(255,255,255,0.2);
-            text-align: center;
-        }
-        
-        .teacher-avatar {
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(45deg, #ff6b6b, #feca57);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 15px;
-            font-size: 24px;
-            color: white;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-        }
-        
-        .teacher-name {
-            font-size: 18px;
-            font-weight: 600;
-            color: white;
-            margin-bottom: 5px;
-        }
-        
-        .teacher-role {
-            font-size: 12px;
-            color: rgba(255,255,255,0.8);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-        
-        /* Navigation Links */
+
+        /* Classic Navigation Links */
         .sidebar .nav-link {
             color: rgba(255,255,255,0.9);
-            padding: 15px 20px;
-            border-radius: 12px;
-            margin: 5px 15px;
+            padding: 14px 20px;
+            border-radius: 6px;
+            margin: 4px 16px;
             font-weight: 500;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 14px;
+            transition: all 0.3s ease;
             position: relative;
-            overflow: hidden;
             border: 1px solid transparent;
-        }
-        
-        .sidebar .nav-link::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
-            transition: left 0.5s;
-        }
-        
-        .sidebar .nav-link:hover::before {
-            left: 100%;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            text-decoration: none;
         }
         
         .sidebar .nav-link:hover {
-            background: rgba(255,255,255,0.15);
-            transform: translateX(8px) scale(1.02);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-            border-color: rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.12);
+            border-color: rgba(255,255,255,0.2);
+            color: white;
+            transform: translateX(4px);
         }
         
         .sidebar .nav-link.active {
-            background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba(255,255,255,0.15));
-            border-left: 4px solid #fff;
+            background: rgba(255,255,255,0.15);
+            border-left: 3px solid white;
+            color: white;
             font-weight: 600;
-            transform: translateX(8px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
         }
         
         .sidebar .nav-link i {
@@ -170,39 +211,55 @@ $active_page = 'courses';
             font-size: 14px;
             font-weight: 500;
         }
+
+        /* Small Header */
+        .small-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    padding: 15px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    color: white;
+        }
         
-        /* Section Headers */
+        .header-content {
+            color: white;
+        }
+        
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+            color: white;
+        }
+        
+        .header-subtitle {
+            font-size: 11px;
+            color: rgba(255,255,255,0.8);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+            margin-bottom: 0;
+        }
+/* Classic Section Headers */
         .sidebar-heading {
             font-size: 11px;
             text-transform: uppercase;
-            letter-spacing: 1.5px;
+            letter-spacing: 1px;
             color: rgba(255,255,255,0.7);
             font-weight: 600;
-            margin: 25px 15px 10px;
-            padding: 8px 15px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 8px;
+            margin: 25px 16px 8px;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
             border-left: 3px solid rgba(255,255,255,0.5);
         }
-        
+
         /* Main Content */
         .main-content {
             background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
             min-height: 100vh;
             position: relative;
         }
-        
-        .main-content::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="%23e0e6ed" opacity="0.3"/></pattern></defs><rect width="100" height="100" fill="url(%23dots)"/></svg>');
-            pointer-events: none;
-        }
-        
+
         .navbar-brand {
             font-weight: bold;
             color: white !important;
@@ -558,18 +615,19 @@ $active_page = 'courses';
 <body>
 <div class="container-fluid">
     <div class="row">
-        <!-- Modern Sidebar -->
+        <!-- Small Header -->
+        <header class="small-header">
+            <div class="header-content">
+                <h4 class="header-title">Teacher Portal</h4>
+                <div class="header-info">
+                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Classic Sidebar -->
         <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
             <div class="position-sticky pt-3">
-                <!-- Teacher Profile Section -->
-                <div class="teacher-profile">
-                    <div class="teacher-avatar">
-                        <i class="fas fa-chalkboard-teacher"></i>
-                    </div>
-                    <div class="teacher-name"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></div>
-                    <div class="teacher-role">Teacher</div>
-                </div>
-
                 <!-- Navigation Menu -->
                 <ul class="nav flex-column">
                     <!-- Dashboard -->
@@ -634,7 +692,7 @@ $active_page = 'courses';
                         </h6>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link active" href="courses.php">
+                        <a class="nav-link" href="courses.php">
                             <i class="fas fa-book"></i>
                             <span>Course Materials</span>
                         </a>
@@ -680,9 +738,9 @@ $active_page = 'courses';
                         </a>
                     </li>
                 </ul>
-
             </div>
         </nav>
+
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
             <div class="pt-3 pb-2 mb-3">

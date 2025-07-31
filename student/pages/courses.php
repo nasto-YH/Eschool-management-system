@@ -1,4 +1,87 @@
 <?php
+/**
+ * Format file size to human readable format
+ */
+function formatFileSize($bytes) {
+    if ($bytes >= 1073741824) {
+        return number_format($bytes / 1073741824, 2) . ' GB';
+    } elseif ($bytes >= 1048576) {
+        return number_format($bytes / 1048576, 2) . ' MB';
+    } elseif ($bytes >= 1024) {
+        return number_format($bytes / 1024, 0) . ' KB';
+    } elseif ($bytes > 1) {
+        return $bytes . ' bytes';
+    } elseif ($bytes == 1) {
+        return '1 byte';
+    } else {
+        return '0 bytes';
+    }
+}
+
+/**
+ * Get appropriate icon for file type
+ */
+function getFileIcon($extension) {
+    $extension = strtolower($extension);
+    $icon_map = [
+        'pdf' => 'fa-file-pdf',
+        'doc' => 'fa-file-word',
+        'docx' => 'fa-file-word',
+        'xls' => 'fa-file-excel',
+        'xlsx' => 'fa-file-excel',
+        'ppt' => 'fa-file-powerpoint',
+        'pptx' => 'fa-file-powerpoint',
+        'jpg' => 'fa-file-image',
+        'jpeg' => 'fa-file-image',
+        'png' => 'fa-file-image',
+        'gif' => 'fa-file-image',
+        'txt' => 'fa-file-alt',
+        'zip' => 'fa-file-archive',
+        'rar' => 'fa-file-archive',
+        'mp3' => 'fa-file-audio',
+        'mp4' => 'fa-file-video',
+        'avi' => 'fa-file-video',
+        'mov' => 'fa-file-video',
+        'wmv' => 'fa-file-video',
+        'flv' => 'fa-file-video',
+        'webm' => 'fa-file-video'
+    ];
+    
+    return $icon_map[$extension] ?? 'fa-file';
+}
+
+/**
+ * Get appropriate color for file type
+ */
+function getFileColor($extension) {
+    $extension = strtolower($extension);
+    $color_map = [
+        'pdf' => 'danger',
+        'doc' => 'primary',
+        'docx' => 'primary',
+        'xls' => 'success',
+        'xlsx' => 'success',
+        'ppt' => 'warning',
+        'pptx' => 'warning',
+        'jpg' => 'info',
+        'jpeg' => 'info',
+        'png' => 'info',
+        'gif' => 'info',
+        'txt' => 'secondary',
+        'zip' => 'dark',
+        'rar' => 'dark',
+        'mp3' => 'success',
+        'mp4' => 'danger',
+        'avi' => 'danger',
+        'mov' => 'danger',
+        'wmv' => 'danger',
+        'flv' => 'danger',
+        'webm' => 'danger'
+    ];
+    
+    return $color_map[$extension] ?? 'secondary';
+}
+
 // Get subjects for the student's class
 $stmt = $pdo->prepare("
     SELECT DISTINCT s.*, 
@@ -130,33 +213,28 @@ $viewing_unassigned = isset($_GET['unassigned']) && $_GET['unassigned'] == '1';
                     <i class="fas fa-home me-1"></i>Accueil
                 </a>
             </li>
-            <?php if ($current_subject): ?>
-                <li class="breadcrumb-item">
-                    <a href="?page=courses" class="text-decoration-none">Matières</a>
-                </li>
+            <li class="breadcrumb-item">
+                <a href="?page=courses" class="text-decoration-none">Matières</a>
+            </li>
+            <?php if ($current_subject && !$current_chapter && !$viewing_unassigned): ?>
                 <li class="breadcrumb-item active" aria-current="page">
                     <?php echo htmlspecialchars($current_subject['name']); ?>
                 </li>
-            <?php endif; ?>
-            <?php if ($current_chapter): ?>
+            <?php elseif ($current_chapter || $viewing_unassigned): ?>
                 <li class="breadcrumb-item">
                     <a href="?page=courses&subject_id=<?php echo $_GET['subject_id']; ?>" class="text-decoration-none">
                         <?php echo htmlspecialchars($current_subject['name']); ?>
                     </a>
                 </li>
-                <li class="breadcrumb-item active" aria-current="page">
-                    <?php echo htmlspecialchars($current_chapter['title']); ?>
-                </li>
-            <?php endif; ?>
-            <?php if ($viewing_unassigned): ?>
-                <li class="breadcrumb-item">
-                    <a href="?page=courses&subject_id=<?php echo $_GET['subject_id']; ?>" class="text-decoration-none">
-                        <?php echo htmlspecialchars($current_subject['name']); ?>
-                    </a>
-                </li>
-                <li class="breadcrumb-item active" aria-current="page">
-                    Cours non assignés
-                </li>
+                <?php if ($current_chapter): ?>
+                    <li class="breadcrumb-item active" aria-current="page">
+                        <?php echo htmlspecialchars($current_chapter['title']); ?>
+                    </li>
+                <?php elseif ($viewing_unassigned): ?>
+                    <li class="breadcrumb-item active" aria-current="page">
+                        Cours non assignés
+                    </li>
+                <?php endif; ?>
             <?php endif; ?>
         </ol>
     </nav>
@@ -525,83 +603,144 @@ $viewing_unassigned = isset($_GET['unassigned']) && $_GET['unassigned'] == '1';
         </div>
 
     <?php else: ?>
-        <!-- Courses Level -->
+        <!-- Courses Level - Professional Redesign -->
         <?php if (!empty($filtered_courses)): ?>
             <div class="row g-4">
                 <?php foreach ($filtered_courses as $course): ?>
-                    <div class="col-lg-4 col-md-6">
+                    <?php
+                    // Get file information
+                    $file_path = $course['content_url'] ?? '';
+                    $file_extension = strtolower(pathinfo($file_path, PATHINFO_EXTENSION));
+                    $file_name = basename($file_path);
+                    
+                    // Get file size if file exists
+                    $file_size = 'N/A';
+                    $full_file_path = $_SERVER['DOCUMENT_ROOT'] . '/Scratch_Eschoo/' . ltrim($file_path, '/');
+                    if (file_exists($full_file_path)) {
+                        $file_size = formatFileSize(filesize($full_file_path));
+                    }
+                    
+                    // Get file type icon and color
+                    $file_icon = getFileIcon($file_extension);
+                    $file_color = getFileColor($file_extension);
+                    
+                    // Format dates
+                    $created_date = date('d/m/Y', strtotime($course['created_at']));
+                    $created_time = date('H:i', strtotime($course['created_at']));
+                    $created_full = date('d/m/Y à H:i', strtotime($course['created_at']));
+                    
+                    // Get content type badge
+                    $content_type_badge = $course['content_type'] === 'lesson' ? 
+                        '<span class="badge bg-primary">LEÇON</span>' : 
+                        '<span class="badge bg-warning text-dark">EXERCICE</span>';
+                    ?>
+                    
+                    <div class="col-lg-6 col-xl-4">
                         <div class="card h-100 border-0 shadow-sm course-card">
-                            <div class="card-img-top position-relative" style="height: 180px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                                <div class="d-flex align-items-center justify-content-center h-100">
-                                    <?php
-                                    $icon_class = 'fas fa-file';
-                                    $icon_color = 'text-white';
-                                    switch ($course['file_type']) {
-                                        case 'pdf':
-                                            $icon_class = 'fas fa-file-pdf';
-                                            break;
-                                        case 'video':
-                                            $icon_class = 'fas fa-video';
-                                            break;
-                                        case 'link':
-                                            $icon_class = 'fas fa-link';
-                                            break;
-                                        case 'doc':
-                                            $icon_class = 'fas fa-file-word';
-                                            break;
-                                        case 'ppt':
-                                            $icon_class = 'fas fa-file-powerpoint';
-                                            break;
-                                    }
-                                    ?>
-                                    <i class="<?php echo $icon_class; ?> fa-3x <?php echo $icon_color; ?>"></i>
-                                </div>
-                                <div class="position-absolute top-0 end-0 m-2">
-                                    <span class="badge bg-light text-dark">
-                                        <?php echo $course['content_type'] === 'lesson' ? 'LEÇON' : 'EXERCICE'; ?>
-                                    </span>
-                                </div>
-                                <?php if ($course['file_type']): ?>
-                                <div class="position-absolute top-0 start-0 m-2">
-                                    <span class="badge bg-secondary">
-                                        <?php echo strtoupper($course['file_type']); ?>
-                                    </span>
-                                </div>
-                                <?php endif; ?>
-                            </div>
-                            <div class="card-body d-flex flex-column">
-                                <h6 class="card-title"><?php echo htmlspecialchars($course['title']); ?></h6>
-                                <p class="card-text text-muted small flex-grow-1">
-                                    <?php echo htmlspecialchars(substr($course['description'], 0, 80)); ?>
-                                    <?php if (strlen($course['description']) > 80): ?>...<?php endif; ?>
-                                </p>
-                                <div class="mt-auto">
-                                    <div class="row text-muted small mb-2">
-                                        <div class="col-6">
-                                            <i class="fas fa-user me-1"></i>
-                                            <?php echo htmlspecialchars($course['teacher_name']); ?>
+                            <!-- Card Header with File Type -->
+                            <div class="card-header bg-transparent border-0 pb-0">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-<?php echo $file_color; ?> bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 45px; height: 45px;">
+                                            <i class="fas <?php echo $file_icon; ?> fa-lg text-<?php echo $file_color; ?>"></i>
                                         </div>
-                                        <div class="col-6">
-                                            <i class="fas fa-calendar me-1"></i>
-                                            <?php echo date('d/m/Y', strtotime($course['created_at'])); ?>
+                                        <div>
+                                            <div class="fw-bold text-dark"><?php echo strtoupper($file_extension); ?></div>
+                                            <small class="text-muted"><?php echo $file_size; ?></small>
                                         </div>
                                     </div>
-                                    <div class="d-grid">
-                                        <?php if ($course['file_type'] === 'link'): ?>
+                                    <div class="text-end">
+                                        <?php echo $content_type_badge; ?>
+                                        <div class="mt-1">
+                                            <small class="text-muted"><?php echo $created_date; ?></small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Card Body -->
+                            <div class="card-body d-flex flex-column">
+                                <h6 class="card-title text-dark mb-2"><?php echo htmlspecialchars($course['title']); ?></h6>
+                                
+                                <?php if (!empty($course['description'])): ?>
+                                    <p class="card-text text-muted small flex-grow-1 mb-3">
+                                        <?php echo htmlspecialchars(substr($course['description'], 0, 120)); ?>
+                                        <?php if (strlen($course['description']) > 120): ?>...<?php endif; ?>
+                                    </p>
+                                <?php endif; ?>
+                                
+                                <!-- Course Details -->
+                                <div class="course-details mb-3">
+                                    <div class="row g-2 text-muted small">
+                                        <div class="col-6">
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas fa-user me-1 text-primary"></i>
+                                                <span class="text-truncate" title="<?php echo htmlspecialchars($course['teacher_name']); ?>">
+                                                    <?php echo htmlspecialchars($course['teacher_name']); ?>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas fa-calendar me-1 text-success"></i>
+                                                <span><?php echo $created_time; ?></span>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas fa-folder me-1 text-info"></i>
+                                                <span><?php echo htmlspecialchars($course['subsession_name']); ?></span>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas fa-file me-1 text-secondary"></i>
+                                                <span><?php echo $file_name; ?></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Action Buttons -->
+                                <div class="mt-auto">
+                                    <?php if ($course['file_type'] === 'link'): ?>
+                                        <div class="d-grid">
                                             <a href="<?php echo htmlspecialchars($course['content_url']); ?>" 
                                                target="_blank" class="btn btn-primary btn-sm">
                                                 <i class="fas fa-external-link-alt me-1"></i>
                                                 Ouvrir le lien
                                             </a>
-                                        <?php else: ?>
+                                        </div>
+                                    <?php else: ?>
+                                        <div class="btn-group w-100" role="group">
                                             <a href="<?php echo htmlspecialchars($course['content_url']); ?>" 
-                                               class="btn btn-primary btn-sm btn-download"
-                                               data-filename="<?php echo htmlspecialchars($course['title']); ?>">
+                                               class="btn btn-primary btn-sm btn-download flex-fill"
+                                               data-filename="<?php echo htmlspecialchars($course['title']); ?>"
+                                               title="Télécharger le fichier">
                                                 <i class="fas fa-download me-1"></i>
                                                 Télécharger
                                             </a>
-                                        <?php endif; ?>
-                                    </div>
+                                            <a href="view_material.php?id=<?php echo $course['id']; ?>" 
+                                               class="btn btn-outline-info btn-sm"
+                                               title="Voir les détails et prévisualiser">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            
+                            <!-- Card Footer with Additional Info -->
+                            <div class="card-footer bg-light border-0 pt-0">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock me-1"></i>
+                                        Ajouté le <?php echo $created_full; ?>
+                                    </small>
+                                    <small class="text-muted">
+                                        <i class="fas fa-tag me-1"></i>
+                                        <?php echo strtoupper($file_extension); ?>
+                                    </small>
                                 </div>
                             </div>
                         </div>
@@ -622,6 +761,12 @@ $viewing_unassigned = isset($_GET['unassigned']) && $_GET['unassigned'] == '1';
                                 Il n'y a actuellement aucun cours publié pour ce chapitre.
                             <?php endif; ?>
                         </p>
+                        <div class="mt-3">
+                            <a href="?page=courses" class="btn btn-outline-primary">
+                                <i class="fas fa-arrow-left me-1"></i>
+                                Retour aux matières
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -641,11 +786,54 @@ $viewing_unassigned = isset($_GET['unassigned']) && $_GET['unassigned'] == '1';
 }
 
 .course-card {
-    transition: transform 0.2s ease-in-out;
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    border: 1px solid #e9ecef;
 }
 
 .course-card:hover {
     transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12) !important;
+}
+
+.course-details .text-truncate {
+    max-width: 100px;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+}
+
+.btn-group .btn {
+    border-radius: 0;
+}
+
+.btn-group .btn:first-child {
+    border-top-left-radius: 0.375rem;
+    border-bottom-left-radius: 0.375rem;
+}
+
+.btn-group .btn:last-child {
+    border-top-right-radius: 0.375rem;
+    border-bottom-right-radius: 0.375rem;
+}
+
+.badge {
+    font-size: 0.7rem;
+    padding: 0.35em 0.65em;
+}
+
+@media (max-width: 768px) {
+    .course-details .text-truncate {
+        max-width: 80px;
+    }
+    
+    .card-body {
+        padding: 1rem;
+    }
+    
+    .card-footer {
+        padding: 0.75rem 1rem;
+    }
 }
 </style>
 
@@ -664,4 +852,75 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+
+// Helper functions for file handling
+function formatFileSize(bytes) {
+    if (bytes >= 1073741824) {
+        return (bytes / 1073741824).toFixed(2) + ' GB';
+    } else if (bytes >= 1048576) {
+        return (bytes / 1048576).toFixed(2) + ' MB';
+    } else if (bytes >= 1024) {
+        return Math.round(bytes / 1024) + ' KB';
+    } else if (bytes > 1) {
+        return bytes + ' bytes';
+    } else if (bytes == 1) {
+        return '1 byte';
+    } else {
+        return '0 bytes';
+    }
+}
+
+function getFileIcon(extension) {
+    const iconMap = {
+        'pdf': 'fa-file-pdf',
+        'doc': 'fa-file-word',
+        'docx': 'fa-file-word',
+        'xls': 'fa-file-excel',
+        'xlsx': 'fa-file-excel',
+        'ppt': 'fa-file-powerpoint',
+        'pptx': 'fa-file-powerpoint',
+        'jpg': 'fa-file-image',
+        'jpeg': 'fa-file-image',
+        'png': 'fa-file-image',
+        'gif': 'fa-file-image',
+        'txt': 'fa-file-alt',
+        'zip': 'fa-file-archive',
+        'rar': 'fa-file-archive',
+        'mp3': 'fa-file-audio',
+        'mp4': 'fa-file-video',
+        'avi': 'fa-file-video',
+        'mov': 'fa-file-video',
+        'wmv': 'fa-file-video',
+        'flv': 'fa-file-video',
+        'webm': 'fa-file-video'
+    };
+    return iconMap[extension] || 'fa-file';
+}
+
+function getFileColor(extension) {
+    const colorMap = {
+        'pdf': 'danger',
+        'doc': 'primary',
+        'docx': 'primary',
+        'xls': 'success',
+        'xlsx': 'success',
+        'ppt': 'warning',
+        'pptx': 'warning',
+        'jpg': 'info',
+        'jpeg': 'info',
+        'png': 'info',
+        'gif': 'info',
+        'txt': 'secondary',
+        'zip': 'dark',
+        'rar': 'dark',
+        'mp3': 'success',
+        'mp4': 'danger',
+        'avi': 'danger',
+        'mov': 'danger',
+        'wmv': 'danger',
+        'flv': 'danger',
+        'webm': 'danger'
+    };
+    return colorMap[extension] || 'secondary';
+}
 </script> 

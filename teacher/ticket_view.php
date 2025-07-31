@@ -654,13 +654,7 @@ $responses = $responses->fetchAll(PDO::FETCH_ASSOC);
         <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
             <div class="position-sticky pt-3">
                 <!-- Teacher Profile Section -->
-                <div class="teacher-profile">
-                    <div class="teacher-avatar">
-                        <i class="fas fa-chalkboard-teacher"></i>
-                    </div>
-                    <div class="teacher-name"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></div>
-                    <div class="teacher-role">Teacher</div>
-                </div>
+                
 
                 <!-- Navigation Menu -->
                 <ul class="nav flex-column">

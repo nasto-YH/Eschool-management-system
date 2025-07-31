@@ -1,12 +1,7 @@
 <?php
 session_start();
 require_once '../../config/database.php';
-message
-: 
-"Database error: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'c.subject_id' in 'on clause'"
-success
-: 
-false
+    
 
 // Set headers
 header('Content-Type: application/json');
