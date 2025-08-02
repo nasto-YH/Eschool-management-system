@@ -469,30 +469,7 @@ $page_title = 'Dashboard';
             font-weight: 600;
             letter-spacing: 0.5px;
         }
-        
-        /* Floating Action Button */
-        .fab {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-            transition: all 0.3s ease;
-            z-index: 1000;
-        }
-        
-        .fab:hover {
-            transform: scale(1.1) rotate(90deg);
-            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
-        }
+
         
         /* Responsive Enhancements */
         @media (max-width: 768px) {
@@ -551,10 +528,22 @@ $page_title = 'Dashboard';
         }
         
         .stat-label {
-            font-size: 0.9rem;
-            opacity: 0.8;
-            text-transform: uppercase;
-            letter-spacing: 1px;
+            font-size: 14px;
+            color: #718096;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        
+        .stat-trend {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+            color: #a0aec0;
+        }
+        
+        .stat-trend i {
+            margin-right: 4px;
+            font-size: 10px;
         }
         
         .schedule-item {
@@ -584,6 +573,530 @@ $page_title = 'Dashboard';
             background: rgba(40, 167, 69, 0.1);
             transform: translateX(5px);
         }
+        
+        /* Modern Dashboard Header */
+        .dashboard-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            border-radius: 15px;
+            padding: 30px;
+            color: white;
+            box-shadow: 0 8px 25px rgba(44, 62, 80, 0.15);
+            margin-bottom: 30px;
+        }
+        
+        .dashboard-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: white;
+        }
+        
+        .dashboard-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 0;
+        }
+        
+        .current-time {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #3498db;
+            margin-bottom: 5px;
+        }
+        
+        .current-date {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Modern Statistics Cards */
+        .stats-card {
+            background: white;
+    border-radius: 6px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    height: 140px;
+    display: flex
+;
+    align-items: center;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        
+        .stats-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+        }
+        
+        .primary-gradient {
+            --gradient-start: #667eea;
+            --gradient-end: #764ba2;
+        }
+        
+        .success-gradient {
+            --gradient-start: #11998e;
+            --gradient-end: #38ef7d;
+        }
+        
+        .warning-gradient {
+            --gradient-start: #f093fb;
+            --gradient-end: #f5576c;
+        }
+        
+        .info-gradient {
+            --gradient-start: #4facfe;
+            --gradient-end: #00f2fe;
+        }
+        
+        .stats-icon {
+            width: 50px;
+    height: 50px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+    display: flex
+;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+    margin-right: 15px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    flex-shrink: 0;
+        }
+        
+        .stats-content {
+            flex: 1;
+        }
+        
+        .stats-number {
+            font-size: 28px;
+    font-weight: 700;
+    color: #2d3748;
+    line-height: 1;
+    margin-bottom: 6px;
+        }
+        
+        .stats-label {
+            font-size: 13px;
+    color: #718096;
+    font-weight: 600;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+        }
+        
+        .stats-trend {
+            display: flex
+;
+    align-items: center;
+    font-size: 11px;
+    color: #a0aec0;
+    font-weight: 500;
+        }
+        
+        .stats-trend i {
+            margin-right: 6px;
+            font-size: 10px;
+        }
+
+        /* Modern Content Cards */
+        .content-card {
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        
+        .content-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        
+        .card-header-modern {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 20px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+        }
+        
+        .header-left i {
+            font-size: 20px;
+            margin-right: 12px;
+            color: #3498db;
+        }
+        
+        .header-left h3 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: white;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+        }
+        
+        .btn-modern {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+        
+        .btn-modern:hover {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .btn-modern i {
+            margin-right: 6px;
+            font-size: 10px;
+        }
+        
+        .card-body-modern {
+            padding: 25px;
+        }
+
+        /* Schedule List Styles */
+        .schedule-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .schedule-item {
+            display: flex;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 12px;
+            border-left: 4px solid #3498db;
+            transition: all 0.3s ease;
+        }
+        
+        .schedule-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.2);
+        }
+        
+        .time-slot {
+            display: flex;
+            align-items: center;
+            margin-right: 20px;
+            min-width: 120px;
+        }
+        
+        .time-slot i {
+            color: #3498db;
+            margin-right: 8px;
+            font-size: 14px;
+        }
+        
+        .time-slot span {
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 14px;
+        }
+        
+        .lesson-info {
+            flex: 1;
+        }
+        
+        .lesson-info h4 {
+            margin: 0 0 5px 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+        
+        .lesson-info p {
+            margin: 0;
+            color: #718096;
+            font-size: 14px;
+        }
+        
+        .lesson-status {
+            margin-left: 15px;
+        }
+        
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .status-badge.upcoming {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .action-btn {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .action-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .action-btn:hover::before {
+            left: 100%;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        
+        .action-btn i {
+            margin-right: 12px;
+            font-size: 16px;
+        }
+        
+        .action-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .action-btn.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        
+        .action-btn.warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .action-btn.info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        /* Messages List */
+        .messages-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 15px;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 12px;
+            border-left: 4px solid #28a745;
+            transition: all 0.3s ease;
+        }
+        
+        .message-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.2);
+        }
+        
+        .message-avatar {
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        
+        .message-avatar i {
+            font-size: 24px;
+            color: #28a745;
+        }
+        
+        .message-content {
+            flex: 1;
+        }
+        
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .message-header strong {
+            color: #2d3748;
+            font-size: 14px;
+        }
+        
+        .message-time {
+            color: #a0aec0;
+            font-size: 12px;
+        }
+        
+        .message-content p {
+            margin: 0;
+            color: #4a5568;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        /* Profile Summary */
+        .profile-summary {
+            display: flex;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 12px;
+        }
+        
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 20px;
+            flex-shrink: 0;
+        }
+        
+        .profile-avatar i {
+            font-size: 32px;
+            color: white;
+        }
+        
+        .profile-info {
+            flex: 1;
+        }
+        
+        .profile-info h4 {
+            margin: 0 0 5px 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+        
+        .profile-role {
+            margin: 0 0 15px 0;
+            color: #718096;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .profile-details {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .detail-item {
+            display: flex;
+            align-items: center;
+            font-size: 13px;
+            color: #4a5568;
+        }
+        
+        .detail-item i {
+            margin-right: 8px;
+            color: #3498db;
+            width: 16px;
+        }
+
+        /* Empty States */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #a0aec0;
+        }
+        
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+        
+        .empty-state h4 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: #718096;
+        }
+        
+        .empty-state p {
+            margin: 0;
+            font-size: 14px;
+            color: #a0aec0;
+        }
     </style>
 </head>
 <body>
@@ -593,8 +1106,70 @@ $page_title = 'Dashboard';
         <header class="small-header">
             <div class="header-content">
                 <h4 class="header-title">Teacher Portal</h4>
-                <div class="header-info">
-                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
+                    <div class="header-info d-flex align-items-center">
+                    <a href="parent_chat.php" class="text-white text-decoration-none me-3 position-relative">
+                        <div class="notification-icon">
+                            <i class="fas fa-bell"></i>
+                            <?php if ($unread_messages > 0): ?>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem; padding: 0.2em 0.5em;">
+                                    <?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-white text-decoration-none dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="min-width: 240px; border: none; border-radius: 10px; overflow: hidden;" aria-labelledby="userDropdown">
+                            <li>
+                                <div class="px-4 py-3 border-bottom">
+                                    <h6 class="mb-0 fw-bold"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h6>
+                                    <small class="text-muted"><?php echo htmlspecialchars($teacher['email']); ?></small>
+                                </div>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="profile.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-user fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">My Profile</span>
+                                        <small class="text-muted">View your personal info</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="parent_chat.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-comments fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Parent Chat</span>
+                                        <small class="text-muted">Message with parents</small>
+                                    </div>
+                                    <?php if ($unread_messages > 0): ?>
+                                        <span class="ms-auto badge bg-danger rounded-pill"><?php echo $unread_messages; ?></span>
+                                    <?php endif; ?>
+                                </a>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2 text-danger" href="../logout.php">
+                                    <div class="icon-circle bg-light bg-opacity-25 text-danger me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-sign-out-alt fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Logout</span>
+                                        <small class="text-muted">Sign out of your account</small>
+                                    </div>
+                                </a>
+                            </li>
+
+                        </ul>
+                    </div>
                 </div>
             </div>
         </header>
@@ -692,151 +1267,254 @@ $page_title = 'Dashboard';
                         </a>
                     </li>
                     
-                    <!-- Account -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-user-circle me-2"></i>
-                            Account
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="profile.php">
-                            <i class="fas fa-user-cog"></i>
-                            <span>Profile</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="../logout.php">
-                            <i class="fas fa-sign-out-alt"></i>
-                            <span>Logout</span>
-                        </a>
-                    </li>
+
                 </ul>
 
             </div>
         </nav>
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-            <div class="pt-3 pb-2 mb-3">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
-                    <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
-                        <div class="btn-group me-2">
-                            <span class="text-muted"><?php echo date('l, F j, Y'); ?></span>
+
+
+            <!-- Statistics Cards Row -->
+            <div class="row mb-4 mt-4">
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card primary-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo $class_count; ?></div>
+                            <div class="stats-label">Active Classes</div>
+                            <div class="stats-trend">
+                                <i class="fas fa-arrow-up"></i>
+                                <span>Teaching</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card success-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-user-graduate"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo $student_count; ?></div>
+                            <div class="stats-label">Total Students</div>
+                            <div class="stats-trend">
+                                <i class="fas fa-users"></i>
+                                <span>Enrolled</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card warning-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo $upcoming_lessons; ?></div>
+                            <div class="stats-label">Today's Lessons</div>
+                            <div class="stats-trend">
+                                <i class="fas fa-clock"></i>
+                                <span>Scheduled</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card info-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-comment-dots"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo $unread_messages; ?></div>
+                            <div class="stats-label">New Messages</div>
+                            <div class="stats-trend">
+                                <i class="fas fa-envelope-open"></i>
+                                <span>Unread</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <!-- PAGE CONTENT STARTS HERE -->
-            <div class="row mb-4">
-                <!-- Quick Stats -->
-                <div class="col-md-3 mb-3">
-                    <div class="card text-center shadow-sm">
-                        <div class="card-body">
-                            <i class="fas fa-users fa-2x mb-2 text-primary"></i>
-                            <h6 class="card-title">My Classes</h6>
-                            <h3 class="fw-bold"><?php echo $class_count; ?></h3>
-                            <small class="text-muted">Active</small>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3 mb-3">
-                    <div class="card text-center shadow-sm">
-                        <div class="card-body">
-                            <i class="fas fa-user-graduate fa-2x mb-2 text-success"></i>
-                            <h6 class="card-title">Total Students</h6>
-                            <h3 class="fw-bold"><?php echo $student_count; ?></h3>
-                            <small class="text-muted">Enrolled</small>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3 mb-3">
-                    <div class="card text-center shadow-sm">
-                        <div class="card-body">
-                            <i class="fas fa-calendar-alt fa-2x mb-2 text-warning"></i>
-                            <h6 class="card-title">Upcoming Lessons</h6>
-                            <h3 class="fw-bold"><?php echo $upcoming_lessons; ?></h3>
-                            <small class="text-muted">Today</small>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3 mb-3">
-                    <div class="card text-center shadow-sm">
-                        <div class="card-body">
-                            <i class="fas fa-envelope fa-2x mb-2 text-info"></i>
-                            <h6 class="card-title">New Messages</h6>
-                            <h3 class="fw-bold"><?php echo $unread_messages; ?></h3>
-                            <small class="text-muted">Unread</small>
-                        </div>
-                    </div>
-                </div>
-            </div>
+
+            <!-- Main Content Grid -->
             <div class="row">
                 <!-- Today's Schedule -->
-                <div class="col-lg-6 mb-4">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-header bg-primary text-white">
-                            <i class="fas fa-calendar-day me-2"></i> Today's Schedule
+                <div class="col-lg-8 mb-4">
+                    <div class="content-card">
+                        <div class="card-header-modern">
+                            <div class="header-content">
+                                <div class="header-left">
+                                    <i class="fas fa-calendar-day"></i>
+                                    <h3>Today's Schedule</h3>
                         </div>
-                        <div class="card-body">
-                            <ul class="list-group list-group-flush">
+                                <div class="header-right">
+                                    <a href="schedule.php" class="btn-modern">
+                                        <i class="fas fa-external-link-alt"></i>
+                                        View Full Schedule
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body-modern">
                                 <?php if ($todays_schedule): ?>
+                                <div class="schedule-list">
                                     <?php foreach ($todays_schedule as $lesson): ?>
-                                        <li class="list-group-item">
-                                            <?php echo htmlspecialchars($lesson['start_time'] . ' - ' . $lesson['end_time'] . ': ' . $lesson['subject_name'] . ' (' . $lesson['class_name'] . ')'); ?>
-                                        </li>
+                                        <div class="schedule-item">
+                                            <div class="time-slot">
+                                                <i class="fas fa-clock"></i>
+                                                <span><?php echo htmlspecialchars($lesson['start_time'] . ' - ' . $lesson['end_time']); ?></span>
+                                            </div>
+                                            <div class="lesson-info">
+                                                <h4><?php echo htmlspecialchars($lesson['subject_name']); ?></h4>
+                                                <p><?php echo htmlspecialchars($lesson['class_name']); ?></p>
+                                            </div>
+                                            <div class="lesson-status">
+                                                <span class="status-badge upcoming">Upcoming</span>
+                                            </div>
+                                        </div>
                                     <?php endforeach; ?>
+                                </div>
                                 <?php else: ?>
-                                    <li class="list-group-item text-muted">No lessons scheduled for today.</li>
+                                <div class="empty-state">
+                                    <i class="fas fa-calendar-times"></i>
+                                    <h4>No lessons scheduled for today</h4>
+                                    <p>Enjoy your free time or check your full schedule</p>
+                                </div>
                                 <?php endif; ?>
-                            </ul>
                         </div>
                     </div>
                 </div>
-                <!-- Recent Messages -->
-                <div class="col-lg-6 mb-4">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-header bg-info text-white">
-                            <i class="fas fa-comments me-2"></i> Recent Messages
+
+                <!-- Quick Actions & Messages -->
+                <div class="col-lg-4 mb-4">
+                    <div class="content-card">
+                        <div class="card-header-modern">
+                            <div class="header-content">
+                                <div class="header-left">
+                                    <i class="fas fa-bolt"></i>
+                                    <h3>Quick Actions</h3>
                         </div>
-                        <div class="card-body">
-                            <ul class="list-group list-group-flush">
-                                <?php if ($recent_messages): ?>
-                                    <?php foreach ($recent_messages as $msg): ?>
-                                        <li class="list-group-item"><strong><?php echo htmlspecialchars($msg['first_name'] . ' ' . $msg['last_name']); ?>:</strong> <?php echo htmlspecialchars($msg['message']); ?></li>
-                                    <?php endforeach; ?>
-                                <?php else: ?>
-                                    <li class="list-group-item text-muted">No recent messages.</li>
+                            </div>
+                        </div>
+                        <div class="card-body-modern">
+                            <div class="quick-actions">
+                                <a href="classes.php" class="action-btn primary">
+                                    <i class="fas fa-chalkboard"></i>
+                                    <span>Manage Classes</span>
+                                </a>
+                                <a href="attendance.php" class="action-btn success">
+                                    <i class="fas fa-clipboard-check"></i>
+                                    <span>Take Attendance</span>
+                                </a>
+                                <a href="grades.php" class="action-btn warning">
+                                    <i class="fas fa-chart-line"></i>
+                                    <span>Enter Grades</span>
+                                </a>
+                                <a href="parent_chat.php" class="action-btn info">
+                                    <i class="fas fa-comments"></i>
+                                    <span>Message Parents</span>
+                                    <?php if ($unread_messages > 0): ?>
+                                        <span class="notification-badge"><?php echo $unread_messages; ?></span>
                                 <?php endif; ?>
-                            </ul>
+                                </a>
                         </div>
                     </div>
                 </div>
             </div>
+            </div>
+
+            <!-- Bottom Row -->
             <div class="row">
-                <!-- Profile Summary -->
+                <!-- Recent Messages -->
                 <div class="col-lg-6 mb-4">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-header bg-secondary text-white">
-                            <i class="fas fa-user me-2"></i> Profile Summary
+                    <div class="content-card">
+                        <div class="card-header-modern">
+                            <div class="header-content">
+                                <div class="header-left">
+                                    <i class="fas fa-comments"></i>
+                                    <h3>Recent Messages</h3>
                         </div>
-                        <div class="card-body">
-                            <p><strong>Name:</strong> <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></p>
-                            <p><strong>Username:</strong> <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></p>
-                            <p><strong>Email:</strong> <?php echo htmlspecialchars($teacher['email']); ?></p>
-                            <p><strong>Role:</strong> Teacher</p>
-                            <!-- <a href="#" class="btn btn-sm btn-outline-secondary">Edit Profile</a> -->
+                                <div class="header-right">
+                                    <a href="parent_chat.php" class="btn-modern">
+                                        <i class="fas fa-external-link-alt"></i>
+                                        View All
+                                    </a>
                         </div>
                     </div>
                 </div>
-                <!-- Dashboard Overview -->
-                <div class="col-lg-6 mb-4">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-header bg-success text-white">
-                            <i class="fas fa-info-circle me-2"></i> Dashboard Overview
+                        <div class="card-body-modern">
+                            <?php if ($recent_messages): ?>
+                                <div class="messages-list">
+                                    <?php foreach ($recent_messages as $msg): ?>
+                                        <div class="message-item">
+                                            <div class="message-avatar">
+                                                <i class="fas fa-user-circle"></i>
                         </div>
-                        <div class="card-body">
-                            <p>Welcome to your teacher dashboard. Here you can manage your classes, attendance, grades, tickets, and chat with parents.</p>
+                                            <div class="message-content">
+                                                <div class="message-header">
+                                                    <strong><?php echo htmlspecialchars($msg['first_name'] . ' ' . $msg['last_name']); ?></strong>
+                                                    <span class="message-time">Just now</span>
+                        </div>
+                                                <p><?php echo htmlspecialchars($msg['message']); ?></p>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php else: ?>
+                                <div class="empty-state">
+                                    <i class="fas fa-comment-slash"></i>
+                                    <h4>No recent messages</h4>
+                                    <p>Start a conversation with parents</p>
+                                </div>
+                            <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+
+                <!-- Profile Summary -->
+                <div class="col-lg-6 mb-4">
+                    <div class="content-card">
+                        <div class="card-header-modern">
+                            <div class="header-content">
+                                <div class="header-left">
+                                    <i class="fas fa-user-circle"></i>
+                                    <h3>Profile Summary</h3>
+                        </div>
+                                <div class="header-right">
+                                    <a href="profile.php" class="btn-modern">
+                                        <i class="fas fa-edit"></i>
+                                        Edit Profile
+                                    </a>
+                        </div>
+                    </div>
+                </div>
+                        <div class="card-body-modern">
+                            <div class="profile-summary">
+                                <div class="profile-avatar">
+                                    <i class="fas fa-user-tie"></i>
+                        </div>
+                                <div class="profile-info">
+                                    <h4><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h4>
+                                    <p class="profile-role">Teacher</p>
+                                    <div class="profile-details">
+                                        <div class="detail-item">
+                                            <i class="fas fa-envelope"></i>
+                                            <span><?php echo htmlspecialchars($teacher['email']); ?></span>
+                        </div>
+                                        <div class="detail-item">
+                                            <i class="fas fa-graduation-cap"></i>
+                                            <span>Professional Educator</span>
+                    </div>
+                </div>
+                        </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -915,22 +1593,7 @@ $page_title = 'Dashboard';
         });
     }
     
-    // Show/hide floating action button based on scroll
-    window.addEventListener('scroll', function() {
-        const fab = document.querySelector('.fab');
-        if (window.scrollY > 300) {
-            fab.style.display = 'flex';
-        } else {
-            fab.style.display = 'none';
-        }
-    });
-    
-    // Initialize floating action button
-    document.addEventListener('DOMContentLoaded', function() {
-        const fab = document.querySelector('.fab');
-        fab.style.display = 'none';
-    });
-    
+   
     // Add smooth animations for cards
     const observerOptions = {
         threshold: 0.1,
@@ -1020,14 +1683,17 @@ $page_title = 'Dashboard';
     // Real-time clock update
     function updateClock() {
         const now = new Date();
-        const timeString = now.toLocaleTimeString();
-        const dateString = now.toLocaleDateString();
-        
-        // Update any clock elements on the page
-        const clockElements = document.querySelectorAll('.clock');
-        clockElements.forEach(element => {
-            element.textContent = timeString;
+        const timeString = now.toLocaleTimeString('en-US', { 
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit'
         });
+        
+        // Update the current time element
+        const currentTimeElement = document.getElementById('current-time');
+        if (currentTimeElement) {
+            currentTimeElement.textContent = timeString;
+        }
     }
     
     // Update clock every second
@@ -1036,8 +1702,8 @@ $page_title = 'Dashboard';
 </script>
 
 <!-- Floating Action Button -->
-<div class="fab" onclick="scrollToTop()" title="Scroll to Top">
-    <i class="fas fa-arrow-up"></i>
-</div>
+
 </body>
+</html> 
+</html> 
 </html> 

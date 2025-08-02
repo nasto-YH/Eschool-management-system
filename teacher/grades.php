@@ -37,6 +37,14 @@ $stmt->execute([$user_id]);
 $teacher = $stmt->fetch();
 $teacher_id = $teacher ? $teacher['id'] : null;
 
+// Get unread messages count
+$unread_messages = 0;
+if ($teacher) {
+    $stmt = $pdo->prepare('SELECT COUNT(cm.id) as cnt FROM chat_room_participants crp JOIN chat_rooms cr ON crp.room_id = cr.id JOIN chat_messages cm ON cm.room_id = cr.id WHERE crp.user_id = ? AND cm.is_read = 0 AND cm.sender_id != ?');
+    $stmt->execute([$user_id, $user_id]);
+    $unread_messages = $stmt->fetchColumn();
+}
+
 $page_title = 'Grades';
 $active_page = 'grades';
 
@@ -484,18 +492,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grades']) && $class_i
             backdrop-filter: blur(10px);
             background: rgba(255, 255, 255, 0.95);
             border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
         
         .card-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
             color: white;
             border-bottom: none;
-            border-radius: 0.5rem 0.5rem 0 0 !important;
+            border-radius: 4px 4px 0 0 !important;
+            padding: 15px 18px;
         }
         
         /* Enhanced Button Styles */
         .btn {
-            border-radius: 12px;
+            border-radius: 4px;
             font-weight: 500;
             letter-spacing: 0.5px;
             text-transform: uppercase;
@@ -504,14 +515,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grades']) && $class_i
         }
         
         .btn-outline-primary {
-            border-color: #667eea;
-            color: #667eea;
+            border-color: #495057;
+            color: #495057;
         }
         
         .btn-outline-primary:hover {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #343a40 0%, #495057 100%);
             border-color: transparent;
-            transform: translateY(-2px);
+            transform: translateY(-1px);
         }
         
         .btn-outline-success {
@@ -522,7 +533,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grades']) && $class_i
         .btn-outline-success:hover {
             background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
             border-color: transparent;
-            transform: translateY(-2px);
+            transform: translateY(-1px);
         }
         
         .btn-outline-warning {
@@ -533,7 +544,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grades']) && $class_i
         .btn-outline-warning:hover {
             background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
             border-color: transparent;
-            transform: translateY(-2px);
+            transform: translateY(-1px);
         }
         
         .btn-outline-info {
@@ -544,46 +555,111 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grades']) && $class_i
         .btn-outline-info:hover {
             background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
             border-color: transparent;
-            transform: translateY(-2px);
+            transform: translateY(-1px);
         }
         
-        /* Enhanced Table Styles */
+        /* Cool Compact Table Styles */
         .table {
-            border-radius: 12px;
+            border-radius: 4px;
             overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 8px rgba(44,62,80,0.07);
+            margin-bottom: 0;
         }
         
         .table thead th {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+
             border: none;
-            font-weight: 600;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            font-size: 12px;
+            letter-spacing: 0.5px;
+            font-size: 0.85rem;
+            padding: 0.5rem 0.75rem;
+            vertical-align: middle;
         }
         
         .table tbody tr {
-            transition: all 0.3s ease;
+            transition: background 0.15s ease;
         }
         
         .table tbody tr:hover {
-            background: rgba(102, 126, 234, 0.1);
-            transform: scale(1.01);
+            background: #f8f9fa;
+        }
+        
+        .table tbody td {
+            padding: 0.4rem 0.75rem;
+            font-size: 0.9rem;
+            vertical-align: middle;
+            border-top: 1px solid #f1f3f4;
+        }
+        
+        .badge-id {
+            background: #6c757d;
+            color: #fff;
+            font-size: 0.75em;
+            border-radius: 12px;
+            padding: 0.2em 0.7em;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        .name-icon {
+            color: #1976d2;
+            margin-right: 0.3em;
+            font-size: 0.9em;
+        }
+        
+        .grade-input, .remarks-input {
+            font-size: 0.9em;
+            padding: 0.3em 0.5em;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+            transition: border-color 0.15s ease;
+        }
+        
+        .grade-input {
+            width: 70px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .remarks-input {
+            width: 100%;
+            min-width: 120px;
+        }
+        
+        .grade-input:focus, .remarks-input:focus {
+            border-color: #1976d2;
+            box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.25);
+            outline: none;
+        }
+        
+        .save-btn {
+            padding: 0.5em 1.2em;
+            font-size: 0.9em;
+            border-radius: 4px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5em;
+            transition: all 0.2s ease;
+        }
+        
+        .save-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
         }
         
         /* Enhanced Progress Bar */
         .progress {
-            height: 12px;
-            border-radius: 20px;
-            background: rgba(102, 126, 234, 0.1);
+            height: 8px;
+            border-radius: 8px;
+            background: rgba(52, 58, 64, 0.1);
             overflow: hidden;
         }
         
         .progress-bar {
-            border-radius: 20px;
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            background: linear-gradient(90deg, #495057 0%, #6c757d 100%);
             position: relative;
         }
         
@@ -605,7 +681,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grades']) && $class_i
         
         /* Enhanced Alert Styles */
         .alert {
-            border-radius: 15px;
+            border-radius: 8px;
             border: none;
             backdrop-filter: blur(10px);
         }
@@ -614,39 +690,139 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grades']) && $class_i
             background: linear-gradient(135deg, rgba(23, 162, 184, 0.1), rgba(111, 66, 193, 0.1));
             color: #17a2b8;
         }
-        
-        /* Enhanced Badge Styles */
-        .badge {
-            border-radius: 20px;
-            padding: 8px 12px;
-            font-weight: 600;
-            letter-spacing: 0.5px;
+
+        /* Modern Dashboard Header */
+        .dashboard-header {
+            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
+            border-radius: 8px;
+            padding: 25px;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
         }
         
-        /* Floating Action Button */
-        .fab {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        .dashboard-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 8px;
             color: white;
+        }
+        
+        .dashboard-subtitle {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 0;
+        }
+        
+        .current-time {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #3498db;
+            margin-bottom: 4px;
+        }
+        
+        .current-date {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Modern Statistics Cards */
+        .stats-card {
+            background: white;
+    border-radius: 6px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    height: 140px;
+    display: flex
+;
+    align-items: center;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        
+        .stats-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+        }
+        
+        .primary-gradient {
+            --gradient-start: #343a40;
+            --gradient-end: #495057;
+        }
+        
+        .success-gradient {
+            --gradient-start: #28a745;
+            --gradient-end: #20c997;
+        }
+        
+        .warning-gradient {
+            --gradient-start: #ffc107;
+            --gradient-end: #fd7e14;
+        }
+        
+        .info-gradient {
+            --gradient-start: #17a2b8;
+            --gradient-end: #6f42c1;
+        }
+        
+        .stats-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 24px;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-            transition: all 0.3s ease;
-            z-index: 1000;
+            color: white;
+            font-size: 20px;
+            margin-right: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            flex-shrink: 0;
         }
         
-        .fab:hover {
-            transform: scale(1.1) rotate(90deg);
-            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+        .stats-content {
+            flex: 1;
         }
         
+        .stats-number {
+            font-size: 28px;
+            font-weight: 700;
+            color: #2d3748;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+        
+        .stats-label {
+            font-size: 13px;
+            color: #718096;
+            font-weight: 600;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Enhanced Badge Styles */
+        .badge {
+            border-radius: 15px;
+            padding: 6px 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            font-size: 10px;
+        }
+        
+
         /* Responsive Enhancements */
         @media (max-width: 768px) {
             .sidebar {
@@ -675,8 +851,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grades']) && $class_i
         <header class="small-header">
             <div class="header-content">
                 <h4 class="header-title">Teacher Portal</h4>
-                <div class="header-info">
-                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
+                <div class="header-info d-flex align-items-center">
+                    <a href="parent_chat.php" class="text-white text-decoration-none me-3 position-relative">
+                        <div class="notification-icon">
+                            <i class="fas fa-bell"></i>
+                            <?php if ($unread_messages > 0): ?>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem; padding: 0.2em 0.5em;">
+                                    <?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-white text-decoration-none dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="min-width: 240px; border: none; border-radius: 10px; overflow: hidden;" aria-labelledby="userDropdown">
+                            <li>
+                                <div class="px-4 py-3 border-bottom">
+                                    <h6 class="mb-0 fw-bold"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h6>
+                                    <small class="text-muted"><?php echo htmlspecialchars($teacher['email']); ?></small>
+                                </div>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="profile.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-user fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">My Profile</span>
+                                        <small class="text-muted">View your personal info</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="parent_chat.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-comments fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Parent Chat</span>
+                                        <small class="text-muted">Message with parents</small>
+                                    </div>
+                                    <?php if ($unread_messages > 0): ?>
+                                        <span class="ms-auto badge bg-danger rounded-pill"><?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?></span>
+                                    <?php endif; ?>
+                                </a>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="../logout.php">
+                                    <div class="icon-circle bg-light text-danger me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-sign-out-alt fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Logout</span>
+                                        <small class="text-muted">Sign out of your account</small>
+                                    </div>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </header>
@@ -728,7 +965,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grades']) && $class_i
                         </h6>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="grades.php">
+                        <a class="nav-link active" href="grades.php">
                             <i class="fas fa-chart-line"></i>
                             <span>Grades</span>
                         </a>
@@ -774,68 +1011,92 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grades']) && $class_i
                         </a>
                     </li>
                     
-                    <!-- Account -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-user-circle me-2"></i>
-                            Account
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="profile.php">
-                            <i class="fas fa-user-cog"></i>
-                            <span>Profile</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="../logout.php">
-                            <i class="fas fa-sign-out-alt"></i>
-                            <span>Logout</span>
-                        </a>
-                    </li>
+
                 </ul>
             </div>
         </nav>
 
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-            <div class="pt-3 pb-2 mb-3">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
-                    <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
-                        <div class="btn-group me-2">
-                            <span class="text-muted"><?php echo date('l, F j, Y'); ?></span>
+
+
+            <!-- Statistics Cards Row -->
+            <div class="row mb-4 mt-4">
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card primary-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo count($students); ?></div>
+                            <div class="stats-label">Students</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card success-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-chalkboard"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo count($class_options); ?></div>
+                            <div class="stats-label">Classes</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card warning-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-book"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo count($subject_options); ?></div>
+                            <div class="stats-label">Subjects</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card info-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-file-alt"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo count($exam_types); ?></div>
+                            <div class="stats-label">Exam Types</div>
                         </div>
                     </div>
                 </div>
             </div>
-            <!-- PAGE CONTENT STARTS HERE -->
-        <!-- Enhanced Filter Section -->
+
+            <!-- Enhanced Filter Section -->
         <div class="card shadow-sm mb-4">
-            <div class="card-header bg-gradient-primary text-white">
-                <h5 class="mb-0">
+            <div class="card-header">
+                <h6 class="mb-0">
                     <i class="fas fa-filter me-2"></i>
-                    Filter Options
-                </h5>
+                    My Exams
+                </h6>
             </div>
             <div class="card-body">
-                <form method="get" class="row g-3">
-            <div class="col-md-4">
-                        <label for="class_id" class="form-label fw-bold">
+                <form method="get" class="row g-2">
+            <div class="col-md-3">
+                        <label for="class_id" class="form-label fw-bold small">
                             <i class="fas fa-chalkboard me-1"></i>Class
                         </label>
-                        <select name="class_id" id="class_id" class="form-select form-select-lg" required onchange="this.form.submit()">
+                        <select name="class_id" id="class_id" class="form-select form-select-sm" required onchange="this.form.submit()">
                     <option value="">Select Class</option>
                     <?php foreach ($class_options as $cid => $cname): ?>
                         <option value="<?php echo $cid; ?>" <?php if ($class_id == $cid) echo 'selected'; ?>><?php echo htmlspecialchars($cname); ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-4">
-                        <label for="subject_id" class="form-label fw-bold">
+            <div class="col-md-3">
+                        <label for="subject_id" class="form-label fw-bold small">
                             <i class="fas fa-book me-1"></i>Subject
                         </label>
-                        <select name="subject_id" id="subject_id" class="form-select form-select-lg" required onchange="this.form.submit()">
+                        <select name="subject_id" id="subject_id" class="form-select form-select-sm" required onchange="this.form.submit()">
                     <option value="">Select Subject</option>
                     <?php if ($class_id && isset($subject_options[$class_id])): ?>
                         <?php foreach ($subject_options[$class_id] as $sid => $sname): ?>
@@ -844,11 +1105,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grades']) && $class_i
                     <?php endif; ?>
                 </select>
             </div>
-            <div class="col-md-4">
-                        <label for="exam_type_id" class="form-label fw-bold">
+            <div class="col-md-3">
+                        <label for="exam_type_id" class="form-label fw-bold small">
                             <i class="fas fa-file-alt me-1"></i>Exam Type
                         </label>
-                        <select name="exam_type_id" id="exam_type_id" class="form-select form-select-lg" required onchange="this.form.submit()">
+                        <select name="exam_type_id" id="exam_type_id" class="form-select form-select-sm" required onchange="this.form.submit()">
                     <option value="">Select Exam Type</option>
                     <?php foreach ($exam_types as $et): ?>
                         <option value="<?php echo $et['id']; ?>" <?php if ($exam_type_id == $et['id']) echo 'selected'; ?>><?php echo htmlspecialchars($et['name']); ?></option>
@@ -880,18 +1141,18 @@ $selected_exam_id = isset($_GET['exam_id']) ? intval($_GET['exam_id']) : 0;
 
         <!-- Modern Card-Based Exams Layout -->
         <div class="card shadow-sm mb-4">
-            <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <div class="card-header">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">
+                    <h6 class="mb-0">
                         <i class="fas fa-clipboard-list me-2"></i>
                         My Exams
-                    </h5>
+                    </h6>
                     <div class="d-flex align-items-center">
-                        <span class="badge bg-white text-dark me-2">
+                        <span class="badge bg-secondary me-2">
                             <i class="fas fa-filter me-1"></i>
                             <?php echo count($teacher_exams); ?> exams
                         </span>
-                        <button class="btn btn-sm btn-outline-light" onclick="toggleView()">
+                        <button class="btn btn-sm btn-outline-secondary" onclick="toggleView()">
                             <i class="fas fa-th-large" id="viewIcon"></i>
                         </button>
                     </div>
@@ -909,11 +1170,11 @@ $selected_exam_id = isset($_GET['exam_id']) ? intval($_GET['exam_id']) : 0;
                     </div>
         <?php else: ?>
                     <!-- Card View (Default) -->
-                    <div id="cardView" class="row g-3">
+                    <div id="cardView" class="row g-2">
                         <?php foreach ($teacher_exams as $index => $exam): ?>
                             <div class="col-md-6 col-lg-4">
-                                <div class="card h-100 border-0 shadow-sm hover-lift <?php if ($selected_exam_id == $exam['id']) echo 'border-primary border-3'; ?>">
-                                    <div class="card-header bg-light border-0">
+                                <div class="card h-100 border-0 shadow-sm <?php if ($selected_exam_id == $exam['id']) echo 'border-primary border-2'; ?>">
+                                    <div class="card-header bg-light border-0 py-2">
                                         <div class="d-flex justify-content-between align-items-center">
                                             <span class="badge bg-primary">#<?php echo $index + 1; ?></span>
                                             <div class="dropdown">
@@ -927,13 +1188,13 @@ $selected_exam_id = isset($_GET['exam_id']) ? intval($_GET['exam_id']) : 0;
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="card-body">
-                                        <h6 class="card-title text-primary fw-bold mb-3">
+                                    <div class="card-body py-3">
+                                        <h6 class="card-title text-primary fw-bold mb-2">
                                             <i class="fas fa-file-alt me-2"></i>
                                             <?php echo htmlspecialchars($exam['title']); ?>
                                         </h6>
                                         
-                                        <div class="mb-3">
+                                        <div class="mb-2">
                                             <div class="d-flex align-items-center mb-2">
                                                 <div class="bg-success bg-opacity-10 rounded-circle p-2 me-2">
                                                     <i class="fas fa-chalkboard text-success"></i>
@@ -979,9 +1240,9 @@ $selected_exam_id = isset($_GET['exam_id']) ? intval($_GET['exam_id']) : 0;
                     <div id="tableView" class="d-none">
         <div class="table-responsive">
                             <table class="table table-hover">
-                                <thead style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                                <thead>
                     <tr>
-                                        <th class="text-center" style="width: 60px;">#</th>
+                                        <th class="text-center" style="width: 50px;">#</th>
                         <th>Title</th>
                         <th>Class</th>
                         <th>Subject</th>
@@ -1062,7 +1323,7 @@ $selected_exam_id = isset($_GET['exam_id']) ? intval($_GET['exam_id']) : 0;
                             <table class="table table-hover">
             <thead>
                 <tr>
-                                        <th class="text-center" style="width: 60px;">
+                                        <th class="text-center" style="width: 50px;">
                                             <i class="fas fa-hashtag"></i>
                                         </th>
                                         <th>
@@ -1071,7 +1332,7 @@ $selected_exam_id = isset($_GET['exam_id']) ? intval($_GET['exam_id']) : 0;
                                         <th>
                                             <i class="fas fa-user me-1"></i>Name
                                         </th>
-                                        <th style="width: 150px;">
+                                        <th style="width: 120px;">
                                             <i class="fas fa-star me-1"></i>Grade
                                         </th>
                                         <th>
@@ -1081,36 +1342,36 @@ $selected_exam_id = isset($_GET['exam_id']) ? intval($_GET['exam_id']) : 0;
             </thead>
             <tbody>
                 <?php foreach ($students as $i => $student): $sid = $student['id']; ?>
-                                    <tr class="hover-lift">
+                                    <tr>
                                         <td class="text-center fw-bold text-muted">
                                             <?php echo $i + 1; ?>
                                         </td>
                                         <td>
-                                            <span class="badge bg-secondary">
+                                            <span class="badge-id">
                                                 <i class="fas fa-id-card me-1"></i>
                                                 <?php echo htmlspecialchars($student['student_id']); ?>
                                             </span>
                                         </td>
                                         <td>
                                             <div class="fw-bold text-primary">
-                                                <i class="fas fa-user me-1"></i>
+                                                <i class="fas fa-user name-icon"></i>
                                                 <?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?>
                                             </div>
                                         </td>
                                         <td>
                                             <input type="number" 
                                                    name="grades[<?php echo $sid; ?>]" 
-                                                   class="form-control form-control-lg text-center fw-bold" 
+                                                   class="grade-input" 
                                                    min="0" 
-                                                   max="100" 
+                                                   max="20" 
+                                                   step="0.25"
                                                    value="<?php echo isset($grades[$sid]) ? (float)$grades[$sid]['marks_obtained'] : ''; ?>" 
-                                                   required
-                                                   style="font-size: 1.1rem;">
+                                                   required>
                                         </td>
                                         <td>
                                             <input type="text" 
                                                    name="remarks[<?php echo $sid; ?>]" 
-                                                   class="form-control" 
+                                                   class="remarks-input" 
                                                    value="<?php echo isset($grades[$sid]) ? htmlspecialchars($grades[$sid]['remarks']) : ''; ?>"
                                                    placeholder="Add remarks...">
                                         </td>
@@ -1119,13 +1380,13 @@ $selected_exam_id = isset($_GET['exam_id']) ? intval($_GET['exam_id']) : 0;
             </tbody>
         </table>
                         </div>
-                        <div class="d-flex justify-content-between align-items-center mt-4">
-                            <div class="text-muted">
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <div class="text-muted small">
                                 <i class="fas fa-info-circle me-1"></i>
-                                Grades range: 0-100
+                                Grades range: 0-20 (decimals allowed, e.g., 15.5)
                             </div>
-                            <button type="submit" class="btn btn-success btn-lg">
-                                <i class="fas fa-save me-2"></i>
+                            <button type="submit" class="btn btn-success save-btn">
+                                <i class="fas fa-save"></i>
                                 Save Grades
                             </button>
                         </div>
@@ -1134,6 +1395,45 @@ $selected_exam_id = isset($_GET['exam_id']) ? intval($_GET['exam_id']) : 0;
             </div>
 <?php endif; ?>
     </div>
+    <!-- Bootstrap JS Bundle with Popper -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Initialize Bootstrap components -->
+    <script>
+        // Update clock function
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { 
+                hour12: false, 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            const timeElement = document.getElementById('current-time');
+            if (timeElement) {
+                timeElement.textContent = timeString;
+            }
+        }
+
+        // Update clock every second
+        setInterval(updateClock, 1000);
+
+        // Initialize all Bootstrap dropdowns
+        var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'));
+        var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+            return new bootstrap.Dropdown(dropdownToggleEl);
+        });
+        
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+        
+        // Initialize popovers
+        var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+        var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+            return new bootstrap.Popover(popoverTriggerEl);
+        });
+    </script>
 </body>
 </html> 

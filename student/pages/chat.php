@@ -1,6 +1,6 @@
 <?php
-session_start();
-require_once '../../config/database.php';
+// session_start(); // Removed because session is already started in index.php
+require_once '../config/database.php';
 
 // Check if user is logged in and has student role
 if (!isset($_SESSION['user_id'])) {
@@ -74,7 +74,7 @@ $recent_chats = $stmt->fetchAll();
     <!-- SweetAlert2 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
     <!-- Custom CSS -->
-    <link href="../assets/css/style.css" rel="stylesheet">
+    <link href="assets/css/style.css" rel="stylesheet">
     
     <style>
         .chat-container {
@@ -127,106 +127,172 @@ $recent_chats = $stmt->fetchAll();
             overflow: hidden;
             text-overflow: ellipsis;
         }
+        
+        /* Enhanced Chat Styles */
+        .chat-messages-container {
+            height: 400px;
+            overflow-y: auto;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1rem;
+            border-radius: 0;
+        }
+        
+        .message-bubble {
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: flex-end;
+        }
+        
+        .message-bubble.sent {
+            justify-content: flex-end;
+        }
+        
+        .message-bubble.received {
+            justify-content: flex-start;
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 0.75rem 1rem;
+            border-radius: 18px;
+            position: relative;
+            word-wrap: break-word;
+        }
+        
+        .message-bubble.sent .message-content {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message-bubble.received .message-content {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .message-time {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            margin-top: 0.25rem;
+        }
+        
+        .message-bubble.sent .message-time {
+            text-align: right;
+        }
+        
+        .message-bubble.received .message-time {
+            text-align: left;
+        }
+        
+        .chat-input-container {
+            background: white;
+            border-top: 1px solid #e9ecef;
+            padding: 1rem;
+        }
+        
+        .chat-input-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .chat-input {
+            flex: 1;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            padding: 0.75rem 1rem;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+        
+        .chat-input:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
+        }
+        
+        .send-button {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .send-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .send-button:active {
+            transform: translateY(0);
+        }
+        
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 0;
+        }
+        
+        .typing-indicator {
+            display: none;
+            padding: 0.5rem 1rem;
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        .empty-chat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: rgba(255,255,255,0.7);
+        }
+        
+        .empty-chat i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* Custom scrollbar for chat */
+        .chat-messages-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .chat-messages-container::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+        }
+        
+        .chat-messages-container::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+        }
+        
+        .chat-messages-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.5);
+        }
     </style>
 </head>
 <body>
     <div class="container-fluid">
         <div class="row">
             <!-- Sidebar -->
-            <nav class="col-md-3 col-lg-2 d-md-block bg-dark sidebar collapse">
-                <div class="position-sticky pt-3">
-                    <div class="text-center mb-4">
-                        <h4 class="text-white mb-0">
-                            <i class="fas fa-user-graduate me-2"></i>
-                            Scratch E-School
-                        </h4>
-                        <small class="text-white-50">Student Portal</small>
-                        <p class="text-white-50 mt-2">Welcome, <?php echo htmlspecialchars($student['first_name']); ?></p>
-                    </div>
-                    
-                    <ul class="nav flex-column">
-                        <li class="nav-item">
-                            <a class="nav-link" href="dashboard.php">
-                                <i class="fas fa-tachometer-alt"></i>
-                                Dashboard
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link" href="schedule.php">
-                                <i class="fas fa-clock"></i>
-                                Schedule
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link" href="exams.php">
-                                <i class="fas fa-file-alt"></i>
-                                Exams
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link" href="grades.php">
-                                <i class="fas fa-chart-line"></i>
-                                Grades
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link" href="courses.php">
-                                <i class="fas fa-book"></i>
-                                Courses
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link" href="attendance.php">
-                                <i class="fas fa-clipboard-check"></i>
-                                Attendance
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link" href="payments.php">
-                                <i class="fas fa-credit-card"></i>
-                                Payments
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link" href="events.php">
-                                <i class="fas fa-calendar"></i>
-                                Events
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link active" href="chat.php">
-                                <i class="fas fa-comments"></i>
-                                Chat
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link" href="profile.php">
-                                <i class="fas fa-user"></i>
-                                Profile
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item mt-3">
-                            <a class="nav-link" href="../../logout.php">
-                                <i class="fas fa-sign-out-alt"></i>
-                                Logout
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            </nav>
+            <!-- Removed sidebar navigation for chat.php as requested -->
 
             <!-- Main Content -->
-            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+            <main class="col-md-9 col-lg-10  ">
                 <div class="pt-3 pb-2 mb-3">
                     <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
                         <h1 class="h2">Chat with Teachers</h1>
@@ -302,7 +368,7 @@ $recent_chats = $stmt->fetchAll();
                     <!-- Chat Window -->
                     <div class="col-md-8">
                         <div class="card">
-                            <div class="card-header">
+                            <div class="card-header chat-header">
                                 <div id="chatHeader" class="d-flex align-items-center">
                                     <div class="flex-grow-1">
                                         <h5 class="mb-0">
@@ -325,13 +391,14 @@ $recent_chats = $stmt->fetchAll();
             </main>
         </div>
     </div>
-هي 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Custom JS -->
+    <script src="assets/js/script.js"></script>
     
     <script>
         $(document).ready(function() {
@@ -359,27 +426,171 @@ $recent_chats = $stmt->fetchAll();
                             <i class="fas fa-chalkboard-teacher me-2"></i>
                             ${teacherName}
                         </h5>
-                        <small class="text-muted">Click to open chat window</small>
+                        <small class="text-muted">Chatting with ${teacherName}</small>
                     </div>
-                    <button class="btn btn-primary btn-sm" onclick="openChatWindow(${teacherId}, ${userId}, '${teacherName}')">
-                        <i class="fas fa-external-link-alt me-1"></i>
-                        Open Chat
-                    </button>
                 `);
                 
-                // Update chat window
-                $('#chatWindow').html(`
-                    <div class="text-center">
-                        <i class="fas fa-chalkboard-teacher fa-3x text-primary mb-3"></i>
-                        <h5>${teacherName}</h5>
-                        <p class="text-muted">Click "Open Chat" to start a conversation</p>
-                        <button class="btn btn-primary" onclick="openChatWindow(${teacherId}, ${userId}, '${teacherName}')">
-                            <i class="fas fa-comments me-2"></i>
-                            Open Chat Window
-                        </button>
-                    </div>
-                `);
+                // Load chat messages inline
+                loadChatMessages(teacherId, userId, teacherName);
             });
+
+            // Function to load chat messages inline
+            function loadChatMessages(teacherId, userId, teacherName) {
+                // Show loading spinner
+                $('#chatWindow').html('<div class="text-center p-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>');
+                // Get or create chat room via AJAX
+                $.ajax({
+                    url: 'api/chat_actions.php',
+                    type: 'POST',
+                    data: {
+                        action: 'get_or_create_room',
+                        teacher_id: teacherId
+                    },
+                    success: function(response) {
+                        if (response.success && response.room_id) {
+                            renderChatUI(response.room_id, teacherId, userId, teacherName);
+                        } else {
+                            $('#chatWindow').html('<div class="alert alert-danger">Could not open chat room.</div>');
+                        }
+                    },
+                    error: function() {
+                        $('#chatWindow').html('<div class="alert alert-danger">Failed to load chat room.</div>');
+                    }
+                });
+            }
+
+            // Render chat UI and load messages
+            function renderChatUI(roomId, teacherId, userId, teacherName) {
+                var chatHtml = `
+                    <div class="chat-messages-container" id="chatMessagesContainer">
+                        <div class="empty-chat">
+                            <i class="fas fa-comments"></i>
+                            <p>Start a conversation with ${teacherName}</p>
+                        </div>
+                    </div>
+                    <div class="chat-input-container">
+                        <form id="chatSendForm">
+                            <div class="chat-input-group">
+                                <input type="text" class="chat-input" id="chatMessageInput" placeholder="Type your message..." autocomplete="off">
+                                <button class="send-button" type="submit">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                `;
+                $('#chatWindow').html(chatHtml);
+                loadMessages(roomId);
+                
+                // Handle send
+                $('#chatSendForm').off('submit').on('submit', function(e) {
+                    e.preventDefault();
+                    var message = $('#chatMessageInput').val().trim();
+                    if (!message) return;
+                    
+                    // Show typing indicator
+                    showTypingIndicator();
+                    
+                    $.ajax({
+                        url: 'api/chat_actions.php',
+                        type: 'POST',
+                        data: {
+                            action: 'send_message',
+                            room_id: roomId,
+                            message: message,
+                            message_type: 'text'
+                        },
+                        success: function(resp) {
+                            if (resp.success) {
+                                $('#chatMessageInput').val('');
+                                loadMessages(roomId, true);
+                                hideTypingIndicator();
+                            }
+                        },
+                        error: function() {
+                            hideTypingIndicator();
+                            showError('Failed to send message');
+                        }
+                    });
+                });
+                
+                // Poll for new messages every 10s
+                if (window.chatPollInterval) clearInterval(window.chatPollInterval);
+                window.chatPollInterval = setInterval(function() {
+                    loadMessages(roomId, true);
+                }, 10000);
+            }
+
+            // Load messages for a room
+            function loadMessages(roomId, scrollBottom) {
+                $.ajax({
+                    url: 'api/chat_actions.php',
+                    type: 'POST',
+                    data: {
+                        action: 'get_messages',
+                        room_id: roomId
+                    },
+                    success: function(resp) {
+                        if (resp.success && resp.messages) {
+                            var html = '';
+                            if (resp.messages.length === 0) {
+                                html = `
+                                    <div class="empty-chat">
+                                        <i class="fas fa-comments"></i>
+                                        <p>No messages yet. Start the conversation!</p>
+                                    </div>
+                                `;
+                            } else {
+                                resp.messages.forEach(function(msg) {
+                                    var isMe = msg.sender_id == <?php echo (int)$user_id; ?>;
+                                    var messageClass = isMe ? 'sent' : 'received';
+                                    var timeStr = new Date(msg.created_at).toLocaleTimeString('en-US', {
+                                        hour: '2-digit',
+                                        minute: '2-digit'
+                                    });
+                                    
+                                    html += `
+                                        <div class="message-bubble ${messageClass}">
+                                            <div class="message-content">
+                                                <div>${msg.message}</div>
+                                                <div class="message-time">${timeStr}</div>
+                                            </div>
+                                        </div>
+                                    `;
+                                });
+                            }
+                            $('#chatMessagesContainer').html(html);
+                            if (scrollBottom) {
+                                var container = document.getElementById('chatMessagesContainer');
+                                if (container) container.scrollTop = container.scrollHeight;
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Show typing indicator
+            function showTypingIndicator() {
+                var typingHtml = `
+                    <div class="message-bubble received">
+                        <div class="message-content">
+                            <div class="typing-indicator">
+                                <i class="fas fa-circle"></i>
+                                <i class="fas fa-circle"></i>
+                                <i class="fas fa-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                $('#chatMessagesContainer').append(typingHtml);
+                var container = document.getElementById('chatMessagesContainer');
+                if (container) container.scrollTop = container.scrollHeight;
+            }
+            
+            // Hide typing indicator
+            function hideTypingIndicator() {
+                $('.typing-indicator').parent().parent().remove();
+            }
 
             // Auto-refresh unread counts every 30 seconds
             setInterval(function() {
@@ -387,15 +598,9 @@ $recent_chats = $stmt->fetchAll();
             }, 30000);
         });
 
-        function openChatWindow(teacherId, userId, teacherName) {
-            var windowFeatures = 'width=800,height=600,scrollbars=yes,resizable=yes';
-            var chatUrl = `../../teacher/parent_chat_window.php?student_id=<?php echo $student['id']; ?>&user_id=<?php echo $user_id; ?>&student_name=<?php echo urlencode($student['first_name'] . ' ' . $student['last_name']); ?>&teacher_id=${teacherId}&teacher_user_id=${userId}&teacher_name=${encodeURIComponent(teacherName)}`;
-            window.open(chatUrl, 'chatWindow', windowFeatures);
-        }
-
         function refreshUnreadCounts() {
             $.ajax({
-                url: '../api/chat_actions.php',
+                url: 'api/chat_actions.php',
                 type: 'POST',
                 data: { 
                     action: 'get_unread_counts'

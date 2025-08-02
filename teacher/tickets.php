@@ -16,6 +16,14 @@ $stmt = $pdo->prepare('SELECT t.*, u.first_name, u.last_name, u.email FROM teach
 $stmt->execute([$user_id]);
 $teacher = $stmt->fetch(PDO::FETCH_ASSOC);
 
+// Get unread messages count
+$unread_messages = 0;
+if ($teacher) {
+    $stmt = $pdo->prepare('SELECT COUNT(cm.id) as cnt FROM chat_room_participants crp JOIN chat_rooms cr ON crp.room_id = cr.id JOIN chat_messages cm ON cm.room_id = cr.id WHERE crp.user_id = ? AND cm.is_read = 0 AND cm.sender_id != ?');
+    $stmt->execute([$user_id, $user_id]);
+    $unread_messages = $stmt->fetchColumn();
+}
+
 $page_title = 'Tickets';
 
 // جلب جميع التذاكر التي أنشأها هذا المعلم
@@ -432,8 +440,6 @@ $categories = $pdo->query('SELECT id, name FROM ticket_categories ORDER BY name'
         }
         
         .table thead th {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
             border: none;
             font-weight: 600;
             text-transform: uppercase;
@@ -500,29 +506,303 @@ $categories = $pdo->query('SELECT id, name FROM ticket_categories ORDER BY name'
             letter-spacing: 0.5px;
         }
         
-        /* Floating Action Button */
-        .fab {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        /* Modern Dashboard Header */
+        .dashboard-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            border-radius: 15px;
+            padding: 30px;
             color: white;
+            box-shadow: 0 8px 25px rgba(44, 62, 80, 0.15);
+            margin-bottom: 30px;
+        }
+        
+        .dashboard-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: white;
+        }
+        
+        .dashboard-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 0;
+        }
+        
+        .current-time {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #3498db;
+            margin-bottom: 5px;
+        }
+        
+        .current-date {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Modern Statistics Cards */
+        .stats-card {
+            background: white;
+            border-radius: 6px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            height: 140px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        
+        .stats-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+        }
+        
+        .primary-gradient {
+            --gradient-start: #667eea;
+            --gradient-end: #764ba2;
+        }
+        
+        .success-gradient {
+            --gradient-start: #11998e;
+            --gradient-end: #38ef7d;
+        }
+        
+        .warning-gradient {
+            --gradient-start: #f093fb;
+            --gradient-end: #f5576c;
+        }
+        
+        .info-gradient {
+            --gradient-start: #4facfe;
+            --gradient-end: #00f2fe;
+        }
+        
+        .stats-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 24px;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-            transition: all 0.3s ease;
-            z-index: 1000;
+            color: white;
+            font-size: 20px;
+            margin-right: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            flex-shrink: 0;
         }
         
-        .fab:hover {
-            transform: scale(1.1) rotate(90deg);
-            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+        .stats-content {
+            flex: 1;
         }
+        
+        .stats-number {
+            font-size: 28px;
+            font-weight: 700;
+            color: #2d3748;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+        
+        .stats-label {
+            font-size: 13px;
+            color: #718096;
+            font-weight: 600;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .stats-trend {
+            display: flex;
+            align-items: center;
+            font-size: 11px;
+            color: #a0aec0;
+            font-weight: 500;
+        }
+        
+        .stats-trend i {
+            margin-right: 6px;
+            font-size: 10px;
+        }
+
+        /* Modern Content Cards */
+        .content-card {
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        
+        .content-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        
+        .card-header-modern {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 20px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+        }
+        
+        .header-left i {
+            font-size: 20px;
+            margin-right: 12px;
+            color: #3498db;
+        }
+        
+        .header-left h3 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: white;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+        }
+        
+        .btn-modern {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+        
+        .btn-modern:hover {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .btn-modern i {
+            margin-right: 6px;
+            font-size: 10px;
+        }
+        
+        .card-body-modern {
+            padding: 25px;
+        }
+
+        /* Enhanced Table Styles */
+        .table {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 0;
+        }
+        
+        .table thead th {
+
+            border: none;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 0.85rem;
+            padding: 0.5rem 0.75rem;
+            vertical-align: middle;
+        }
+        
+        .table tbody tr {
+            transition: background 0.15s ease;
+        }
+        
+        .table tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .table tbody td {
+            padding: 0.4rem 0.75rem;
+            font-size: 0.9rem;
+            vertical-align: middle;
+            border-top: 1px solid #f1f3f4;
+        }
+
+        /* Ticket Specific Styles */
+        .ticket-row {
+            transition: all 0.3s ease;
+        }
+        
+        .ticket-row:hover {
+            background: rgba(102, 126, 234, 0.05) !important;
+            transform: scale(1.01);
+        }
+        
+        .ticket-number {
+            background: #f8f9fa;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #a0aec0;
+        }
+        
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+            color: #cbd5e0;
+        }
+        
+        .empty-state h4 {
+            margin: 0 0 15px 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #718096;
+        }
+        
+        .empty-state p {
+            margin: 0 0 25px 0;
+            font-size: 16px;
+            color: #a0aec0;
+            line-height: 1.5;
+        }
+        
+
         
         /* Responsive Enhancements */
         @media (max-width: 768px) {
@@ -587,8 +867,69 @@ $categories = $pdo->query('SELECT id, name FROM ticket_categories ORDER BY name'
         <header class="small-header">
             <div class="header-content">
                 <h4 class="header-title">Teacher Portal</h4>
-                <div class="header-info">
-                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
+                <div class="header-info d-flex align-items-center">
+                    <a href="parent_chat.php" class="text-white text-decoration-none me-3 position-relative">
+                        <div class="notification-icon">
+                            <i class="fas fa-bell"></i>
+                            <?php if ($unread_messages > 0): ?>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem; padding: 0.2em 0.5em;">
+                                    <?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-white text-decoration-none dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="min-width: 240px; border: none; border-radius: 10px; overflow: hidden;" aria-labelledby="userDropdown">
+                            <li>
+                                <div class="px-4 py-3 border-bottom">
+                                    <h6 class="mb-0 fw-bold"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h6>
+                                    <small class="text-muted"><?php echo htmlspecialchars($teacher['email']); ?></small>
+                                </div>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="profile.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-user fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">My Profile</span>
+                                        <small class="text-muted">View your personal info</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="parent_chat.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-comments fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Parent Chat</span>
+                                        <small class="text-muted">Message with parents</small>
+                                    </div>
+                                    <?php if ($unread_messages > 0): ?>
+                                        <span class="ms-auto badge bg-danger rounded-pill"><?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?></span>
+                                    <?php endif; ?>
+                                </a>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="../logout.php">
+                                    <div class="icon-circle bg-light text-danger me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-sign-out-alt fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Logout</span>
+                                        <small class="text-muted">Sign out of your account</small>
+                                    </div>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </header>
@@ -680,161 +1021,209 @@ $categories = $pdo->query('SELECT id, name FROM ticket_categories ORDER BY name'
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="tickets.php">
+                        <a class="nav-link active" href="tickets.php">
                             <i class="fas fa-ticket-alt"></i>
                             <span>Support Tickets</span>
                         </a>
                     </li>
                     
-                    <!-- Account -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-user-circle me-2"></i>
-                            Account
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="profile.php">
-                            <i class="fas fa-user-cog"></i>
-                            <span>Profile</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="../logout.php">
-                            <i class="fas fa-sign-out-alt"></i>
-                            <span>Logout</span>
-                        </a>
-                    </li>
+                   
                 </ul>
             </div>
         </nav>
 
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-            <div class="pt-3 pb-2 mb-3">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
-                    <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
-                        <div class="btn-group me-2">
-                            <span class="text-muted"><?php echo date('l, F j, Y'); ?></span>
+
+            <!-- Statistics Cards Row -->
+            <div class="row mb-4 mt-4">
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card primary-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-ticket-alt"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo count($tickets); ?></div>
+                            <div class="stats-label">Total Tickets</div>
+                            <div class="stats-trend">
+                                <i class="fas fa-chart-line"></i>
+                                <span>All Time</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card success-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo count(array_filter($tickets, function($t) { return $t['status'] === 'resolved'; })); ?></div>
+                            <div class="stats-label">Resolved</div>
+                            <div class="stats-trend">
+                                <i class="fas fa-arrow-up"></i>
+                                <span>Completed</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card warning-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo count(array_filter($tickets, function($t) { return $t['status'] === 'open'; })); ?></div>
+                            <div class="stats-label">Open</div>
+                            <div class="stats-trend">
+                                <i class="fas fa-exclamation"></i>
+                                <span>Pending</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stats-card info-gradient">
+                        <div class="stats-icon">
+                            <i class="fas fa-spinner"></i>
+                        </div>
+                        <div class="stats-content">
+                            <div class="stats-number"><?php echo count(array_filter($tickets, function($t) { return $t['status'] === 'in_progress'; })); ?></div>
+                            <div class="stats-label">In Progress</div>
+                            <div class="stats-trend">
+                                <i class="fas fa-cog"></i>
+                                <span>Working</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <!-- Add Create Ticket Button here -->
-            <div class="mb-3 d-flex justify-content-end">
-                <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#newTicketModal">
-                    <i class="fas fa-plus"></i> Create Ticket
-                </button>
-            </div>
-            <!-- PAGE CONTENT STARTS HERE -->
-            <?php if (!empty($error)): ?>
-                <div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div>
-            <?php endif; ?>
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <i class="fas fa-list"></i> Tickets List
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-striped">
-                            <thead>
-                                <tr>
-                                    <th>Ticket #</th>
-                                    <th>Title</th>
-                                    <th>Category</th>
-                                    <th>Priority</th>
-                                    <th>Status</th>
-                                    <th>Created</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($tickets as $ticket): ?>
-                                <tr>
-                                    <td><code><?php echo htmlspecialchars($ticket['ticket_number']); ?></code></td>
-                                    <td><?php echo htmlspecialchars($ticket['title']); ?></td>
-                                    <td><?php echo htmlspecialchars($ticket['category_name']); ?></td>
-                                    <td>
-                                        <span class="badge bg-<?php
-                                            switch($ticket['priority']) {
-                                                case 'urgent': echo 'danger'; break;
-                                                case 'high': echo 'warning'; break;
-                                                case 'medium': echo 'info'; break;
-                                                default: echo 'secondary';
-                                            }
-                                        ?>"><?php echo ucfirst($ticket['priority']); ?></span>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-<?php
-                                            switch($ticket['status']) {
-                                                case 'open': echo 'primary'; break;
-                                                case 'in_progress': echo 'warning'; break;
-                                                case 'resolved': echo 'success'; break;
-                                                case 'closed': echo 'secondary'; break;
-                                                default: echo 'light';
-                                            }
-                                        ?>"><?php echo ucfirst(str_replace('_', ' ', $ticket['status'])); ?></span>
-                                    </td>
-                                    <td><?php echo htmlspecialchars($ticket['created_at']); ?></td>
-                                    <td>
-                                        <a href="ticket_view.php?id=<?php echo $ticket['id']; ?>" class="btn btn-sm btn-outline-primary">
-                                            <i class="fas fa-eye"></i> View
-                                        </a>
-                                    </td>
-                                </tr>
-                                <?php endforeach; ?>
-                                <?php if (empty($tickets)): ?>
-                                <tr><td colspan="7" class="text-center text-muted">No tickets found.</td></tr>
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-            <!-- Modal إنشاء تذكرة جديدة -->
-            <div class="modal fade" id="newTicketModal" tabindex="-1">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <form method="post">
-                            <div class="modal-header">
-                                <h5 class="modal-title">New Ticket</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <input type="hidden" name="new_ticket" value="1">
-                                <div class="mb-3">
-                                    <label for="title" class="form-label">Title</label>
-                                    <input type="text" class="form-control" id="title" name="title" required>
+
+            <!-- Main Content Grid -->
+            <div class="row">
+                <!-- Tickets List -->
+                <div class="col-12 mb-4">
+                    <div class="content-card">
+                        <div class="card-header-modern">
+                            <div class="header-content">
+                                <div class="header-left">
+                                    <i class="fas fa-list"></i>
+                                    <h3>Tickets Management</h3>
                                 </div>
-                                <div class="mb-3">
-                                    <label for="category_id" class="form-label">Category</label>
-                                    <select class="form-control" id="category_id" name="category_id" required>
-                                        <option value="">Select Category</option>
-                                        <?php foreach ($categories as $cat): ?>
-                                            <option value="<?php echo $cat['id']; ?>"><?php echo htmlspecialchars($cat['name']); ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="priority" class="form-label">Priority</label>
-                                    <select class="form-control" id="priority" name="priority" required>
-                                        <option value="low">Low</option>
-                                        <option value="medium">Medium</option>
-                                        <option value="high">High</option>
-                                        <option value="urgent">Urgent</option>
-                                    </select>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="description" class="form-label">Description</label>
-                                    <textarea class="form-control" id="description" name="description" rows="4" required></textarea>
+                                <div class="header-right">
+                                    <button type="button" class="btn-modern" data-bs-toggle="modal" data-bs-target="#newTicketModal">
+                                        <i class="fas fa-plus"></i>
+                                        Create New Ticket
+                                    </button>
                                 </div>
                             </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                <button type="submit" class="btn btn-primary">Create Ticket</button>
-                            </div>
-                        </form>
+                        </div>
+                        <div class="card-body-modern">
+                            <?php if (!empty($error)): ?>
+                                <div class="alert alert-danger">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <?php echo htmlspecialchars($error); ?>
+                                </div>
+                            <?php endif; ?>
+                            
+                            <?php if (!empty($tickets)): ?>
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th><i class="fas fa-hashtag me-1"></i>Ticket #</th>
+                                                <th><i class="fas fa-heading me-1"></i>Title</th>
+                                                <th><i class="fas fa-tag me-1"></i>Category</th>
+                                                <th><i class="fas fa-exclamation-triangle me-1"></i>Priority</th>
+                                                <th><i class="fas fa-info-circle me-1"></i>Status</th>
+                                                <th><i class="fas fa-calendar me-1"></i>Created</th>
+                                                <th><i class="fas fa-cogs me-1"></i>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($tickets as $ticket): ?>
+                                            <tr class="ticket-row">
+                                                <td>
+                                                    <code class="ticket-number"><?php echo htmlspecialchars($ticket['ticket_number']); ?></code>
+                                                </td>
+                                                <td>
+                                                    <strong><?php echo htmlspecialchars($ticket['title']); ?></strong>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-secondary"><?php echo htmlspecialchars($ticket['category_name']); ?></span>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-<?php
+                                                        switch($ticket['priority']) {
+                                                            case 'urgent': echo 'danger'; break;
+                                                            case 'high': echo 'warning'; break;
+                                                            case 'medium': echo 'info'; break;
+                                                            default: echo 'secondary';
+                                                        }
+                                                    ?>">
+                                                        <i class="fas fa-<?php
+                                                            switch($ticket['priority']) {
+                                                                case 'urgent': echo 'fire'; break;
+                                                                case 'high': echo 'exclamation-triangle'; break;
+                                                                case 'medium': echo 'info-circle'; break;
+                                                                default: echo 'minus-circle';
+                                                            }
+                                                        ?> me-1"></i>
+                                                        <?php echo ucfirst($ticket['priority']); ?>
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-<?php
+                                                        switch($ticket['status']) {
+                                                            case 'open': echo 'primary'; break;
+                                                            case 'in_progress': echo 'warning'; break;
+                                                            case 'resolved': echo 'success'; break;
+                                                            case 'closed': echo 'secondary'; break;
+                                                            default: echo 'light';
+                                                        }
+                                                    ?>">
+                                                        <i class="fas fa-<?php
+                                                            switch($ticket['status']) {
+                                                                case 'open': echo 'folder-open'; break;
+                                                                case 'in_progress': echo 'spinner'; break;
+                                                                case 'resolved': echo 'check-circle'; break;
+                                                                case 'closed': echo 'times-circle'; break;
+                                                                default: echo 'question-circle';
+                                                            }
+                                                        ?> me-1"></i>
+                                                        <?php echo ucfirst(str_replace('_', ' ', $ticket['status'])); ?>
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-clock me-1"></i>
+                                                        <?php echo date('M j, Y', strtotime($ticket['created_at'])); ?>
+                                                    </small>
+                                                </td>
+                                                <td>
+                                                    <a href="ticket_view.php?id=<?php echo $ticket['id']; ?>" class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-eye me-1"></i> View
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            <?php else: ?>
+                                <div class="empty-state">
+                                    <i class="fas fa-ticket-alt"></i>
+                                    <h4>No tickets found</h4>
+                                    <p>You haven't created any support tickets yet. Click the "Create New Ticket" button to get started.</p>
+                                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newTicketModal">
+                                        <i class="fas fa-plus me-1"></i> Create Your First Ticket
+                                    </button>
+                                </div>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -842,7 +1231,97 @@ $categories = $pdo->query('SELECT id, name FROM ticket_categories ORDER BY name'
     </div>
 </div>
 
+<!-- Modern New Ticket Modal -->
+<div class="modal fade" id="newTicketModal" tabindex="-1" aria-labelledby="newTicketModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-bottom: none;">
+                <h5 class="modal-title" id="newTicketModalLabel">
+                    <i class="fas fa-plus-circle me-2"></i>Create New Support Ticket
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post">
+                <div class="modal-body" style="padding: 2rem;">
+                    <input type="hidden" name="new_ticket" value="1">
+                    
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="title" class="form-label fw-bold">
+                                <i class="fas fa-heading me-1 text-primary"></i>Ticket Title
+                            </label>
+                            <input type="text" class="form-control form-control-lg" id="title" name="title" 
+                                   placeholder="Enter a descriptive title for your ticket" required>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="category_id" class="form-label fw-bold">
+                                <i class="fas fa-tag me-1 text-primary"></i>Category
+                            </label>
+                            <select class="form-select form-select-lg" id="category_id" name="category_id" required>
+                                <option value="">Select Category</option>
+                                <?php foreach ($categories as $cat): ?>
+                                    <option value="<?php echo $cat['id']; ?>"><?php echo htmlspecialchars($cat['name']); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="priority" class="form-label fw-bold">
+                                <i class="fas fa-exclamation-triangle me-1 text-primary"></i>Priority Level
+                            </label>
+                            <select class="form-select form-select-lg" id="priority" name="priority" required>
+                                <option value="low">🟢 Low Priority</option>
+                                <option value="medium">🟡 Medium Priority</option>
+                                <option value="high">🟠 High Priority</option>
+                                <option value="urgent">🔴 Urgent</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-12">
+                            <label for="description" class="form-label fw-bold">
+                                <i class="fas fa-align-left me-1 text-primary"></i>Description
+                            </label>
+                            <textarea class="form-control" id="description" name="description" rows="5" 
+                                      placeholder="Please provide detailed information about your issue or request..." required></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid #e9ecef; padding: 1.5rem;">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
+                        <i class="fas fa-plus me-1"></i> Create Ticket
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Initialize Bootstrap components -->
+<script>
+    // Initialize all Bootstrap dropdowns
+    var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'));
+    var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+        return new bootstrap.Dropdown(dropdownToggleEl);
+    });
+    
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Initialize popovers
+    var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+    var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+        return new bootstrap.Popover(popoverTriggerEl);
+    });
+</script>
 
 <script>
     // Add keyboard shortcuts
@@ -912,21 +1391,7 @@ $categories = $pdo->query('SELECT id, name FROM ticket_categories ORDER BY name'
         });
     }
     
-    // Show/hide floating action button based on scroll
-    window.addEventListener('scroll', function() {
-        const fab = document.querySelector('.fab');
-        if (window.scrollY > 300) {
-            fab.style.display = 'flex';
-        } else {
-            fab.style.display = 'none';
-        }
-    });
-    
-    // Initialize floating action button
-    document.addEventListener('DOMContentLoaded', function() {
-        const fab = document.querySelector('.fab');
-        fab.style.display = 'none';
-    });
+
     
     // Add smooth animations for cards
     const observerOptions = {
@@ -989,11 +1454,52 @@ $categories = $pdo->query('SELECT id, name FROM ticket_categories ORDER BY name'
         }
     `;
     document.head.appendChild(style);
+
+    // Real-time clock update
+    function updateClock() {
+        const now = new Date();
+        const timeString = now.toLocaleTimeString('en-US', { 
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+        
+        // Update the current time element
+        const currentTimeElement = document.getElementById('current-time');
+        if (currentTimeElement) {
+            currentTimeElement.textContent = timeString;
+        }
+    }
+    
+    // Update clock every second
+    setInterval(updateClock, 1000);
+    updateClock(); // Initial call
+
+    // Enhanced dashboard stats animation
+    document.querySelectorAll('.stats-card').forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(30px)';
+        card.style.transition = 'all 0.6s ease';
+        
+        setTimeout(() => {
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 200);
+    });
+
+    // Add hover effects to ticket rows
+    document.querySelectorAll('.ticket-row').forEach(row => {
+        row.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateX(5px)';
+            this.style.transition = 'all 0.3s ease';
+        });
+        
+        row.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateX(0)';
+        });
+    });
 </script>
 
-<!-- Floating Action Button -->
-<div class="fab" onclick="scrollToTop()" title="Scroll to Top">
-    <i class="fas fa-arrow-up"></i>
-</div>
+
 </body>
 </html> 

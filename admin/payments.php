@@ -146,7 +146,7 @@ foreach ($payments as $payment) {
     <div class="col-md-3">
         <div class="card stats-card">
             <div class="card-body text-center">
-                <h3><?php echo number_format($total_payments, 2); ?></h3>
+                <h3>DTN <?php echo number_format($total_payments, 2); ?></h3>
                 <p>Total Payments</p>
             </div>
         </div>
@@ -154,7 +154,7 @@ foreach ($payments as $payment) {
     <div class="col-md-3">
         <div class="card stats-card" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
             <div class="card-body text-center">
-                <h3><?php echo number_format($total_paid, 2); ?></h3>
+                <h3>DTN <?php echo number_format($total_paid, 2); ?></h3>
                 <p>Total Paid</p>
             </div>
         </div>
@@ -162,7 +162,7 @@ foreach ($payments as $payment) {
     <div class="col-md-3">
         <div class="card stats-card" style="background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);">
             <div class="card-body text-center">
-                <h3><?php echo number_format($total_pending, 2); ?></h3>
+                <h3>DTN <?php echo number_format($total_pending, 2); ?></h3>
                 <p>Pending</p>
             </div>
         </div>
@@ -170,7 +170,7 @@ foreach ($payments as $payment) {
     <div class="col-md-3">
         <div class="card stats-card" style="background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%);">
             <div class="card-body text-center">
-                <h3><?php echo number_format($total_overdue, 2); ?></h3>
+                <h3>DTN <?php echo number_format($total_overdue, 2); ?></h3>
                 <p>Overdue</p>
             </div>
         </div>
@@ -213,7 +213,7 @@ foreach ($payments as $payment) {
                                 <option value="<?php echo $category['id']; ?>" 
                                         data-amount="<?php echo $category['amount']; ?>"
                                         <?php echo ($edit_payment && $edit_payment['payment_category_id'] == $category['id']) ? 'selected' : ''; ?>>
-                                    <?php echo htmlspecialchars($category['name'] . ' - $' . number_format($category['amount'], 2)); ?>
+                                    <?php echo htmlspecialchars($category['name'] . ' - DTN ' . number_format($category['amount'], 2)); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -323,7 +323,7 @@ foreach ($payments as $payment) {
                                         <small class="text-muted"><?php echo $payment['student_number'] . ' - ' . $payment['class_name']; ?></small>
                                     </td>
                                     <td><?php echo htmlspecialchars($payment['category_name']); ?></td>
-                                    <td>$<?php echo number_format($payment['amount'], 2); ?></td>
+                                    <td>DTN <?php echo number_format($payment['amount'], 2); ?></td>
                                     <td><?php echo date('M j, Y', strtotime($payment['payment_date'])); ?></td>
                                     <td><?php echo date('M j, Y', strtotime($payment['due_date'])); ?></td>
                                     <td>

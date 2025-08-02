@@ -36,6 +36,14 @@ $stmt = $pdo->prepare("
 $stmt->execute([$user_id]);
 $teacher = $stmt->fetch();
 
+// Get unread messages count
+$unread_messages = 0;
+if ($teacher) {
+    $stmt = $pdo->prepare('SELECT COUNT(cm.id) as cnt FROM chat_room_participants crp JOIN chat_rooms cr ON crp.room_id = cr.id JOIN chat_messages cm ON cm.room_id = cr.id WHERE crp.user_id = ? AND cm.is_read = 0 AND cm.sender_id != ?');
+    $stmt->execute([$user_id, $user_id]);
+    $unread_messages = $stmt->fetchColumn();
+}
+
 $page_title = 'Exams Management';
 $active_page = 'exams';
 
@@ -366,39 +374,99 @@ $exam_schedules = $stmt->fetchAll();
             opacity: 0.9;
         }
         
-        /* Enhanced Card Styles */
-        .card {
-            backdrop-filter: blur(10px);
-            background: rgba(255, 255, 255, 0.95);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        
-        .card-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        /* Modern Dashboard Header */
+        .dashboard-header {
+            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
             color: white;
-            border-bottom: none;
-            border-radius: 0.5rem 0.5rem 0 0 !important;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
         
-        /* Enhanced Button Styles */
-        .btn {
-            border-radius: 12px;
-            font-weight: 500;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            font-size: 12px;
-            padding: 10px 20px;
+        .dashboard-header h2 {
+            margin: 0;
+            font-weight: 700;
+            font-size: 1.5rem;
         }
         
-        .btn-outline-primary {
-            border-color: #667eea;
-            color: #667eea;
+        .dashboard-header .clock {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: rgba(255,255,255,0.9);
         }
         
-        .btn-outline-primary:hover {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-color: transparent;
+        .dashboard-header .date {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.8);
+        }
+        
+        /* Statistics Cards Row */
+        .stats-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .stats-card:hover {
             transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .stats-card .number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stats-card .label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            font-weight: 500;
+        }
+        
+        /* Modern Content Cards */
+        .content-card {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        
+        .content-card .card-header {
+            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            border: none;
+            font-weight: 600;
+        }
+        
+        .content-card .card-body {
+            padding: 1.5rem;
+        }
+        
+        /* Professional Button Styles */
+        .btn {
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            transition: all 0.2s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            border: none;
         }
         
         .btn-outline-success {
@@ -407,57 +475,71 @@ $exam_schedules = $stmt->fetchAll();
         }
         
         .btn-outline-success:hover {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
+            background: #28a745;
+            border-color: #28a745;
         }
         
-        .btn-outline-warning {
-            border-color: #ffc107;
-            color: #ffc107;
-        }
-        
-        .btn-outline-warning:hover {
-            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
-        }
-        
-        .btn-outline-info {
-            border-color: #17a2b8;
-            color: #17a2b8;
-        }
-        
-        .btn-outline-info:hover {
-            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
-        }
-        
-        /* Enhanced Table Styles */
+        /* Cool Compact Table Styles */
         .table {
-            border-radius: 12px;
+            border-radius: 6px;
             overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 8px rgba(44,62,80,0.07);
+            margin-bottom: 0;
         }
         
         .table thead th {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
             border: none;
-            font-weight: 600;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            font-size: 12px;
+            letter-spacing: 0.5px;
+            font-size: 0.85rem;
+            padding: 0.5rem 0.75rem;
+            vertical-align: middle;
         }
         
         .table tbody tr {
-            transition: all 0.3s ease;
+            transition: background 0.15s ease;
         }
         
         .table tbody tr:hover {
-            background: rgba(102, 126, 234, 0.1);
-            transform: scale(1.01);
+            background: #f8f9fa;
+        }
+        
+        .table tbody td {
+            padding: 0.4rem 0.75rem;
+            font-size: 0.9rem;
+            vertical-align: middle;
+            border-top: 1px solid #f1f3f4;
+        }
+        
+        .badge {
+            border-radius: 4px;
+            padding: 0.3em 0.6em;
+            font-weight: 600;
+            font-size: 0.8em;
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        
+        .empty-state h5 {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .empty-state p {
+            margin-bottom: 0;
+            opacity: 0.8;
         }
         
         /* Enhanced Progress Bar */
@@ -510,30 +592,7 @@ $exam_schedules = $stmt->fetchAll();
             letter-spacing: 0.5px;
         }
         
-        /* Floating Action Button */
-        .fab {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-            transition: all 0.3s ease;
-            z-index: 1000;
-        }
-        
-        .fab:hover {
-            transform: scale(1.1) rotate(90deg);
-            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
-        }
-        
+
         /* Responsive Enhancements */
         @media (max-width: 768px) {
             .sidebar {
@@ -562,8 +621,69 @@ $exam_schedules = $stmt->fetchAll();
         <header class="small-header">
             <div class="header-content">
                 <h4 class="header-title">Teacher Portal</h4>
-                <div class="header-info">
-                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
+                <div class="header-info d-flex align-items-center">
+                    <a href="parent_chat.php" class="text-white text-decoration-none me-3 position-relative">
+                        <div class="notification-icon">
+                            <i class="fas fa-bell"></i>
+                            <?php if ($unread_messages > 0): ?>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem; padding: 0.2em 0.5em;">
+                                    <?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-white text-decoration-none dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="min-width: 240px; border: none; border-radius: 10px; overflow: hidden;" aria-labelledby="userDropdown">
+                            <li>
+                                <div class="px-4 py-3 border-bottom">
+                                    <h6 class="mb-0 fw-bold"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h6>
+                                    <small class="text-muted"><?php echo htmlspecialchars($teacher['email']); ?></small>
+                                </div>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="profile.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-user fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">My Profile</span>
+                                        <small class="text-muted">View your personal info</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="parent_chat.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-comments fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Parent Chat</span>
+                                        <small class="text-muted">Message with parents</small>
+                                    </div>
+                                    <?php if ($unread_messages > 0): ?>
+                                        <span class="ms-auto badge bg-danger rounded-pill"><?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?></span>
+                                    <?php endif; ?>
+                                </a>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="../logout.php">
+                                    <div class="icon-circle bg-light text-danger me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-sign-out-alt fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Logout</span>
+                                        <small class="text-muted">Sign out of your account</small>
+                                    </div>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </header>
@@ -621,7 +741,7 @@ $exam_schedules = $stmt->fetchAll();
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="exams.php">
+                        <a class="nav-link active" href="exams.php">
                             <i class="fas fa-file-alt"></i>
                             <span>Exams</span>
                         </a>
@@ -661,45 +781,19 @@ $exam_schedules = $stmt->fetchAll();
                         </a>
                     </li>
                     
-                    <!-- Account -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-user-circle me-2"></i>
-                            Account
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="profile.php">
-                            <i class="fas fa-user-cog"></i>
-                            <span>Profile</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="../logout.php">
-                            <i class="fas fa-sign-out-alt"></i>
-                            <span>Logout</span>
-                        </a>
-                    </li>
+
                 </ul>
             </div>
         </nav>
 
         <!-- Main Content -->
-        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-            <div class="pt-3 pb-2 mb-3">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
-                    <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
-                        <div class="btn-group me-2">
-                            <span class="text-muted"><?php echo date('l, F j, Y'); ?></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content mt-4">
+
+            
             <!-- PAGE CONTENT STARTS HERE -->
             <div class="row">
         <div class="col-12">
-            <div class="card">
+            <div class="content-card">
                 <div class="card-header">
                     <h5 class="mb-0">
                         <i class="fas fa-file-alt me-2"></i>Exam Schedules
@@ -715,48 +809,40 @@ $types = count(array_unique(array_column($exam_schedules, 'exam_type_id')));
 ?>
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm text-center stat-card">
-            <div class="card-body">
-                <div class="fs-3 fw-bold text-primary"><?php echo $total_exams; ?></div>
-                <div class="text-muted">Total Exams</div>
-            </div>
+        <div class="stats-card">
+            <div class="number text-primary"><?php echo $total_exams; ?></div>
+            <div class="label">Total Exams</div>
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm text-center stat-card">
-            <div class="card-body">
-                <div class="fs-3 fw-bold text-success"><?php echo $upcoming_exams; ?></div>
-                <div class="text-muted">Upcoming</div>
-            </div>
+        <div class="stats-card">
+            <div class="number text-success"><?php echo $upcoming_exams; ?></div>
+            <div class="label">Upcoming</div>
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm text-center stat-card">
-            <div class="card-body">
-                <div class="fs-3 fw-bold text-secondary"><?php echo $past_exams; ?></div>
-                <div class="text-muted">Past</div>
-            </div>
+        <div class="stats-card">
+            <div class="number text-secondary"><?php echo $past_exams; ?></div>
+            <div class="label">Past</div>
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm text-center stat-card">
-            <div class="card-body">
-                <div class="fs-3 fw-bold text-info"><?php echo $types; ?></div>
-                <div class="text-muted">Exam Types</div>
-            </div>
+        <div class="stats-card">
+            <div class="number text-info"><?php echo $types; ?></div>
+            <div class="label">Exam Types</div>
         </div>
     </div>
 </div>
 <?php if (empty($exam_schedules)): ?>
-    <div class="text-center py-5">
-        <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
-        <h5 class="text-muted">No Exam Schedules</h5>
-        <p class="text-muted">You have no scheduled exams assigned to you yet.</p>
+    <div class="empty-state">
+        <i class="fas fa-file-alt"></i>
+        <h5>No Exam Schedules</h5>
+        <p>You have no scheduled exams assigned to you yet.</p>
     </div>
 <?php else: ?>
     <div class="table-responsive">
                             <table class="table table-hover align-middle">
-    <thead class="table-light">
+    <thead>
         <tr>
             <th>Exam Type</th>
             <th>Subject</th>
@@ -831,58 +917,38 @@ $types = count(array_unique(array_column($exam_schedules, 'exam_type_id')));
         </div>
     </div>
 
-    <!-- Exam Statistics -->
-    <?php if (!empty($exam_schedules)): ?>
-        <div class="row mt-4">
-            <div class="col-md-3">
-                <div class="card stats-card">
-                    <div class="card-body text-center">
-                        <h3><?php echo count($exam_schedules); ?></h3>
-                        <p>Total Exams</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card stats-card">
-                    <div class="card-body text-center">
-                        <h3><?php echo count(array_filter($exam_schedules, function($e) { return strtotime($e['exam_date']) >= time(); })); ?></h3>
-                        <p>Upcoming Exams</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card stats-card">
-                    <div class="card-body text-center">
-                        <h3><?php echo count(array_filter($exam_schedules, function($e) { return strtotime($e['exam_date']) < time(); })); ?></h3>
-                        <p>Past Exams</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card stats-card">
-                    <div class="card-body text-center">
-                        <h3><?php echo count(array_unique(array_column($exam_schedules, 'exam_type_id'))); ?></h3>
-                        <p>Exam Types</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    <?php endif; ?>
+
 </div>
 
         </main>
     </div>
 </div>
 
-<!-- Floating Action Button -->
-<div class="fab" onclick="scrollToTop()" title="Scroll to Top">
-    <i class="fas fa-arrow-up"></i>
-</div>
+
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    // Add keyboard shortcuts
-    document.addEventListener('keydown', function(e) {
+<!-- Initialize Bootstrap components -->
+    <script>
+        // Initialize all Bootstrap dropdowns
+        var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'));
+        var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+            return new bootstrap.Dropdown(dropdownToggleEl);
+        });
+        
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+        
+        // Initialize popovers
+        var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+        var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+            return new bootstrap.Popover(popoverTriggerEl);
+        });
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
         // Ctrl/Cmd + F to focus search
         if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
             e.preventDefault();
@@ -950,22 +1016,7 @@ $types = count(array_unique(array_column($exam_schedules, 'exam_type_id')));
         });
     }
     
-    // Show/hide floating action button based on scroll
-    window.addEventListener('scroll', function() {
-        const fab = document.querySelector('.fab');
-        if (window.scrollY > 300) {
-            fab.style.display = 'flex';
-        } else {
-            fab.style.display = 'none';
-        }
-    });
-    
-    // Initialize floating action button
-    document.addEventListener('DOMContentLoaded', function() {
-        const fab = document.querySelector('.fab');
-        fab.style.display = 'none';
-    });
-    
+
     // Add smooth animations for cards
     const observerOptions = {
         threshold: 0.1,
@@ -988,6 +1039,26 @@ $types = count(array_unique(array_column($exam_schedules, 'exam_type_id')));
         card.style.transition = 'all 0.6s ease';
         observer.observe(card);
     });
+    
+    // Real-time clock functionality
+    function updateClock() {
+        const now = new Date();
+        const timeString = now.toLocaleTimeString('en-US', { 
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        });
+        
+        const clockElement = document.getElementById('clock');
+        if (clockElement) {
+            clockElement.textContent = timeString;
+        }
+    }
+    
+    // Update clock every second
+    setInterval(updateClock, 1000);
+    updateClock(); // Initial call
     
     // Add particle effect to sidebar
     function createParticle() {

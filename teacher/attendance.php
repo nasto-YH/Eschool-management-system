@@ -36,6 +36,14 @@ $stmt = $pdo->prepare("
 $stmt->execute([$user_id]);
 $teacher = $stmt->fetch();
 $teacher_id = $teacher ? $teacher['id'] : null;
+
+// Get unread messages count
+$unread_messages = 0;
+if ($teacher) {
+    $stmt = $pdo->prepare('SELECT COUNT(cm.id) as cnt FROM chat_room_participants crp JOIN chat_rooms cr ON crp.room_id = cr.id JOIN chat_messages cm ON cm.room_id = cr.id WHERE crp.user_id = ? AND cm.is_read = 0 AND cm.sender_id != ?');
+    $stmt->execute([$user_id, $user_id]);
+    $unread_messages = $stmt->fetchColumn();
+}
 $page_title = 'Attendance';
 $active_page = 'attendance';
 
@@ -325,7 +333,7 @@ if (!$current_lesson) {
         }
 
             :root {
-                --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                --primary-gradient: linear-gradient(135deg, #343a40 0%, #495057 100%);
                 --success-gradient: linear-gradient(135deg, #28a745 0%, #20c997 100%);
                 --warning-gradient: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
                 --danger-gradient: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%);
@@ -350,59 +358,52 @@ if (!$current_lesson) {
             /* Enhanced Card Styles */
             .card {
                 border: none;
-                border-radius: 20px;
-                box-shadow: 0 10px 40px rgba(0,0,0,0.1);
-                backdrop-filter: blur(15px);
+                border-radius: 6px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+                backdrop-filter: blur(10px);
                 background: rgba(255, 255, 255, 0.95);
-                transition: all 0.4s ease;
+                transition: all 0.3s ease;
                 overflow: hidden;
             }
             
             .card:hover {
-                transform: translateY(-5px);
-                box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+                transform: translateY(-3px);
+                box-shadow: 0 8px 20px rgba(0,0,0,0.15);
             }
             
             .card-header {
                 background: var(--primary-gradient);
                 color: white;
                 border-bottom: none;
-                border-radius: 20px 20px 0 0 !important;
-                padding: 20px 25px;
+                border-radius: 6px 6px 0 0 !important;
+                padding: 18px 20px;
                 font-weight: 600;
-                font-size: 18px;
+                font-size: 16px;
             }
             
             .card-body {
-                padding: 25px;
+                padding: 20px;
             }
             
             /* Statistics Cards */
             .stats-card {
-                border-radius: 20px;
-                overflow: hidden;
-                position: relative;
-                min-height: 120px;
-                display: flex;
-                align-items: center;
-                color: white;
-                margin-bottom: 20px;
+                background: white;
+    border-radius: 6px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    height: 140px;
+    display: flex
+;
+    align-items: center;
             }
             
-            .stats-card.present {
-                background: var(--success-gradient);
-            }
-            
-            .stats-card.absent {
-                background: var(--danger-gradient);
-            }
-            
-            .stats-card.late {
-                background: var(--warning-gradient);
-            }
-            
-            .stats-card.excused {
-                background: var(--info-gradient);
+            .stats-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 8px 20px rgba(0,0,0,0.15);
             }
             
             .stats-card::before {
@@ -411,47 +412,71 @@ if (!$current_lesson) {
                 top: 0;
                 left: 0;
                 right: 0;
-                bottom: 0;
-                background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23dots)"/></svg>');
-                pointer-events: none;
+                height: 4px;
+                background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            }
+            
+            .stats-card.present {
+                --gradient-start: #28a745;
+                --gradient-end: #20c997;
+            }
+            
+            .stats-card.absent {
+                --gradient-start: #dc3545;
+                --gradient-end: #e83e8c;
+            }
+            
+            .stats-card.late {
+                --gradient-start: #ffc107;
+                --gradient-end: #fd7e14;
+            }
+            
+            .stats-card.excused {
+                --gradient-start: #17a2b8;
+                --gradient-end: #6f42c1;
             }
             
             .stats-card .stats-content {
-                position: relative;
-                z-index: 1;
-                width: 100%;
-                padding: 20px;
+                flex: 1;
             }
             
             .stats-card .stats-icon {
-                position: absolute;
-                right: 20px;
-                top: 50%;
-                transform: translateY(-50%);
-                font-size: 40px;
-                opacity: 0.3;
+                width: 50px;
+                height: 50px;
+                border-radius: 8px;
+                background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                font-size: 20px;
+                margin-right: 15px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                flex-shrink: 0;
             }
             
             .stats-card .stats-number {
-                font-size: 2.5rem;
-                font-weight: 800;
-                margin-bottom: 5px;
-                text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+                font-size: 28px;
+                font-weight: 700;
+                color: #2d3748;
+                line-height: 1;
+                margin-bottom: 6px;
             }
             
             .stats-card .stats-label {
-                font-size: 14px;
+                font-size: 13px;
+                color: #718096;
                 font-weight: 600;
+                margin-bottom: 6px;
                 text-transform: uppercase;
-                letter-spacing: 1px;
-                opacity: 0.9;
+                letter-spacing: 0.5px;
             }
             
             /* Enhanced Table Styles */
             .table {
-                border-radius: 15px;
+                border-radius: 8px;
                 overflow: hidden;
-                box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+                box-shadow: 0 4px 12px rgba(0,0,0,0.1);
                 margin: 0;
             }
             
@@ -462,8 +487,8 @@ if (!$current_lesson) {
                 font-weight: 600;
                 text-transform: uppercase;
                 letter-spacing: 1px;
-                font-size: 13px;
-                padding: 18px 15px;
+                font-size: 12px;
+                padding: 15px 12px;
             }
             
             .table tbody tr {
@@ -472,24 +497,24 @@ if (!$current_lesson) {
             }
             
             .table tbody tr:hover {
-                background: rgba(102, 126, 234, 0.08);
-                transform: scale(1.01);
+                background: rgba(52, 58, 64, 0.08);
+                transform: scale(1.005);
             }
             
             .table tbody td {
-                padding: 15px;
+                padding: 12px;
                 vertical-align: middle;
                 border: none;
             }
             
             /* Enhanced Button Styles */
             .btn {
-                border-radius: 15px;
+                border-radius: 8px;
                 font-weight: 600;
                 letter-spacing: 0.5px;
                 text-transform: uppercase;
-                font-size: 13px;
-                padding: 12px 25px;
+                font-size: 12px;
+                padding: 10px 20px;
                 transition: all 0.3s ease;
                 border: none;
                 position: relative;
@@ -518,8 +543,8 @@ if (!$current_lesson) {
             }
             
             .btn-outline-primary:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+                transform: translateY(-1px);
+                box-shadow: 0 6px 15px rgba(52, 58, 64, 0.4);
             }
             
             .btn-outline-success {
@@ -529,8 +554,8 @@ if (!$current_lesson) {
             }
             
             .btn-outline-success:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 8px 25px rgba(40, 167, 69, 0.4);
+                transform: translateY(-1px);
+                box-shadow: 0 6px 15px rgba(40, 167, 69, 0.4);
             }
             
             .btn-outline-warning {
@@ -540,8 +565,8 @@ if (!$current_lesson) {
             }
             
             .btn-outline-warning:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 8px 25px rgba(255, 193, 7, 0.4);
+                transform: translateY(-1px);
+                box-shadow: 0 6px 15px rgba(255, 193, 7, 0.4);
             }
             
             .btn-outline-info {
@@ -551,17 +576,17 @@ if (!$current_lesson) {
             }
             
             .btn-outline-info:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 8px 25px rgba(23, 162, 184, 0.4);
+                transform: translateY(-1px);
+                box-shadow: 0 6px 15px rgba(23, 162, 184, 0.4);
             }
             
             /* Enhanced Badge Styles */
             .badge {
-                border-radius: 25px;
-                padding: 8px 15px;
+                border-radius: 15px;
+                padding: 6px 12px;
                 font-weight: 600;
                 letter-spacing: 0.5px;
-                font-size: 11px;
+                font-size: 10px;
                 text-transform: uppercase;
             }
             
@@ -581,31 +606,39 @@ if (!$current_lesson) {
                 background: var(--secondary-gradient) !important;
             }
             
-            /* Page Header */
-            .page-header {
-                background: rgba(255, 255, 255, 0.9);
-                backdrop-filter: blur(15px);
-                border-radius: 20px;
+            /* Modern Dashboard Header */
+            .dashboard-header {
+                background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
+                border-radius: 8px;
                 padding: 25px;
-                margin-bottom: 30px;
-                box-shadow: 0 10px 40px rgba(0,0,0,0.1);
-                border: 1px solid rgba(255, 255, 255, 0.2);
+                color: white;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+                margin-bottom: 25px;
             }
             
-            .page-title {
-                font-size: 2.5rem;
-                font-weight: 800;
-                background: var(--primary-gradient);
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                background-clip: text;
-                margin-bottom: 10px;
+            .dashboard-title {
+                font-size: 1.8rem;
+                font-weight: 600;
+                margin-bottom: 8px;
+                color: white;
             }
             
-            .page-subtitle {
-                color: #6c757d;
-                font-size: 1.1rem;
-                font-weight: 500;
+            .dashboard-subtitle {
+                font-size: 1rem;
+                color: rgba(255, 255, 255, 0.8);
+                margin-bottom: 0;
+            }
+            
+            .current-time {
+                font-size: 1.2rem;
+                font-weight: 600;
+                color: #3498db;
+                margin-bottom: 4px;
+            }
+            
+            .current-date {
+                font-size: 0.85rem;
+                color: rgba(255, 255, 255, 0.7);
             }
             
             /* Responsive Design */
@@ -664,8 +697,69 @@ if (!$current_lesson) {
         <header class="small-header">
             <div class="header-content">
                 <h4 class="header-title">Teacher Portal</h4>
-                <div class="header-info">
-                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
+                <div class="header-info d-flex align-items-center">
+                    <a href="parent_chat.php" class="text-white text-decoration-none me-3 position-relative">
+                        <div class="notification-icon">
+                            <i class="fas fa-bell"></i>
+                            <?php if ($unread_messages > 0): ?>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem; padding: 0.2em 0.5em;">
+                                    <?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-white text-decoration-none dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="min-width: 240px; border: none; border-radius: 10px; overflow: hidden;" aria-labelledby="userDropdown">
+                            <li>
+                                <div class="px-4 py-3 border-bottom">
+                                    <h6 class="mb-0 fw-bold"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h6>
+                                    <small class="text-muted"><?php echo htmlspecialchars($teacher['email']); ?></small>
+                                </div>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="profile.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-user fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">My Profile</span>
+                                        <small class="text-muted">View your personal info</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="parent_chat.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-comments fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Parent Chat</span>
+                                        <small class="text-muted">Message with parents</small>
+                                    </div>
+                                    <?php if ($unread_messages > 0): ?>
+                                        <span class="ms-auto badge bg-danger rounded-pill"><?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?></span>
+                                    <?php endif; ?>
+                                </a>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="../logout.php">
+                                    <div class="icon-circle bg-light text-danger me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-sign-out-alt fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Logout</span>
+                                        <small class="text-muted">Sign out of your account</small>
+                                    </div>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </header>
@@ -763,44 +857,61 @@ if (!$current_lesson) {
                         </a>
                     </li>
                     
-                    <!-- Account -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-user-circle me-2"></i>
-                            Account
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="profile.php">
-                            <i class="fas fa-user-cog"></i>
-                            <span>Profile</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="../logout.php">
-                            <i class="fas fa-sign-out-alt"></i>
-                            <span>Logout</span>
-                        </a>
-                    </li>
+
                 </ul>
             </div>
         </nav>
 
             <!-- Main Content -->
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-                <!-- Page Header -->
-                <div class="page-header fade-in">
-                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
-                        <div>
-                            <h1 class="page-title"><?php echo htmlspecialchars($page_title); ?></h1>
-                            <p class="page-subtitle"><?php echo date('l, F j, Y'); ?></p>
+
+
+                <!-- Statistics Cards Row -->
+                <div class="row mb-4">
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stats-card present">
+                            <div class="stats-content">
+                                <div class="stats-number"><?php echo $today_stats['present_count'] ?? 0; ?></div>
+                                <div class="stats-label">Present Today</div>
+                            </div>
+                            <div class="stats-icon">
+                                <i class="fas fa-user-check"></i>
+                            </div>
                         </div>
-                        <div class="btn-toolbar">
-                            <div class="btn-group me-2">
-                                <span class="badge bg-primary">
-                                    <i class="fas fa-clock me-1"></i>
-                                    <?php echo date('H:i'); ?>
-                                </span>
+                    </div>
+                    
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stats-card absent">
+                            <div class="stats-content">
+                                <div class="stats-number"><?php echo $today_stats['absent_count'] ?? 0; ?></div>
+                                <div class="stats-label">Absent Today</div>
+                            </div>
+                            <div class="stats-icon">
+                                <i class="fas fa-user-times"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stats-card late">
+                            <div class="stats-content">
+                                <div class="stats-number"><?php echo $today_stats['late_count'] ?? 0; ?></div>
+                                <div class="stats-label">Late Today</div>
+                            </div>
+                            <div class="stats-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="stats-card excused">
+                            <div class="stats-content">
+                                <div class="stats-number"><?php echo $today_stats['excused_count'] ?? 0; ?></div>
+                                <div class="stats-label">Excused Today</div>
+                            </div>
+                            <div class="stats-icon">
+                                <i class="fas fa-user-shield"></i>
                             </div>
                         </div>
                     </div>
@@ -1596,7 +1707,29 @@ $page_title = 'Attendance';
         </main>
     </div>
 </div>
+    <!-- Bootstrap JS Bundle with Popper -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Initialize Bootstrap components -->
+    <script>
+        // Initialize all Bootstrap dropdowns
+        var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'));
+        var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+            return new bootstrap.Dropdown(dropdownToggleEl);
+        });
+        
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+        
+        // Initialize popovers
+        var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+        var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+            return new bootstrap.Popover(popoverTriggerEl);
+        });
+    </script>
     
     <script>
         // Time remaining calculator
@@ -1628,6 +1761,23 @@ $page_title = 'Attendance';
         }
         setInterval(updateLastUpdate, 1000);
         
+        // Update clock function
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { 
+                hour12: false, 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            const timeElement = document.getElementById('current-time');
+            if (timeElement) {
+                timeElement.textContent = timeString;
+            }
+        }
+
+        // Update clock every second
+        setInterval(updateClock, 1000);
+
         // Quick action functions
         function markAllPresent() {
             document.querySelectorAll('.attendance-select').forEach(select => {

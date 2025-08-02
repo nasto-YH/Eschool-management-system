@@ -70,6 +70,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             handleCheckReadStatus($pdo, $user_id);
             break;
             
+        case 'get_or_create_room':
+            handleGetOrCreateRoom($pdo, $user_id, $student['id']);
+            break;
+            
         default:
             http_response_code(400);
             echo json_encode(['error' => 'Invalid action']);
@@ -317,5 +321,54 @@ function handleGetUnreadCounts($pdo, $student_id) {
         'success' => true,
         'unread_counts' => $unread_counts
     ]);
+}
+
+function handleGetOrCreateRoom($pdo, $user_id, $student_id) {
+    $teacher_id = $_POST['teacher_id'] ?? 0;
+    if (!$teacher_id) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Teacher ID is required']);
+        return;
+    }
+
+    // Find the teacher's user_id
+    $stmt = $pdo->prepare("SELECT user_id FROM teachers WHERE id = ?");
+    $stmt->execute([$teacher_id]);
+    $teacher = $stmt->fetch();
+    if (!$teacher) {
+        http_response_code(404);
+        echo json_encode(['error' => 'Teacher not found']);
+        return;
+    }
+    $teacher_user_id = $teacher['user_id'];
+
+    // Check if a room already exists
+    $stmt = $pdo->prepare("
+        SELECT cr.id
+        FROM chat_rooms cr
+        JOIN chat_room_participants crp1 ON cr.id = crp1.room_id AND crp1.user_id = ?
+        JOIN chat_room_participants crp2 ON cr.id = crp2.room_id AND crp2.user_id = ?
+        WHERE cr.room_type = 'student_teacher'
+        LIMIT 1
+    ");
+    $stmt->execute([$user_id, $teacher_user_id]);
+    $room = $stmt->fetch();
+
+    if ($room) {
+        echo json_encode(['success' => true, 'room_id' => $room['id']]);
+        return;
+    }
+
+    // Create a new room
+    $room_name = "Chat: Student $student_id & Teacher $teacher_id";
+    $stmt = $pdo->prepare("INSERT INTO chat_rooms (room_name, room_type, created_at) VALUES (?, 'student_teacher', NOW())");
+    $stmt->execute([$room_name]);
+    $room_id = $pdo->lastInsertId();
+
+    // Add participants
+    $stmt = $pdo->prepare("INSERT INTO chat_room_participants (room_id, user_id) VALUES (?, ?), (?, ?)");
+    $stmt->execute([$room_id, $user_id, $room_id, $teacher_user_id]);
+
+    echo json_encode(['success' => true, 'room_id' => $room_id]);
 }
 ?> 

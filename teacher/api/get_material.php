@@ -3,10 +3,29 @@ session_start();
 require_once '../../config/database.php';
 header('Content-Type: application/json');
 
-// Check if user is logged in and is a teacher
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
+// Check if user is logged in
+if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
     echo json_encode(['success' => false, 'message' => 'Unauthorized access']);
+    exit();
+}
+
+$user_id = $_SESSION['user_id'];
+$pdo = getConnection();
+
+// Check if user has teacher role (same method as courses.php)
+$stmt = $pdo->prepare("
+    SELECT ur.name as role_name 
+    FROM user_roles ur 
+    JOIN user_role_assignments ura ON ur.id = ura.role_id 
+    WHERE ura.user_id = ? AND ur.name = 'teacher'
+");
+$stmt->execute([$user_id]);
+$user_role = $stmt->fetch();
+
+if (!$user_role) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'message' => 'Unauthorized access - Teacher role required']);
     exit();
 }
 

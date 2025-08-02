@@ -3,10 +3,10 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <script>
@@ -14,20 +14,26 @@
         $(document).ready(function() {
             $('.datatable').DataTable({
                 responsive: true,
-                language: {
-                    search: "Search:",
-                    lengthMenu: "Show _MENU_ entries per page",
-                    info: "Showing _START_ to _END_ of _TOTAL_ entries",
-                    infoEmpty: "Showing 0 to 0 of 0 entries",
-                    infoFiltered: "(filtered from _MAX_ total entries)",
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Previous"
+                "pagingType": "full_numbers",
+                "language": {
+                    "search": "<i class=\"fas fa-search\"></i> Search:",
+                    "lengthMenu": "Show _MENU_ entries",
+                    "info": "Showing _START_ to _END_ of _TOTAL_ entries",
+                    "infoEmpty": "Showing 0 to 0 of 0 entries",
+                    "infoFiltered": "(filtered from _MAX_ total entries)",
+                    "paginate": {
+                        "first": "<i class=\"fas fa-angle-double-left\"></i>",
+                        "last": "<i class=\"fas fa-angle-double-right\"></i>",
+                        "next": "<i class=\"fas fa-angle-right\"></i>",
+                        "previous": "<i class=\"fas fa-angle-left\"></i>"
                     }
-                }
+                },
+                "dom": '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>><"row"<"col-sm-12"tr>><"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>'
             });
+
+            // Apply dynamic styles to DataTables search input and length select
+            $('.dataTables_filter input').addClass('form-control form-control-sm').attr('placeholder', 'Search...');
+            $('.dataTables_length select').addClass('form-select form-select-sm');
         });
 
         // Confirm delete function
@@ -37,9 +43,14 @@
                 text: message,
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Yes, delete it!'
+                confirmButtonColor: 'var(--primary-color)',
+                cancelButtonColor: 'var(--secondary-color)',
+                confirmButtonText: 'Yes, delete it!',
+                customClass: {
+                    popup: 'swal2-modern',
+                    confirmButton: 'swal2-confirm-button',
+                    cancelButton: 'swal2-cancel-button'
+                }
             }).then((result) => {
                 if (result.isConfirmed) {
                     window.location.href = url;
@@ -54,7 +65,10 @@
                 title: 'Success!',
                 text: message,
                 timer: 3000,
-                showConfirmButton: false
+                showConfirmButton: false,
+                customClass: {
+                    popup: 'swal2-modern'
+                }
             });
         }
 
@@ -63,7 +77,10 @@
             Swal.fire({
                 icon: 'error',
                 title: 'Error!',
-                text: message
+                text: message,
+                customClass: {
+                    popup: 'swal2-modern'
+                }
             });
         }
 
@@ -72,5 +89,45 @@
             $('.alert').fadeOut('slow');
         }, 5000);
     </script>
+    <style>
+        .swal2-modern {
+            border-radius: var(--border-radius-card); /* Use card radius for modals */
+            box-shadow: var(--shadow-medium); /* Stronger shadow for modals */
+            border: none; /* No border for modals */
+            background-color: var(--background-card); /* Use card background */
+            color: var(--text-dark);
+        }
+        .swal2-title {
+            color: var(--text-dark);
+        }
+        .swal2-html-container {
+            color: var(--text-muted);
+        }
+        .swal2-confirm-button {
+            background-image: linear-gradient(45deg, var(--primary-color) 0%, var(--accent-color) 100%) !important;
+            border: none !important;
+            box-shadow: var(--shadow-light) !important;
+            border-radius: var(--border-radius-sm) !important;
+            font-weight: 500 !important;
+            transition: all 0.2s ease-in-out !important;
+        }
+        .swal2-confirm-button:hover {
+            background-image: linear-gradient(45deg, var(--accent-color) 0%, var(--primary-color) 100%) !important;
+            box-shadow: var(--shadow-medium) !important;
+            transform: translateY(-2px) !important;
+        }
+        .swal2-cancel-button {
+            background-color: var(--secondary-color) !important;
+            border-color: var(--secondary-color) !important;
+            border-radius: var(--border-radius-sm) !important;
+            font-weight: 500 !important;
+            transition: all 0.2s ease-in-out !important;
+        }
+        .swal2-cancel-button:hover {
+            background-color: color-mix(in srgb, var(--secondary-color) 85%, black) !important;
+            border-color: color-mix(in srgb, var(--secondary-color) 85%, black) !important;
+            transform: translateY(-2px) !important;
+        }
+    </style>
 </body>
 </html> 

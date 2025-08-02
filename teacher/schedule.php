@@ -36,6 +36,14 @@ $stmt = $pdo->prepare("
 $stmt->execute([$user_id]);
 $teacher = $stmt->fetch();
 
+// Get unread messages count
+$unread_messages = 0;
+if ($teacher) {
+    $stmt = $pdo->prepare('SELECT COUNT(cm.id) as cnt FROM chat_room_participants crp JOIN chat_rooms cr ON crp.room_id = cr.id JOIN chat_messages cm ON cm.room_id = cr.id WHERE crp.user_id = ? AND cm.is_read = 0 AND cm.sender_id != ?');
+    $stmt->execute([$user_id, $user_id]);
+    $unread_messages = $stmt->fetchColumn();
+}
+
 $page_title = 'My Schedule';
 $active_page = 'schedule';
 
@@ -632,21 +640,21 @@ $total_classes = count($filtered_schedule_data);
             backdrop-filter: blur(10px);
             background: rgba(255, 255, 255, 0.95);
             border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 0.5rem;
+            border-radius: 6px;
             transition: all 0.3s ease;
         }
         
         .card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
         
         .card-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
             color: white;
             border-bottom: none;
-            border-radius: 0.5rem 0.5rem 0 0 !important;
-            font-weight: 600;
+            border-radius: 6px 6px 0 0 !important;
+            
         }
         
         /* Enhanced Button Styles */
@@ -690,6 +698,132 @@ $total_classes = count($filtered_schedule_data);
             transform: scale(1.01);
         }
         
+        /* Modern Dashboard Header */
+        .dashboard-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            border-radius: 8px;
+            padding: 25px;
+            color: white;
+            box-shadow: 0 4px 15px rgba(44, 62, 80, 0.1);
+            margin-bottom: 25px;
+        }
+        
+        .dashboard-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: white;
+        }
+        
+        .dashboard-subtitle {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 0;
+        }
+        
+        .current-time {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #3498db;
+            margin-bottom: 4px;
+        }
+        
+        .current-date {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Small Week Info and Navigation Controls */
+        .week-info-small {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.85rem;
+        }
+        
+        .week-date-range {
+            color: #cecece;
+            
+        }
+        
+        .current-week-indicator {
+            color: #28a745;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .current-week-indicator i {
+            font-size: 6px;
+            color: #28a745;
+        }
+        
+        .navigation-controls-small {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        
+        .nav-btn-small {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 12px;
+            transition: all 0.2s ease;
+            border: 1px solid #dee2e6;
+            background: #f8f9fa;
+            color: #6c757d;
+            cursor: pointer;
+        }
+        
+        .nav-btn-small:hover {
+            background: #e9ecef;
+            color: #495057;
+            text-decoration: none;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .nav-btn-small.prev {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            color: white;
+            border-color: #ff6b6b;
+        }
+        
+        .nav-btn-small.prev:hover {
+            background: linear-gradient(135deg, #ee5a52 0%, #d63031 100%);
+            color: white;
+        }
+        
+        .nav-btn-small.current {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+            border-color: #74b9ff;
+        }
+        
+        .nav-btn-small.current:hover {
+            background: linear-gradient(135deg, #0984e3 0%, #0652DD 100%);
+            color: white;
+        }
+        
+        .nav-btn-small.next {
+            background: linear-gradient(135deg, #55a3ff 0%, #2d3436 100%);
+            color: white;
+            border-color: #55a3ff;
+        }
+        
+        .nav-btn-small.next:hover {
+            background: linear-gradient(135deg, #2d3436 0%, #636e72 100%);
+            color: white;
+        }
+
         /* Responsive Enhancements */
         @media (max-width: 768px) {
             .sidebar {
@@ -708,6 +842,27 @@ $total_classes = count($filtered_schedule_data);
             .main-content {
                 margin-left: 0;
             }
+            
+            .navigation-header {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+            
+            .week-info {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .navigation-controls {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+            
+            .nav-btn {
+                padding: 10px 16px;
+                font-size: 12px;
+            }
         }
     </style>
 </head>
@@ -720,10 +875,71 @@ $total_classes = count($filtered_schedule_data);
         <header class="small-header">
             <div class="header-content">
                 <h4 class="header-title">Teacher Portal</h4>
-                <div class="header-info">
-                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
+                <div class="header-info d-flex align-items-center">
+                    <a href="parent_chat.php" class="text-white text-decoration-none me-3 position-relative">
+                        <div class="notification-icon">
+                            <i class="fas fa-bell"></i>
+                            <?php if ($unread_messages > 0): ?>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem; padding: 0.2em 0.5em;">
+                                    <?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-white text-decoration-none dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="min-width: 240px; border: none; border-radius: 10px; overflow: hidden;" aria-labelledby="userDropdown">
+                            <li>
+                                <div class="px-4 py-3 border-bottom">
+                                    <h6 class="mb-0 fw-bold"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h6>
+                                    <small class="text-muted"><?php echo htmlspecialchars($teacher['email']); ?></small>
+                                </div>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="profile.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-user fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">My Profile</span>
+                                        <small class="text-muted">View your personal info</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="parent_chat.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-comments fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Parent Chat</span>
+                                        <small class="text-muted">Message with parents</small>
+                                    </div>
+                                    <?php if ($unread_messages > 0): ?>
+                                        <span class="ms-auto badge bg-danger rounded-pill"><?php echo $unread_messages; ?></span>
+                                    <?php endif; ?>
+                                </a>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2 text-danger" href="../logout.php">
+                                    <div class="icon-circle bg-light bg-opacity-25 text-danger me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-sign-out-alt fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Logout</span>
+                                        <small class="text-muted">Sign out of your account</small>
+                                    </div>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
-                </div>
+            </div>
         </header>
 <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
             <div class="position-sticky pt-3">
@@ -817,54 +1033,20 @@ $total_classes = count($filtered_schedule_data);
                         </a>
                     </li>
                     
-                    <!-- Account -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-user-circle me-2"></i>
-                            Account
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="profile.php">
-                            <i class="fas fa-user-cog"></i>
-                            <span>Profile</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="../logout.php">
-                            <i class="fas fa-sign-out-alt"></i>
-                            <span>Logout</span>
-                        </a>
-                    </li>
+
                 </ul>
             </div>
         </nav>
 
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-            <div class="pt-3 pb-2 mb-3">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
-                    <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
-                        <div class="btn-group me-2">
-                            <a href="?week=<?php echo $week_offset -1?>" class="btn btn-sm btn-primary text-white">
-                                <i class="fas fa-chevron-left"></i> Previous Week
-                            </a>
-                            <a href="?week=0" class="btn btn-sm btn-secondary text-white">
-                                <i class="fas fa-calendar-day"></i> This Week
-                            </a>
-                            <a href="?week=<?php echo $week_offset +1?>" class="btn btn-sm btn-primary text-white">
-                                Next Week <i class="fas fa-chevron-right"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
+
+
 
             <!-- Statistics Cards -->
-    <div class="row mb-4">
+    <div class="row mb-4 mt-4">
                 <div class="col-md-3">
-                    <div class="card bg-primary text-white">
+                    <div class="card bg-dark text-white">
                         <div class="card-body">
                             <div class="d-flex justify-content-between">
                                 <div>
@@ -879,7 +1061,7 @@ $total_classes = count($filtered_schedule_data);
                         </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card bg-success text-white">
+                    <div class="card bg-secondary text-white">
                         <div class="card-body">
                             <div class="d-flex justify-content-between">
                                 <div>
@@ -894,7 +1076,7 @@ $total_classes = count($filtered_schedule_data);
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card bg-info text-white">
+                    <div class="card bg-primary text-white">
                         <div class="card-body">
                             <div class="d-flex justify-content-between">
                                 <div>
@@ -909,7 +1091,7 @@ $total_classes = count($filtered_schedule_data);
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card bg-warning text-white">
+                    <div class="card bg-success text-white">
                         <div class="card-body">
                             <div class="d-flex justify-content-between">
                                 <div>
@@ -1023,17 +1205,38 @@ $total_classes = count($filtered_schedule_data);
                     <div class="card">
                         <div class="card-header">
                     <div class="d-flex justify-content-between align-items-center">
-                                <h6 class="mb-0">
-                                    <i class="fas fa-calendar-week me-1"></i> Weekly Schedule
-                                </h6>
-                                <div class="btn-group">
-                                    <button class="btn btn-sm btn-outline-secondary" onclick="window.print()">
-                                        <i class="fas fa-print me-1"></i> Print
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-secondary" onclick="exportSchedule()">
-                                        <i class="fas fa-download me-1"></i> Export
-                                    </button>
-                        </div>
+                                <div class="d-flex align-items-center">
+                                    <h6 class="mb-0 me-3">
+                                        <i class="fas fa-calendar-week me-1"></i> Weekly Schedule
+                                    </h6>
+                                    <div class="week-info-small">
+                                        <span class="week-date-range" id="week-date-range">
+                                            <?php echo date('M j', strtotime($week_start_date)); ?> - <?php echo date('M j, Y', strtotime($week_end_date)); ?>
+                                        </span>
+                                        <span class="current-week-indicator" id="current-week-indicator" style="display: <?php echo $is_current_week ? 'flex' : 'none'; ?>">
+                                            <i class="fas fa-circle"></i> Current
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="navigation-controls-small">
+                                        <button type="button" class="nav-btn-small prev" data-week="<?php echo $week_offset - 1 ?>" title="Previous Week">
+                                            <i class="fas fa-chevron-left"></i>
+                                        </button>
+                                        <button type="button" class="nav-btn-small current" data-week="0" title="Current Week">
+                                            <i class="fas fa-calendar-day"></i>
+                                        </button>
+                                        <button type="button" class="nav-btn-small next" data-week="<?php echo $week_offset + 1 ?>" title="Next Week">
+                                            <i class="fas fa-chevron-right"></i>
+                                        </button>
+                                        <!-- Fallback links for when JavaScript fails -->
+                                        <div style="display: none;">
+                                            <a href="?week=<?php echo $week_offset - 1 ?>" id="fallback-prev">Previous</a>
+                                            <a href="?week=0" id="fallback-current">Current</a>
+                                            <a href="?week=<?php echo $week_offset + 1 ?>" id="fallback-next">Next</a>
+                                        </div>
+                                    </div>
+                                </div>
                     </div>
                 </div>
                         <div class="card-body">
@@ -1050,7 +1253,12 @@ $total_classes = count($filtered_schedule_data);
                                 <div class="timetable-container">
                                     <div class="timetable-grid" id="timetable_grid">
                                         <!-- Grid will be rendered by JS -->
-                                                                </div>
+                                    </div>
+                                    <div id="timetable-loading" style="display: none; text-align: center; padding: 20px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); padding: 20px;">
+                                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                                        <p class="mt-2 mb-0">Loading schedule...</p>
+                                    </div>
+                                </div>
                                                             </div>
                         </div>
                 </div>
@@ -1342,8 +1550,218 @@ function highlightTodayClasses() {
     });
 }
 
+// Real-time clock update
+function updateClock() {
+    const now = new Date();
+    const timeString = now.toLocaleTimeString('en-US', { 
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+    
+    // Update the current time element
+    const currentTimeElement = document.getElementById('current-time');
+    if (currentTimeElement) {
+        currentTimeElement.textContent = timeString;
+    }
+}
+
+// Update clock every second
+setInterval(updateClock, 1000);
+updateClock(); // Initial call
+
+// AJAX Navigation Functions
+function loadSchedule(weekOffset) {
+    // Get elements with null checks
+    const loadingElement = document.getElementById('timetable-loading');
+    const gridElement = document.getElementById('timetable_grid');
+    const dateRangeElement = document.getElementById('week-date-range');
+    const currentIndicatorElement = document.getElementById('current-week-indicator');
+    
+    // Check if elements exist before proceeding
+    if (!loadingElement || !gridElement || !dateRangeElement || !currentIndicatorElement) {
+        console.error('Required elements not found');
+        return;
+    }
+    
+    // Show loading indicator
+    loadingElement.style.display = 'block';
+    gridElement.style.opacity = '0.5';
+    
+    // Update URL without page refresh
+    const url = new URL(window.location);
+    url.searchParams.set('week', weekOffset);
+    window.history.pushState({}, '', url);
+    
+    // Fetch new schedule data
+    fetch(`schedule_ajax.php?week=${weekOffset}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            // Update week date range
+            if (dateRangeElement) {
+                dateRangeElement.textContent = data.week_range;
+            }
+            
+            // Update current week indicator
+            if (currentIndicatorElement) {
+                if (data.is_current_week) {
+                    currentIndicatorElement.style.display = 'flex';
+                } else {
+                    currentIndicatorElement.style.display = 'none';
+                }
+            }
+            
+            // Update timetable grid
+            if (gridElement) {
+                gridElement.innerHTML = data.timetable_html;
+            }
+            
+            // Update navigation buttons
+            updateNavigationButtons(weekOffset);
+            
+            // Re-attach click events to new schedule blocks
+            attachScheduleBlockEvents();
+            
+            // Hide loading indicator
+            if (loadingElement) {
+                loadingElement.style.display = 'none';
+            }
+            if (gridElement) {
+                gridElement.style.opacity = '1';
+            }
+            
+            // Re-highlight today's classes
+            setTimeout(highlightTodayClasses, 500);
+        })
+        .catch(error => {
+            console.error('Error loading schedule:', error);
+            // Hide loading indicator on error
+            if (loadingElement) {
+                loadingElement.style.display = 'none';
+            }
+            if (gridElement) {
+                gridElement.style.opacity = '1';
+            }
+            
+            // Fallback to regular navigation
+            console.log('Falling back to regular navigation...');
+            window.location.href = `?week=${weekOffset}`;
+        });
+}
+
+function updateNavigationButtons(currentWeek) {
+    // Get navigation buttons with null checks
+    const prevButton = document.querySelector('.nav-btn-small.prev');
+    const nextButton = document.querySelector('.nav-btn-small.next');
+    const allButtons = document.querySelectorAll('.nav-btn-small');
+    
+    // Update button data attributes
+    if (prevButton) {
+        prevButton.setAttribute('data-week', currentWeek - 1);
+    }
+    if (nextButton) {
+        nextButton.setAttribute('data-week', currentWeek + 1);
+    }
+    
+    // Update current button state
+    allButtons.forEach(btn => {
+        if (btn) {
+            btn.classList.remove('current');
+            if (parseInt(btn.getAttribute('data-week')) === 0) {
+                btn.classList.add('current');
+            }
+        }
+    });
+}
+
+// Function to attach click events to schedule blocks
+function attachScheduleBlockEvents() {
+    const scheduleBlocks = document.querySelectorAll('.schedule-block');
+    const modalElement = document.getElementById('classDetailsModal');
+    
+    if (!modalElement) {
+        console.warn('Modal element not found');
+        return;
+    }
+    
+    scheduleBlocks.forEach(block => {
+        if (block) {
+            block.addEventListener('click', function() {
+                const modal = new bootstrap.Modal(modalElement);
+                const subjectElement = document.getElementById('modalSubjectName');
+                const classElement = document.getElementById('modalClassName');
+                const salleElement = document.getElementById('modalSalleName');
+                const timeElement = document.getElementById('modalTime');
+                const dayElement = document.getElementById('modalDay');
+                
+                if (subjectElement && this.dataset.subject) {
+                    subjectElement.textContent = this.dataset.subject;
+                }
+                if (classElement && this.dataset.class) {
+                    classElement.textContent = this.dataset.class;
+                }
+                if (salleElement && this.dataset.salle) {
+                    salleElement.textContent = this.dataset.salle;
+                }
+                if (timeElement && this.dataset.startTime && this.dataset.endTime) {
+                    timeElement.textContent = `${this.dataset.startTime.substring(0, 5)} - ${this.dataset.endTime.substring(0, 5)}`;
+                }
+                if (dayElement && this.dataset.day) {
+                    dayElement.textContent = this.dataset.day;
+                }
+                
+                modal.show();
+            });
+        }
+    });
+}
+
+// Add event listeners to navigation buttons
+document.addEventListener('DOMContentLoaded', function() {
+    const navButtons = document.querySelectorAll('.nav-btn-small');
+    navButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const weekOffset = parseInt(this.getAttribute('data-week'));
+            loadSchedule(weekOffset);
+        });
+    });
+    
+    // Attach initial schedule block events
+    attachScheduleBlockEvents();
+});
+
 // Call highlight function after timetable is rendered
 setTimeout(highlightTodayClasses, 1000);
 </script>
 
-<?php require_once 'includes/footer.php'; ?> 
+<?php require_once 'includes/footer.php'; ?>
+
+<!-- Bootstrap JS Bundle with Popper -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Initialize Bootstrap tooltips and popovers -->
+<script>
+    // Initialize all tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Initialize all popovers
+    var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+    var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+        return new bootstrap.Popover(popoverTriggerEl);
+    });
+
+    // Initialize dropdowns
+    var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'));
+    dropdownElementList.map(function (dropdownToggleEl) {
+        return new bootstrap.Dropdown(dropdownToggleEl);
+    });
+</script> 

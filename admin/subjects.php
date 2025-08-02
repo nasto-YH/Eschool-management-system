@@ -63,15 +63,6 @@ if (isset($_GET['delete'])) {
     }
 }
 
-// Get subject for editing
-$edit_subject = null;
-if (isset($_GET['edit'])) {
-    $id = $_GET['edit'];
-    $stmt = $pdo->prepare("SELECT * FROM subjects WHERE id = ?");
-    $stmt->execute([$id]);
-    $edit_subject = $stmt->fetch();
-}
-
 // Get all subjects with teacher count
 $stmt = $pdo->prepare("
     SELECT s.*, COUNT(DISTINCT ts.teacher_id) as teacher_count, COUNT(DISTINCT cs.class_id) as class_count
@@ -87,81 +78,23 @@ $subjects = $stmt->fetchAll();
 
 <!-- Success/Error Messages -->
 <?php if (isset($success_message)): ?>
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($success_message); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    <script>showSuccess("<?php echo htmlspecialchars($success_message); ?>");</script>
 <?php endif; ?>
 
 <?php if (isset($error_message)): ?>
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($error_message); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    <script>showError("<?php echo htmlspecialchars($error_message); ?>");</script>
 <?php endif; ?>
 
 <div class="row">
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <?php echo $edit_subject ? 'Edit Subject' : 'Add New Subject'; ?>
-                </h5>
-            </div>
-            <div class="card-body">
-                <form method="POST">
-                    <input type="hidden" name="action" value="<?php echo $edit_subject ? 'edit' : 'add'; ?>">
-                    <?php if ($edit_subject): ?>
-                        <input type="hidden" name="id" value="<?php echo $edit_subject['id']; ?>">
-                    <?php endif; ?>
-                    
-                    <div class="mb-3">
-                        <label for="name" class="form-label">Subject Name</label>
-                        <input type="text" class="form-control" id="name" name="name" 
-                               value="<?php echo $edit_subject ? htmlspecialchars($edit_subject['name']) : ''; ?>" 
-                               required>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="code" class="form-label">Subject Code</label>
-                        <input type="text" class="form-control" id="code" name="code" 
-                               value="<?php echo $edit_subject ? htmlspecialchars($edit_subject['code']) : ''; ?>" 
-                               required>
-                        <small class="form-text text-muted">e.g., MATH101, PHY101</small>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="description" class="form-label">Description</label>
-                        <textarea class="form-control" id="description" name="description" rows="3"><?php echo $edit_subject ? htmlspecialchars($edit_subject['description']) : ''; ?></textarea>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" 
-                                   <?php echo ($edit_subject && $edit_subject['is_active']) ? 'checked' : ''; ?>>
-                            <label class="form-check-label" for="is_active">
-                                Active Subject
-                            </label>
-                        </div>
-                    </div>
-                    
-                    <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            <?php echo $edit_subject ? 'Update Subject' : 'Add Subject'; ?>
-                        </button>
-                        <?php if ($edit_subject): ?>
-                            <a href="subjects.php" class="btn btn-secondary">Cancel</a>
-                        <?php endif; ?>
-                    </div>
-                </form>
-            </div>
-        </div>
+    <div class="col-12 mb-4 text-end">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#subjectModal" id="addNewSubjectBtn">
+            <i class="fas fa-plus me-2"></i>Add New Subject
+        </button>
     </div>
-    
-    <div class="col-md-8">
-        <div class="card">
+    <div class="col-12">
+        <div class="card h-100">
             <div class="card-header">
-                <h5 class="mb-0">Subjects List</h5>
+                <h5 class="mb-0"><i class="fas fa-book-open me-2"></i>Subjects List</h5>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -171,45 +104,44 @@ $subjects = $stmt->fetchAll();
                                 <th>Subject Name</th>
                                 <th>Code</th>
                                 <th>Description</th>
-                                <th>Teachers</th>
-                                <th>Classes</th>
+                                <th class="text-center">Teachers</th>
+                                <th class="text-center">Classes</th>
                                 <th>Status</th>
-                                <th>Actions</th>
+                                <th class="text-center">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php foreach ($subjects as $subject): ?>
                                 <tr>
-                                    <td><?php echo htmlspecialchars($subject['name']); ?></td>
+                                    <td><strong><?php echo htmlspecialchars($subject['name']); ?></strong></td>
                                     <td><code><?php echo htmlspecialchars($subject['code']); ?></code></td>
                                     <td><?php echo htmlspecialchars($subject['description']); ?></td>
-                                    <td>
-                                        <span class="badge bg-info"><?php echo $subject['teacher_count']; ?></span>
+                                    <td class="text-center">
+                                        <span class="badge bg-info"><i class="fas fa-chalkboard-teacher me-1"></i><?php echo $subject['teacher_count']; ?></span>
                                     </td>
-                                    <td>
-                                        <span class="badge bg-warning"><?php echo $subject['class_count']; ?></span>
+                                    <td class="text-center">
+                                        <span class="badge bg-warning"><i class="fas fa-school me-1"></i><?php echo $subject['class_count']; ?></span>
                                     </td>
                                     <td>
                                         <?php if ($subject['is_active']): ?>
-                                            <span class="badge bg-success">Active</span>
+                                            <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Active</span>
                                         <?php else: ?>
-                                            <span class="badge bg-secondary">Inactive</span>
+                                            <span class="badge bg-secondary"><i class="fas fa-minus-circle me-1"></i>Inactive</span>
                                         <?php endif; ?>
                                     </td>
-                                    <td>
-                                        <a href="?edit=<?php echo $subject['id']; ?>" class="btn btn-sm btn-outline-primary">
+                                    <td class="text-center" style="display: flex;">
+                                        <button class="btn btn-sm btn-primary edit-subject-btn me-1" 
+                                                data-id="<?php echo $subject['id']; ?>"
+                                                data-name="<?php echo htmlspecialchars($subject['name']); ?>"
+                                                data-code="<?php echo htmlspecialchars($subject['code']); ?>"
+                                                data-description="<?php echo htmlspecialchars($subject['description']); ?>"
+                                                data-is_active="<?php echo $subject['is_active']; ?>"
+                                                title="Edit Subject">
                                             <i class="fas fa-edit"></i>
-                                        </a>
-                                        <a href="subject_teachers.php?subject_id=<?php echo $subject['id']; ?>" 
-                                           class="btn btn-sm btn-outline-info" title="Manage Teachers">
-                                            <i class="fas fa-chalkboard-teacher"></i>
-                                        </a>
-                                        <a href="subject_classes.php?subject_id=<?php echo $subject['id']; ?>" 
-                                           class="btn btn-sm btn-outline-warning" title="Manage Classes">
-                                            <i class="fas fa-school"></i>
-                                        </a>
+                                        </button>
+                                        
                                         <button onclick="confirmDelete('?delete=<?php echo $subject['id']; ?>', 'Are you sure you want to delete this subject? This will also affect teachers and classes assigned to this subject.')" 
-                                                class="btn btn-sm btn-outline-danger">
+                                                class="btn btn-sm btn-danger" title="Delete Subject">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </td>
@@ -222,5 +154,109 @@ $subjects = $stmt->fetchAll();
         </div>
     </div>
 </div>
+
+<!-- Subject Modal -->
+<div class="modal fade" id="subjectModal" tabindex="-1" aria-labelledby="subjectModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="subjectModalLabel"><i class="fas fa-plus me-2"></i>Add New Subject</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" id="subjectForm">
+                <div class="modal-body">
+                    <input type="hidden" name="action" id="formAction" value="add">
+                    <input type="hidden" name="id" id="subjectId">
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label form-label-sm">Subject Name</label>
+                        <input type="text" class="form-control form-control-sm" id="name" name="name" 
+                               placeholder="e.g., Mathematics" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="code" class="form-label form-label-sm">Subject Code</label>
+                        <input type="text" class="form-control form-control-sm" id="code" name="code" 
+                               placeholder="e.g., MATH101" required>
+                        <small class="form-text text-muted">e.g., MATH101, PHY101</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label form-label-sm">Description</label>
+                        <textarea class="form-control form-control-sm" id="description" name="description" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" role="switch" checked>
+                            <label class="form-check-label" for="is_active">
+                                Active Subject
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"><i class="fas fa-times-circle me-2"></i>Close</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="submitModalBtn"><i class="fas fa-save me-2"></i>Add Subject</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const subjectModal = new bootstrap.Modal(document.getElementById('subjectModal'));
+    const subjectForm = document.getElementById('subjectForm');
+    const modalTitle = document.getElementById('subjectModalLabel');
+    const formAction = document.getElementById('formAction');
+    const subjectId = document.getElementById('subjectId');
+    const nameInput = document.querySelector('#subjectModal #name');
+    const codeInput = document.querySelector('#subjectModal #code');
+    const descriptionInput = document.querySelector('#subjectModal #description');
+    const isActiveInput = document.querySelector('#subjectModal #is_active');
+    const submitModalBtn = document.getElementById('submitModalBtn');
+
+    // Function to reset the form
+    function resetForm() {
+        subjectForm.reset();
+        formAction.value = 'add';
+        subjectId.value = '';
+        modalTitle.innerHTML = '<i class="fas fa-plus me-2"></i>Add New Subject';
+        submitModalBtn.innerHTML = '<i class="fas fa-save me-2"></i>Add Subject';
+        isActiveInput.checked = true; // Default to active for new subject
+    }
+
+    // Open modal for adding new subject
+    document.getElementById('addNewSubjectBtn').addEventListener('click', function() {
+        resetForm();
+    });
+
+    // Open modal for editing subject
+    document.querySelectorAll('.edit-subject-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            resetForm(); // Reset first to clear any previous state
+            
+            const data = this.dataset;
+            formAction.value = 'edit';
+            subjectId.value = data.id;
+            nameInput.value = data.name;
+            codeInput.value = data.code;
+            descriptionInput.value = data.description;
+            isActiveInput.checked = data.is_active == '1';
+
+            modalTitle.innerHTML = '<i class="fas fa-edit me-2"></i>Edit Subject';
+            submitModalBtn.innerHTML = '<i class="fas fa-save me-2"></i>Update Subject';
+
+            subjectModal.show();
+        });
+    });
+
+    // Clear form when modal is hidden
+    document.getElementById('subjectModal').addEventListener('hidden.bs.modal', function () {
+        resetForm();
+    });
+});
+</script>
 
 <?php require_once 'includes/footer.php'; ?> 

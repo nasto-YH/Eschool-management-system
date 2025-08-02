@@ -34,7 +34,19 @@ $stmt = $pdo->prepare("
 $stmt->execute([$user_id]);
 $teacher = $stmt->fetch();
 
+// Get unread messages count
+$unread_messages = 0;
+if ($teacher) {
+    $stmt = $pdo->prepare('SELECT COUNT(cm.id) as cnt FROM chat_room_participants crp JOIN chat_rooms cr ON crp.room_id = cr.id JOIN chat_messages cm ON cm.room_id = cr.id WHERE crp.user_id = ? AND cm.is_read = 0 AND cm.sender_id != ?');
+    $stmt->execute([$user_id, $user_id]);
+    $unread_messages = $stmt->fetchColumn();
+}
+
 $page_title = 'Chat with Students';
+
+// Get chat_user parameter for auto-selection
+$selected_chat_user = isset($_GET['chat_user']) ? (int)$_GET['chat_user'] : null;
+$selected_chat_name = isset($_GET['chat_name']) ? $_GET['chat_name'] : '';
 
 // Set teacher variables for JavaScript
 $teacher_id = $teacher['id'];
@@ -389,39 +401,86 @@ $recent_chats = $stmt->fetchAll();
             opacity: 0.9;
         }
         
-        /* Enhanced Card Styles */
-        .card {
-            backdrop-filter: blur(10px);
-            background: rgba(255, 255, 255, 0.95);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        
-        .card-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        /* Modern Dashboard Header */
+        .dashboard-header {
+            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
             color: white;
-            border-bottom: none;
-            border-radius: 0.5rem 0.5rem 0 0 !important;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
         
-        /* Enhanced Button Styles */
+        .dashboard-header h2 {
+            margin: 0;
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+        
+        .dashboard-header .clock {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: rgba(255,255,255,0.9);
+        }
+        
+        .dashboard-header .date {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.8);
+        }
+        
+        /* Modern Content Cards */
+        .content-card {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        
+        .content-card .card-header {
+            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            border: none;
+            font-weight: 600;
+        }
+        
+        .content-card .card-body {
+            padding: 1.5rem;
+        }
+        
+        /* Professional Button Styles */
         .btn {
-            border-radius: 12px;
+            border-radius: 6px;
             font-weight: 500;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            font-size: 12px;
-            padding: 10px 20px;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            transition: all 0.2s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            border: none;
         }
         
         .btn-outline-primary {
-            border-color: #667eea;
-            color: #667eea;
+            border-color: #007bff;
+            color: #007bff;
         }
         
         .btn-outline-primary:hover {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
+            background: #007bff;
+            border-color: #007bff;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            border: none;
         }
         
         .btn-outline-success {
@@ -430,9 +489,13 @@ $recent_chats = $stmt->fetchAll();
         }
         
         .btn-outline-success:hover {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
+            background: #28a745;
+            border-color: #28a745;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+            border: none;
         }
         
         .btn-outline-warning {
@@ -441,9 +504,13 @@ $recent_chats = $stmt->fetchAll();
         }
         
         .btn-outline-warning:hover {
-            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
+            background: #ffc107;
+            border-color: #ffc107;
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
+            border: none;
         }
         
         .btn-outline-info {
@@ -452,35 +519,43 @@ $recent_chats = $stmt->fetchAll();
         }
         
         .btn-outline-info:hover {
-            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
+            background: #17a2b8;
+            border-color: #17a2b8;
         }
         
-        /* Enhanced Table Styles */
+        /* Cool Compact Table Styles */
         .table {
-            border-radius: 12px;
+            border-radius: 6px;
             overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 8px rgba(44,62,80,0.07);
+            margin-bottom: 0;
         }
         
         .table thead th {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(90deg, #6c757d 0%, #495057 100%);
             color: white;
             border: none;
-            font-weight: 600;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            font-size: 12px;
+            letter-spacing: 0.5px;
+            font-size: 0.85rem;
+            padding: 0.5rem 0.75rem;
+            vertical-align: middle;
         }
         
         .table tbody tr {
-            transition: all 0.3s ease;
+            transition: background 0.15s ease;
         }
         
         .table tbody tr:hover {
-            background: rgba(102, 126, 234, 0.1);
-            transform: scale(1.01);
+            background: #f8f9fa;
+        }
+        
+        .table tbody td {
+            padding: 0.4rem 0.75rem;
+            font-size: 0.9rem;
+            vertical-align: middle;
+            border-top: 1px solid #f1f3f4;
         }
         
         /* Enhanced Progress Bar */
@@ -525,38 +600,15 @@ $recent_chats = $stmt->fetchAll();
             color: #17a2b8;
         }
         
-        /* Enhanced Badge Styles */
+        /* Professional Badge Styles */
         .badge {
-            border-radius: 20px;
-            padding: 8px 12px;
+            border-radius: 4px;
+            padding: 0.3em 0.6em;
             font-weight: 600;
-            letter-spacing: 0.5px;
+            font-size: 0.8em;
         }
         
-        /* Floating Action Button */
-        .fab {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-            transition: all 0.3s ease;
-            z-index: 1000;
-        }
-        
-        .fab:hover {
-            transform: scale(1.1) rotate(90deg);
-            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
-        }
-        
+
         /* Responsive Enhancements */
         @media (max-width: 768px) {
             .sidebar {
@@ -584,13 +636,15 @@ $recent_chats = $stmt->fetchAll();
         }
         .student-card {
             cursor: pointer;
-            transition: all 0.3s ease;
-            border-left: 4px solid transparent;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+            border-radius: 6px;
+            margin: 0.25rem 0;
         }
         .student-card:hover {
             background-color: #f8f9fa;
-            border-left-color: #28a745;
-            transform: translateX(5px);
+
+            transform: translateX(-2px);
         }
         .student-card.active {
             background-color: #e8f5e8;
@@ -634,7 +688,7 @@ $recent_chats = $stmt->fetchAll();
             background: #f8f9fa;
             padding: 1rem;
             min-height: 350px;
-            border-radius: 12px;
+            border-radius: 8px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.03);
             overflow-y: auto;
         }
@@ -733,8 +787,69 @@ $recent_chats = $stmt->fetchAll();
         <header class="small-header">
             <div class="header-content">
                 <h4 class="header-title">Teacher Portal</h4>
-                <div class="header-info">
-                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
+                <div class="header-info d-flex align-items-center">
+                    <a href="parent_chat.php" class="text-white text-decoration-none me-3 position-relative">
+                        <div class="notification-icon">
+                            <i class="fas fa-bell"></i>
+                            <?php if ($unread_messages > 0): ?>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem; padding: 0.2em 0.5em;">
+                                    <?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-white text-decoration-none dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="min-width: 240px; border: none; border-radius: 10px; overflow: hidden;" aria-labelledby="userDropdown">
+                            <li>
+                                <div class="px-4 py-3 border-bottom">
+                                    <h6 class="mb-0 fw-bold"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h6>
+                                    <small class="text-muted"><?php echo htmlspecialchars($teacher['email']); ?></small>
+                                </div>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="profile.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-user fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">My Profile</span>
+                                        <small class="text-muted">View your personal info</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="parent_chat.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-comments fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Parent Chat</span>
+                                        <small class="text-muted">Message with parents</small>
+                                    </div>
+                                    <?php if ($unread_messages > 0): ?>
+                                        <span class="ms-auto badge bg-danger rounded-pill"><?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?></span>
+                                    <?php endif; ?>
+                                </a>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="../logout.php">
+                                    <div class="icon-circle bg-light text-danger me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-sign-out-alt fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Logout</span>
+                                        <small class="text-muted">Sign out of your account</small>
+                                    </div>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </header>
@@ -820,7 +935,7 @@ $recent_chats = $stmt->fetchAll();
                         </h6>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="parent_chat.php">
+                        <a class="nav-link active" href="parent_chat.php">
                             <i class="fas fa-user-friends"></i>
                             <span>Parent Chat</span>
                         </a>
@@ -832,46 +947,18 @@ $recent_chats = $stmt->fetchAll();
                         </a>
                     </li>
                     
-                    <!-- Account -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-user-circle me-2"></i>
-                            Account
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="profile.php">
-                            <i class="fas fa-user-cog"></i>
-                            <span>Profile</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="../logout.php">
-                            <i class="fas fa-sign-out-alt"></i>
-                            <span>Logout</span>
-                        </a>
-                    </li>
+                   
                 </ul>
             </div>
         </nav>
 
             <!-- Main Content -->
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-                <div class="pt-3 pb-2 mb-3">
-                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
-                        <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-                        <div class="btn-toolbar mb-2 mb-md-0">
-                            <div class="btn-group me-2">
-                                <span class="text-muted"><?php echo date('l, F j, Y'); ?></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
 
-                <div class="row">
+                <div class="row mt-4">
                     <!-- Students List -->
-                    <div class="col-md-4">
-                        <div class="card">
+                    <div class="col-md-4 ">
+                        <div class="content-card">
                             <div class="card-header d-flex justify-content-between align-items-center">
                                 <h5 class="mb-0">
                                     <i class="fas fa-users me-2"></i>
@@ -931,7 +1018,7 @@ $recent_chats = $stmt->fetchAll();
 
                     <!-- Chat Window -->
                     <div class="col-md-8">
-                        <div class="card">
+                        <div class="content-card">
                             <div class="card-header">
                                 <div id="chatHeader" class="d-flex align-items-center">
                                     <div class="flex-grow-1">
@@ -956,15 +1043,152 @@ $recent_chats = $stmt->fetchAll();
         </div>
     </div>
 
-    <!-- Bootstrap JS -->
+    <!-- Bootstrap JS Bundle with Popper -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Initialize Bootstrap components -->
+    <script>
+        // Initialize all Bootstrap dropdowns
+        var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'));
+        var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+            return new bootstrap.Dropdown(dropdownToggleEl);
+        });
+        
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+        
+        // Initialize popovers
+        var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+        var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+            return new bootstrap.Popover(popoverTriggerEl);
+        });
+    </script>
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <script>
+        // Real-time clock functionality
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { 
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            
+            const clockElement = document.getElementById('clock');
+            if (clockElement) {
+                clockElement.textContent = timeString;
+            }
+        }
+
+        // Update clock every second
+        setInterval(updateClock, 1000);
+        updateClock(); // Initial call
+
         $(document).ready(function() {
+            // Auto-select user if chat_user parameter is present
+            <?php if ($selected_chat_user): ?>
+            console.log('Auto-selecting user:', <?php echo $selected_chat_user; ?>);
+            console.log('Selected chat name:', '<?php echo $selected_chat_name; ?>');
+            
+            // Debug: Log all available students
+            console.log('Available students:');
+            $('.student-card').each(function() {
+                var userId = $(this).data('user-id');
+                var studentId = $(this).data('student-id');
+                var studentName = $(this).find('h6').text().trim();
+                console.log('- user_id:', userId, 'student_id:', studentId, 'name:', studentName);
+            });
+            
+            // Function to auto-select student
+            function autoSelectStudent() {
+                var found = false;
+                $('.student-card').each(function() {
+                    var userId = $(this).data('user-id');
+                    var studentName = $(this).find('h6').text().trim();
+                    console.log('Checking student card - user_id:', userId, 'name:', studentName);
+                    
+                    if (userId == <?php echo $selected_chat_user; ?>) {
+                        console.log('Found matching student card by user_id, clicking...');
+                        $(this).click();
+                        found = true;
+                        return false; // Break the loop
+                    }
+                });
+                
+                // Fallback: try to find by name if user_id doesn't match
+                if (!found && '<?php echo $selected_chat_name; ?>') {
+                    $('.student-card').each(function() {
+                        var studentName = $(this).find('h6').text().trim();
+                        if (studentName.toLowerCase() === '<?php echo strtolower($selected_chat_name); ?>'.toLowerCase()) {
+                            console.log('Found matching student card by name, clicking...');
+                            $(this).click();
+                            found = true;
+                            return false; // Break the loop
+                        }
+                    });
+                }
+                
+                if (!found) {
+                    console.log('No matching student card found for user_id:', <?php echo $selected_chat_user; ?>);
+                    // Show error message to user
+                    $('#chatWindow').html(`
+                        <div class="text-center p-5 text-danger">
+                            <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+                            <h5>Student Not Found</h5>
+                            <p>The selected student (<?php echo htmlspecialchars($selected_chat_name); ?>) is not available in your class list.</p>
+                            <p>Please select a student from the list to start chatting.</p>
+                        </div>
+                    `);
+                    
+                    // Alternative: Try to create a direct chat link
+                    console.log('Attempting to create direct chat...');
+                    $.ajax({
+                        url: 'api/chat_actions.php',
+                        type: 'POST',
+                        data: {
+                            action: 'get_or_create_room',
+                            student_id: null,
+                            user_id: <?php echo $selected_chat_user; ?>
+                        },
+                        success: function(response) {
+                            if (response.success && response.room_id) {
+                                console.log('Direct chat created successfully');
+                                loadChatMessages(response.room_id, <?php echo $selected_chat_user; ?>, '<?php echo $selected_chat_name; ?>');
+                                $('#chatHeader').html(`
+                                    <div class="flex-grow-1">
+                                        <h5 class="mb-0">
+                                            <i class="fas fa-user me-2"></i>
+                                            <?php echo htmlspecialchars($selected_chat_name); ?>
+                                        </h5>
+                                    </div>
+                                `);
+                            } else {
+                                console.log('Failed to create direct chat:', response.error);
+                            }
+                        },
+                        error: function(xhr, status, error) {
+                            console.log('Error creating direct chat:', error);
+                        }
+                    });
+                }
+            }
+            
+            // Try immediately
+            autoSelectStudent();
+            
+            // Also try after a short delay in case cards are still loading
+            setTimeout(autoSelectStudent, 500);
+            setTimeout(autoSelectStudent, 1000);
+            <?php endif; ?>
+            
             // Refresh unread counts every 10 seconds
             setInterval(function() {
                 refreshUnreadCounts();
@@ -1306,22 +1530,7 @@ $recent_chats = $stmt->fetchAll();
             });
         }
         
-        // Show/hide floating action button based on scroll
-        window.addEventListener('scroll', function() {
-            const fab = document.querySelector('.fab');
-            if (window.scrollY > 300) {
-                fab.style.display = 'flex';
-            } else {
-                fab.style.display = 'none';
-            }
-        });
-        
-        // Initialize floating action button
-        document.addEventListener('DOMContentLoaded', function() {
-            const fab = document.querySelector('.fab');
-            fab.style.display = 'none';
-        });
-        
+
         // Add smooth animations for cards
         const observerOptions = {
             threshold: 0.1,
@@ -1385,9 +1594,6 @@ $recent_chats = $stmt->fetchAll();
         document.head.appendChild(style);
     </script>
 
-    <!-- Floating Action Button -->
-    <div class="fab" onclick="scrollToTop()" title="Scroll to Top">
-        <i class="fas fa-arrow-up"></i>
-    </div>
+
 </body>
 </html>

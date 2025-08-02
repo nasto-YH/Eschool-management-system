@@ -110,15 +110,6 @@ if (isset($_GET['delete'])) {
     }
 }
 
-// Get class for editing
-$edit_class = null;
-if (isset($_GET['edit'])) {
-    $id = $_GET['edit'];
-    $stmt = $pdo->prepare("SELECT * FROM classes WHERE id = ?");
-    $stmt->execute([$id]);
-    $edit_class = $stmt->fetch();
-}
-
 // Get all classes with student count
 $stmt = $pdo->prepare("
     SELECT c.*, COUNT(s.id) as student_count
@@ -142,140 +133,45 @@ foreach ($subjects as $subj) {
     $stmt->execute([$subj['id']]);
     $subject_teachers[$subj['id']] = $stmt->fetchAll();
 }
-// عند التعديل: جلب المواد والمعلمين المرتبطين مسبقًا
-$selected_subjects = [];
-$selected_subject_teachers = [];
-if ($edit_class) {
-    $stmt = $pdo->prepare("SELECT subject_id FROM class_subjects WHERE class_id = ?");
-    $stmt->execute([$edit_class['id']]);
-    $selected_subjects = $stmt->fetchAll(PDO::FETCH_COLUMN);
-    foreach ($selected_subjects as $sid) {
-        $stmt2 = $pdo->prepare("SELECT teacher_id FROM teacher_classes WHERE class_id = ? AND subject_id = ?");
-        $stmt2->execute([$edit_class['id'], $sid]);
-        $selected_subject_teachers[$sid] = $stmt2->fetchAll(PDO::FETCH_COLUMN);
+
+// Prepare selected subjects and teachers for each class to be passed to JavaScript
+$selected_subjects_for_class = [];
+$selected_subject_teachers_for_class = [];
+
+foreach ($classes as $class) {
+    $stmt_subjects = $pdo->prepare("SELECT subject_id FROM class_subjects WHERE class_id = ?");
+    $stmt_subjects->execute([$class['id']]);
+    $selected_subjects_for_class[$class['id']] = $stmt_subjects->fetchAll(PDO::FETCH_COLUMN);
+
+    $selected_subject_teachers_for_class[$class['id']] = [];
+    foreach ($selected_subjects_for_class[$class['id']] as $sid) {
+        $stmt_teachers = $pdo->prepare("SELECT teacher_id FROM teacher_classes WHERE class_id = ? AND subject_id = ?");
+        $stmt_teachers->execute([$class['id'], $sid]);
+        $selected_subject_teachers_for_class[$class['id']][$sid] = $stmt_teachers->fetchAll(PDO::FETCH_COLUMN);
     }
 }
+
 ?>
 
 <!-- Success/Error Messages -->
 <?php if (isset($success_message)): ?>
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($success_message); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    <script>showSuccess("<?php echo htmlspecialchars($success_message); ?>");</script>
 <?php endif; ?>
 
 <?php if (isset($error_message)): ?>
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($error_message); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    <script>showError("<?php echo htmlspecialchars($error_message); ?>");</script>
 <?php endif; ?>
 
 <div class="row">
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <?php echo $edit_class ? 'Edit Class' : 'Add New Class'; ?>
-                </h5>
-            </div>
-            <div class="card-body">
-                <form method="POST">
-                    <input type="hidden" name="action" value="<?php echo $edit_class ? 'edit' : 'add'; ?>">
-                    <?php if ($edit_class): ?>
-                        <input type="hidden" name="id" value="<?php echo $edit_class['id']; ?>">
-                    <?php endif; ?>
-                    
-                    <div class="mb-3">
-                        <label for="name" class="form-label">Class Name</label>
-                        <input type="text" class="form-control" id="name" name="name" 
-                               value="<?php echo $edit_class ? htmlspecialchars($edit_class['name']) : ''; ?>" 
-                               required>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="description" class="form-label">Description</label>
-                        <textarea class="form-control" id="description" name="description" rows="3"><?php echo $edit_class ? htmlspecialchars($edit_class['description']) : ''; ?></textarea>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="capacity" class="form-label">Capacity</label>
-                        <input type="number" class="form-control" id="capacity" name="capacity" 
-                               value="<?php echo $edit_class ? $edit_class['capacity'] : 30; ?>" 
-                               min="1" max="100" required>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" 
-                                   <?php echo ($edit_class && $edit_class['is_active']) ? 'checked' : ''; ?>>
-                            <label class="form-check-label" for="is_active">
-                                Active Class
-                            </label>
-                        </div>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Assign Subjects & Teachers</label>
-                        <div class="subject-selection-container">
-                            <div class="subject-search-box mb-2">
-                                <input type="text" class="form-control" id="subject_search" placeholder="Search subjects..." autocomplete="off">
-                            </div>
-                            <div class="subject-options-container" id="subject_options">
-                                <?php foreach ($subjects as $subject): ?>
-                                <div class="subject-card mb-3 p-3 border rounded <?php echo in_array($subject['id'], $selected_subjects) ? 'selected' : ''; ?>" data-subject-id="<?php echo $subject['id']; ?>">
-                                    <div class="d-flex align-items-center">
-                                        <input class="form-check-input subject-checkbox me-2" type="checkbox" name="subjects[]" value="<?php echo $subject['id']; ?>" id="subject_<?php echo $subject['id']; ?>" <?php echo in_array($subject['id'], $selected_subjects) ? 'checked' : ''; ?>>
-                                        <label class="form-label fw-bold mb-0" for="subject_<?php echo $subject['id']; ?>">
-                                            <i class="fas fa-book me-2"></i><?php echo htmlspecialchars($subject['name']); ?>
-                                        </label>
-                                        <span class="badge bg-primary ms-auto" id="teacher_count_<?php echo $subject['id']; ?>">
-                                            <?php echo isset($selected_subject_teachers[$subject['id']]) ? count($selected_subject_teachers[$subject['id']]) : 0; ?>
-                                        </span>
-                                    </div>
-                                    <div class="teacher-select mt-2" style="display:<?php echo in_array($subject['id'], $selected_subjects) ? 'block' : 'none'; ?>;">
-                                        <label class="form-label small">Assign Teacher(s) for this subject:</label>
-                                        <div class="row g-2">
-                                        <?php foreach ($subject_teachers[$subject['id']] as $teacher): ?>
-                                            <div class="col-6">
-                                                <div class="form-check">
-                                                    <input class="form-check-input teacher-checkbox" type="checkbox" name="subject_teachers[<?php echo $subject['id']; ?>][]" value="<?php echo $teacher['id']; ?>" id="teacher_<?php echo $subject['id'].'_'.$teacher['id']; ?>" <?php echo (isset($selected_subject_teachers[$subject['id']]) && in_array($teacher['id'], $selected_subject_teachers[$subject['id']])) ? 'checked' : ''; ?>>
-                                                    <label class="form-check-label" for="teacher_<?php echo $subject['id'].'_'.$teacher['id']; ?>">
-                                                        <i class="fas fa-user me-1"></i> <?php echo htmlspecialchars($teacher['name']); ?>
-                                                    </label>
-                                                </div>
-                                            </div>
-                                        <?php endforeach; ?>
-                                        </div>
-                                        <?php if (count($subject_teachers[$subject['id']]) > 1): ?>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary mt-2 select-all-teachers">Select All</button>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-                        <small class="form-text text-muted">Search and select subjects, then assign teachers for each subject.</small>
-                    </div>
-                    
-                    <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            <?php echo $edit_class ? 'Update Class' : 'Add Class'; ?>
-                        </button>
-                        <?php if ($edit_class): ?>
-                            <a href="classes.php" class="btn btn-secondary">Cancel</a>
-                        <?php endif; ?>
-                    </div>
-                </form>
-            </div>
-        </div>
+    <div class="col-12 mb-4 text-end">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#classModal" id="addNewClassBtn">
+            <i class="fas fa-plus me-2"></i>Add New Class
+        </button>
     </div>
-    
-    <div class="col-md-8">
-        <div class="card">
+    <div class="col-12">
+        <div class="card h-100">
             <div class="card-header">
-                <h5 class="mb-0">Classes List</h5>
+                <h5 class="mb-0"><i class="fas fa-chalkboard me-2"></i>Classes List</h5>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -287,39 +183,39 @@ if ($edit_class) {
                                 <th>Students</th>
                                 <th>Capacity</th>
                                 <th>Status</th>
-                                <th>Actions</th>
+                                <th class="text-center">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php foreach ($classes as $class): ?>
                                 <tr>
-                                    <td><?php echo htmlspecialchars($class['name']); ?></td>
+                                    <td><strong><?php echo htmlspecialchars($class['name']); ?></strong></td>
                                     <td><?php echo htmlspecialchars($class['description']); ?></td>
                                     <td>
-                                        <span class="badge bg-info"><?php echo $class['student_count']; ?></span>
+                                        <span class="badge bg-info"><i class="fas fa-user-graduate me-1"></i><?php echo $class['student_count']; ?></span>
                                     </td>
                                     <td><?php echo $class['capacity']; ?></td>
                                     <td>
                                         <?php if ($class['is_active']): ?>
-                                            <span class="badge bg-success">Active</span>
+                                            <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Active</span>
                                         <?php else: ?>
-                                            <span class="badge bg-secondary">Inactive</span>
+                                            <span class="badge bg-secondary"><i class="fas fa-minus-circle me-1"></i>Inactive</span>
                                         <?php endif; ?>
                                     </td>
-                                    <td>
-                                        <a href="?edit=<?php echo $class['id']; ?>" class="btn btn-sm btn-outline-primary">
+                                    <td class="text-center">
+                                        <button class="btn btn-sm btn-primary edit-class-btn me-1" 
+                                                data-id="<?php echo $class['id']; ?>"
+                                                data-name="<?php echo htmlspecialchars($class['name']); ?>"
+                                                data-description="<?php echo htmlspecialchars($class['description']); ?>"
+                                                data-capacity="<?php echo $class['capacity']; ?>"
+                                                data-is_active="<?php echo $class['is_active']; ?>"
+                                                data-selected_subjects="<?php echo htmlspecialchars(json_encode($selected_subjects_for_class[$class['id']] ?? [])); ?>"
+                                                data-selected_subject_teachers="<?php echo htmlspecialchars(json_encode($selected_subject_teachers_for_class[$class['id']] ?? [])); ?>"
+                                                title="Edit Class">
                                             <i class="fas fa-edit"></i>
-                                        </a>
-                                        <a href="class_subjects.php?class_id=<?php echo $class['id']; ?>" 
-                                           class="btn btn-sm btn-outline-info" title="Manage Subjects">
-                                            <i class="fas fa-book"></i>
-                                        </a>
-                                        <a href="class_schedule.php?class_id=<?php echo $class['id']; ?>" 
-                                           class="btn btn-sm btn-outline-warning" title="View Schedule">
-                                            <i class="fas fa-clock"></i>
-                                        </a>
+                                        </button>
                                         <button onclick="confirmDelete('?delete=<?php echo $class['id']; ?>', 'Are you sure you want to delete this class? This will also affect students assigned to this class.')" 
-                                                class="btn btn-sm btn-outline-danger">
+                                                class="btn btn-sm btn-danger" title="Delete Class">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </td>
@@ -333,56 +229,286 @@ if ($edit_class) {
     </div>
 </div>
 
+<!-- Class Modal -->
+<div class="modal fade" id="classModal" tabindex="-1" aria-labelledby="classModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="classModalLabel"><i class="fas fa-plus me-2"></i>Add New Class</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" id="classForm">
+                <div class="modal-body">
+                    <input type="hidden" name="action" id="formAction" value="add">
+                    <input type="hidden" name="id" id="classId">
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label form-label-sm">Class Name</label>
+                        <input type="text" class="form-control form-control-sm" id="name" name="name" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label form-label-sm">Description</label>
+                        <textarea class="form-control form-control-sm" id="description" name="description" rows="2"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="capacity" class="form-label form-label-sm">Capacity</label>
+                        <input type="number" class="form-control form-control-sm" id="capacity" name="capacity" min="1" max="100" value="30" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" role="switch" checked>
+                            <label class="form-check-label" for="is_active">
+                                Active Class
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label form-label-sm">Assign Subjects & Teachers</label>
+                        <div class="subject-selection-container p-2 border rounded" style="background-color: var(--background-light);">
+                            <div class="subject-search-box mb-2">
+                                <input type="text" class="form-control form-control-sm" id="subject_search" placeholder="Search subjects..." autocomplete="off">
+                            </div>
+                            <div class="subject-options-container overflow-auto" id="subject_options" style="max-height: 200px; /* Reduced max height */">
+                                <?php foreach ($subjects as $subject): ?>
+                                <div class="subject-card mb-1 p-2 border rounded" data-subject-id="<?php echo $subject['id']; ?>">
+                                    <div class="d-flex align-items-center">
+                                        <input class="form-check-input subject-checkbox me-2" type="checkbox" name="subjects[]" value="<?php echo $subject['id']; ?>" id="subject_<?php echo $subject['id']; ?>">
+                                        <label class="form-label form-label-sm fw-bold mb-0" for="subject_<?php echo $subject['id']; ?>">
+                                            <i class="fas fa-book me-2"></i><?php echo htmlspecialchars($subject['name']); ?>
+                                        </label>
+                                        <span class="badge bg-primary ms-auto" id="teacher_count_<?php echo $subject['id']; ?>">0</span>
+                                    </div>
+                                    <div class="teacher-select mt-1 p-2 rounded" style="display:none; background-color: var(--background-card);">
+                                        <label class="form-label small">Assign Teacher(s) for this subject:</label>
+                                        <div class="row g-1">
+                                        <?php foreach ($subject_teachers[$subject['id']] as $teacher): ?>
+                                            <div class="col-6">
+                                                <div class="form-check form-check-sm">
+                                                    <input class="form-check-input teacher-checkbox" type="checkbox" name="subject_teachers[<?php echo $subject['id']; ?>][]" value="<?php echo $teacher['id']; ?>" id="teacher_<?php echo $subject['id'].'_'.$teacher['id']; ?>">
+                                                    <label class="form-check-label form-label-sm" for="teacher_<?php echo $subject['id'].'_'.$teacher['id']; ?>">
+                                                        <i class="fas fa-user me-1"></i> <?php echo htmlspecialchars($teacher['name']); ?>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                        </div>
+                                        <?php if (count($subject_teachers[$subject['id']]) > 1): ?>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary mt-2 select-all-teachers"><i class="fas fa-check-double me-1"></i>Select All</button>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <small class="form-text text-muted">Search and select subjects, then assign teachers for each subject.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"><i class="fas fa-times-circle me-2"></i>Close</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="submitClassModalBtn"><i class="fas fa-save me-2"></i>Add Class</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <style>
-.subject-card { border: 1px solid #e0e0e0; border-radius: 8px; background: #fafbfc; transition: box-shadow 0.2s; }
-.subject-card.selected { box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-color: #007bff; }
-.teacher-select { background: #f5f7fa; border-radius: 6px; padding: 8px 12px; margin-top: 8px; }
-.subject-card .badge { font-size: 0.9em; }
-.subject-card .form-label { cursor: pointer; }
+.subject-selection-container { padding: 0.8rem; } /* Slightly reduced padding */
+.subject-card { 
+    border: 1px solid var(--border-color); 
+    border-radius: var(--border-radius-sm); 
+    background: var(--background-card); 
+    transition: box-shadow 0.2s, border-color 0.2s;
+}
+.subject-card.selected { 
+    box-shadow: var(--shadow-light); 
+    border-color: var(--primary-color); 
+    background-color: var(--background-light);
+}
+.teacher-select { 
+    background: var(--background-light); 
+    border-radius: var(--border-radius-sm); 
+    padding: 0.4rem 0.6rem; /* Further reduced padding */ 
+    margin-top: 0.4rem; /* Further reduced margin */ 
+}
+.subject-card .badge { 
+    font-size: 0.65em; /* Even smaller badge font */ 
+    padding: 0.2em 0.5em; /* Further reduced padding */
+}
+.subject-card .form-label { cursor: pointer; margin-bottom: 0; font-size: 0.8rem; } /* Smaller label font */
+.subject-options-container { border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); }
+.form-check-sm .form-check-input { width: 1em; height: 1em; margin-top: 0.1em; } /* Even smaller checkboxes */
+.form-check-sm .form-check-label { font-size: 0.8rem; } /* Even smaller checkbox label font */
 </style>
 <script>
-const subjectSearch = document.getElementById('subject_search');
-const subjectOptions = document.getElementById('subject_options');
-subjectSearch.addEventListener('input', function() {
-    const val = this.value.toLowerCase();
-    subjectOptions.querySelectorAll('.subject-card').forEach(opt => {
-        const label = opt.querySelector('label').textContent.toLowerCase();
-        opt.style.display = label.includes(val) ? '' : 'none';
-    });
-});
-subjectOptions.querySelectorAll('.subject-checkbox').forEach(cb => {
-    cb.addEventListener('change', function() {
-        const card = this.closest('.subject-card');
-        const teacherSel = card.querySelector('.teacher-select');
-        if (this.checked) {
-            card.classList.add('selected');
-            teacherSel.style.display = 'block';
-        } else {
+// Pass PHP data to JavaScript for modal
+const allSubjects = <?php echo json_encode($subjects); ?>;
+const allSubjectTeachers = <?php echo json_encode($subject_teachers); ?>;
+
+document.addEventListener('DOMContentLoaded', function() {
+    const classModal = new bootstrap.Modal(document.getElementById('classModal'));
+    const classForm = document.getElementById('classForm');
+    const modalTitle = document.getElementById('classModalLabel');
+    const formAction = document.getElementById('formAction');
+    const classId = document.getElementById('classId');
+    const nameInput = document.querySelector('#classModal #name');
+    const descriptionInput = document.querySelector('#classModal #description');
+    const capacityInput = document.querySelector('#classModal #capacity');
+    const isActiveInput = document.querySelector('#classModal #is_active');
+    const submitModalBtn = document.getElementById('submitClassModalBtn');
+    const subjectSearch = document.getElementById('subject_search');
+    const subjectOptionsContainer = document.getElementById('subject_options');
+
+    // Function to reset the form and clear dynamic content
+    function resetForm() {
+        classForm.reset();
+        formAction.value = 'add';
+        classId.value = '';
+        modalTitle.innerHTML = '<i class="fas fa-plus me-2"></i>Add New Class';
+        submitModalBtn.innerHTML = '<i class="fas fa-save me-2"></i>Add Class';
+        isActiveInput.checked = true; // Default to active for new class
+        subjectSearch.value = '';
+
+        // Reset subject and teacher selections
+        subjectOptionsContainer.querySelectorAll('.subject-card').forEach(card => {
             card.classList.remove('selected');
-            teacherSel.style.display = 'none';
-            // إزالة اختيار المعلمين إذا ألغيت المادة
-            teacherSel.querySelectorAll('input[type=checkbox]').forEach(tcb => tcb.checked = false);
+            card.querySelector('.subject-checkbox').checked = false;
+            card.querySelector('.teacher-select').style.display = 'none';
+            card.querySelectorAll('.teacher-checkbox').forEach(tcb => tcb.checked = false);
             card.querySelector('.badge').textContent = '0';
-        }
+            card.style.display = ''; // Show all subjects
+        });
+    }
+
+    // Populate subject options and attach event listeners dynamically
+    function populateSubjectOptions(selectedSubjects = [], selectedSubjectTeachers = {}) {
+        subjectOptionsContainer.innerHTML = ''; // Clear existing content
+        allSubjects.forEach(subject => {
+            const isSelected = selectedSubjects.includes(subject.id.toString());
+            let teacherHtml = '';
+            if (allSubjectTeachers[subject.id] && allSubjectTeachers[subject.id].length > 0) {
+                allSubjectTeachers[subject.id].forEach(teacher => {
+                    const isTeacherSelected = isSelected && selectedSubjectTeachers[subject.id] && selectedSubjectTeachers[subject.id].includes(teacher.id.toString());
+                    teacherHtml += `
+                        <div class="col-6">
+                            <div class="form-check form-check-sm">
+                                <input class="form-check-input teacher-checkbox" type="checkbox" name="subject_teachers[${subject.id}][]" value="${teacher.id}" id="teacher_${subject.id}_${teacher.id}" ${isTeacherSelected ? 'checked' : ''}>
+                                <label class="form-check-label form-label-sm" for="teacher_${subject.id}_${teacher.id}">
+                                    <i class="fas fa-user me-1"></i> ${teacher.name}
+                                </label>
+                            </div>
+                        </div>
+                    `;
+                });
+                if (allSubjectTeachers[subject.id].length > 1) {
+                    teacherHtml += `<button type="button" class="btn btn-sm btn-outline-secondary mt-2 select-all-teachers"><i class="fas fa-check-double me-1"></i>Select All</button>`;
+                }
+            } else {
+                 teacherHtml = '<p class="text-muted small mb-0">No teachers available for this subject.</p>';
+            }
+
+            const teacherCount = isSelected && selectedSubjectTeachers[subject.id] ? selectedSubjectTeachers[subject.id].length : 0;
+
+            const subjectCardHtml = `
+                <div class="subject-card mb-1 p-2 border rounded ${isSelected ? 'selected' : ''}" data-subject-id="${subject.id}">
+                    <div class="d-flex align-items-center">
+                        <input class="form-check-input subject-checkbox me-2" type="checkbox" name="subjects[]" value="${subject.id}" id="subject_${subject.id}" ${isSelected ? 'checked' : ''}>
+                        <label class="form-label form-label-sm fw-bold mb-0" for="subject_${subject.id}">
+                            <i class="fas fa-book me-2"></i>${subject.name}
+                        </label>
+                        <span class="badge bg-primary ms-auto" id="teacher_count_${subject.id}">${teacherCount}</span>
+                    </div>
+                    <div class="teacher-select mt-1 p-2 rounded" style="display:${isSelected ? 'block' : 'none'}; background-color: var(--background-card);">
+                        <label class="form-label small">Assign Teacher(s) for this subject:</label>
+                        <div class="row g-1">
+                            ${teacherHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+            subjectOptionsContainer.insertAdjacentHTML('beforeend', subjectCardHtml);
+        });
+        attachSubjectEventListeners();
+    }
+
+    // Attach event listeners for subject/teacher checkboxes and select all buttons
+    function attachSubjectEventListeners() {
+        subjectOptionsContainer.querySelectorAll('.subject-checkbox').forEach(cb => {
+            cb.addEventListener('change', function() {
+                const card = this.closest('.subject-card');
+                const teacherSel = card.querySelector('.teacher-select');
+                if (this.checked) {
+                    card.classList.add('selected');
+                    teacherSel.style.display = 'block';
+                } else {
+                    card.classList.remove('selected');
+                    teacherSel.style.display = 'none';
+                    teacherSel.querySelectorAll('input[type=checkbox]').forEach(tcb => tcb.checked = false);
+                    card.querySelector('.badge').textContent = '0';
+                }
+            });
+        });
+
+        subjectOptionsContainer.querySelectorAll('.teacher-select').forEach(sel => {
+            sel.querySelectorAll('.teacher-checkbox').forEach(cb => {
+                cb.addEventListener('change', function() {
+                    const card = sel.closest('.subject-card');
+                    const count = sel.querySelectorAll('.teacher-checkbox:checked').length;
+                    card.querySelector('.badge').textContent = count;
+                });
+            });
+
+            sel.querySelectorAll('.select-all-teachers').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const teacherCheckboxes = sel.querySelectorAll('.teacher-checkbox');
+                    teacherCheckboxes.forEach(cb => { cb.checked = true; });
+                    const card = btn.closest('.subject-card');
+                    card.querySelector('.badge').textContent = teacherCheckboxes.length;
+                });
+            });
+        });
+    }
+
+    // Initial population for add mode
+    populateSubjectOptions();
+
+    // Open modal for adding new class
+    document.getElementById('addNewClassBtn').addEventListener('click', function() {
+        resetForm();
+        populateSubjectOptions(); // Re-populate to ensure fresh state
     });
-});
-// تحديث عدد المعلمين المختارين
-subjectOptions.querySelectorAll('.teacher-select').forEach(sel => {
-    sel.querySelectorAll('.teacher-checkbox').forEach(cb => {
-        cb.addEventListener('change', function() {
-            const card = sel.closest('.subject-card');
-            const count = sel.querySelectorAll('.teacher-checkbox:checked').length;
-            card.querySelector('.badge').textContent = count;
+
+    // Open modal for editing class
+    document.querySelectorAll('.edit-class-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            resetForm(); 
+            
+            const data = this.dataset;
+            formAction.value = 'edit';
+            classId.value = data.id;
+            nameInput.value = data.name;
+            descriptionInput.value = data.description;
+            capacityInput.value = data.capacity;
+            isActiveInput.checked = data.is_active == '1';
+
+            const selectedSubjects = JSON.parse(data.selected_subjects);
+            const selectedSubjectTeachers = JSON.parse(data.selected_subject_teachers);
+            populateSubjectOptions(selectedSubjects, selectedSubjectTeachers); // Populate with selected data
+
+            modalTitle.innerHTML = '<i class="fas fa-edit me-2"></i>Edit Class';
+            submitModalBtn.innerHTML = '<i class="fas fa-save me-2"></i>Update Class';
+
+            classModal.show();
         });
     });
-});
-// زر تحديد الكل للمعلمين
-subjectOptions.querySelectorAll('.select-all-teachers').forEach(btn => {
-    btn.addEventListener('click', function() {
-        const sel = btn.closest('.teacher-select');
-        sel.querySelectorAll('.teacher-checkbox').forEach(cb => { cb.checked = true; });
-        const card = btn.closest('.subject-card');
-        card.querySelector('.badge').textContent = sel.querySelectorAll('.teacher-checkbox').length;
+
+    // Clear form when modal is hidden
+    document.getElementById('classModal').addEventListener('hidden.bs.modal', function () {
+        resetForm();
     });
 });
 </script>

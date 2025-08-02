@@ -36,6 +36,14 @@ $stmt = $pdo->prepare("
 $stmt->execute([$user_id]);
 $teacher = $stmt->fetch();
 
+// Get unread messages count
+$unread_messages = 0;
+if ($teacher) {
+    $stmt = $pdo->prepare('SELECT COUNT(cm.id) as cnt FROM chat_room_participants crp JOIN chat_rooms cr ON crp.room_id = cr.id JOIN chat_messages cm ON cm.room_id = cr.id WHERE crp.user_id = ? AND cm.is_read = 0 AND cm.sender_id != ?');
+    $stmt->execute([$user_id, $user_id]);
+    $unread_messages = $stmt->fetchColumn();
+}
+
 $page_title = 'Course Materials';
 $active_page = 'courses';
 ?>
@@ -47,6 +55,8 @@ $active_page = 'courses';
     <title><?php echo htmlspecialchars($page_title); ?> - Scratch E-School Teacher</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
     <style>
 
         .header-content {
@@ -349,39 +359,89 @@ $active_page = 'courses';
             opacity: 0.9;
         }
         
-        /* Enhanced Card Styles */
-        .card {
-            backdrop-filter: blur(10px);
-            background: rgba(255, 255, 255, 0.95);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        
-        .card-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        /* Modern Dashboard Header */
+        .dashboard-header {
+            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
             color: white;
-            border-bottom: none;
-            border-radius: 0.5rem 0.5rem 0 0 !important;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
         
-        /* Enhanced Button Styles */
-        .btn {
-            border-radius: 12px;
-            font-weight: 500;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
+        .dashboard-header h2 {
+            margin: 0;
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+        
+        .dashboard-header .clock {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: rgba(255,255,255,0.9);
+        }
+        
+        .dashboard-header .date {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.8);
+        }
+        .text-muted{
             font-size: 12px;
-            padding: 10px 20px;
+        }
+        
+        /* Modern Content Cards */
+        .content-card {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        
+        .content-card .card-header {
+            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            border: none;
+            font-weight: 600;
+        }
+        
+        .content-card .card-body {
+            padding: 1.5rem;
+        }
+        
+        /* Professional Button Styles */
+        .btn {
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            transition: all 0.2s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            border: none;
         }
         
         .btn-outline-primary {
-            border-color: #667eea;
-            color: #667eea;
+            border-color: #007bff;
+            color: #007bff;
         }
         
         .btn-outline-primary:hover {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
+            background: #007bff;
+            border-color: #007bff;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            border: none;
         }
         
         .btn-outline-success {
@@ -390,9 +450,13 @@ $active_page = 'courses';
         }
         
         .btn-outline-success:hover {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
+            background: #28a745;
+            border-color: #28a745;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+            border: none;
         }
         
         .btn-outline-warning {
@@ -401,9 +465,13 @@ $active_page = 'courses';
         }
         
         .btn-outline-warning:hover {
-            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
+            background: #ffc107;
+            border-color: #ffc107;
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
+            border: none;
         }
         
         .btn-outline-info {
@@ -412,35 +480,43 @@ $active_page = 'courses';
         }
         
         .btn-outline-info:hover {
-            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
+            background: #17a2b8;
+            border-color: #17a2b8;
         }
         
-        /* Enhanced Table Styles */
+        /* Cool Compact Table Styles */
         .table {
-            border-radius: 12px;
+            border-radius: 6px;
             overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 8px rgba(44,62,80,0.07);
+            margin-bottom: 0;
         }
         
         .table thead th {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(90deg, #6c757d 0%, #495057 100%);
             color: white;
             border: none;
-            font-weight: 600;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            font-size: 12px;
+            letter-spacing: 0.5px;
+            font-size: 0.85rem;
+            padding: 0.5rem 0.75rem;
+            vertical-align: middle;
         }
         
         .table tbody tr {
-            transition: all 0.3s ease;
+            transition: background 0.15s ease;
         }
         
         .table tbody tr:hover {
-            background: rgba(102, 126, 234, 0.1);
-            transform: scale(1.01);
+            background: #f8f9fa;
+        }
+        
+        .table tbody td {
+            padding: 0.4rem 0.75rem;
+            font-size: 0.9rem;
+            vertical-align: middle;
+            border-top: 1px solid #f1f3f4;
         }
         
         /* Enhanced Progress Bar */
@@ -485,37 +561,15 @@ $active_page = 'courses';
             color: #17a2b8;
         }
         
-        /* Enhanced Badge Styles */
+        /* Professional Badge Styles */
         .badge {
-            border-radius: 20px;
-            padding: 8px 12px;
+            border-radius: 4px;
+            padding: 0.3em 0.6em;
             font-weight: 600;
-            letter-spacing: 0.5px;
+            font-size: 0.8em;
         }
         
-        /* Floating Action Button */
-        .fab {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-            transition: all 0.3s ease;
-            z-index: 1000;
-        }
-        
-        .fab:hover {
-            transform: scale(1.1) rotate(90deg);
-            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
-        }
+       
         
         /* Responsive Enhancements */
         @media (max-width: 768px) {
@@ -591,24 +645,38 @@ $active_page = 'courses';
         
         .modal-content {
             border: none;
-            border-radius: 0.5rem;
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
         }
         
         .modal-header {
-            border-bottom: 1px solid #e9ecef;
-            background-color: #f8f9fa;
-            border-radius: 0.5rem 0.5rem 0 0;
+            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
+            color: white;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .modal-header .btn-close {
+            filter: invert(1);
         }
         
         .form-control, .form-select {
-            border-radius: 0.375rem;
+            border-radius: 6px;
             padding: 0.5rem 0.75rem;
+            border: 1px solid #dee2e6;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
         
         .form-control:focus, .form-select:focus {
-            border-color: #86b7fe;
-            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+            border-color: #007bff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+            outline: none;
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+            margin-bottom: 0.5rem;
         }
     </style>
 </head>
@@ -619,8 +687,69 @@ $active_page = 'courses';
         <header class="small-header">
             <div class="header-content">
                 <h4 class="header-title">Teacher Portal</h4>
-                <div class="header-info">
-                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
+                <div class="header-info d-flex align-items-center">
+                    <a href="parent_chat.php" class="text-white text-decoration-none me-3 position-relative">
+                        <div class="notification-icon">
+                            <i class="fas fa-bell"></i>
+                            <?php if ($unread_messages > 0): ?>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem; padding: 0.2em 0.5em;">
+                                    <?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-white text-decoration-none dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="min-width: 240px; border: none; border-radius: 10px; overflow: hidden;" aria-labelledby="userDropdown">
+                            <li>
+                                <div class="px-4 py-3 border-bottom">
+                                    <h6 class="mb-0 fw-bold"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h6>
+                                    <small class="text-muted"><?php echo htmlspecialchars($teacher['email']); ?></small>
+                                </div>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="profile.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-user fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">My Profile</span>
+                                        <small class="text-muted">View your personal info</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="parent_chat.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-comments fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Parent Chat</span>
+                                        <small class="text-muted">Message with parents</small>
+                                    </div>
+                                    <?php if ($unread_messages > 0): ?>
+                                        <span class="ms-auto badge bg-danger rounded-pill"><?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?></span>
+                                    <?php endif; ?>
+                                </a>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="../logout.php">
+                                    <div class="icon-circle bg-light text-danger me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-sign-out-alt fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Logout</span>
+                                        <small class="text-muted">Sign out of your account</small>
+                                    </div>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </header>
@@ -692,7 +821,7 @@ $active_page = 'courses';
                         </h6>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="courses.php">
+                        <a class="nav-link active" href="courses.php">
                             <i class="fas fa-book"></i>
                             <span>Course Materials</span>
                         </a>
@@ -718,47 +847,21 @@ $active_page = 'courses';
                         </a>
                     </li>
                     
-                    <!-- Account -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-user-circle me-2"></i>
-                            Account
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="profile.php">
-                            <i class="fas fa-user-cog"></i>
-                            <span>Profile</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="../logout.php">
-                            <i class="fas fa-sign-out-alt"></i>
-                            <span>Logout</span>
-                        </a>
-                    </li>
+                   
                 </ul>
             </div>
         </nav>
 
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-            <div class="pt-3 pb-2 mb-3">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
-                    <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
-                        <div class="btn-group me-2">
-                            <span class="text-muted"><?php echo date('l, F j, Y'); ?></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+
+            
             <!-- PAGE CONTENT STARTS HERE -->
             <div class="container-fluid py-4">
     <div class="row mb-4">
         <div class="col-12">
             <div class="d-flex justify-content-between align-items-center">
-                <h2><i class="fas fa-book me-2"></i>Course Materials Management</h2>
+                <h3 class="mb-0"><i class="fas fa-book me-2"></i>Course Materials Management</h3>
                 <div>
                     <button class="btn btn-outline-primary me-2" data-bs-toggle="modal" data-bs-target="#manageChaptersModal">
                         <i class="fas fa-folder me-1"></i> Manage Chapters
@@ -774,20 +877,25 @@ $active_page = 'courses';
     <!-- Filters -->
     <div class="row mb-4">
         <div class="col-12">
-            <div class="card">
+            <div class="content-card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-filter me-2"></i>Filter Options
+                    </h5>
+                </div>
                 <div class="card-body">
-                    <form id="filterForm" class="row g-3">
-                        <div class="col-md-4">
-                            <label for="contentType" class="form-label">Content Type</label>
-                            <select class="form-select" id="contentType" name="content_type">
+                    <form id="filterForm" class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label for="contentType" class="form-label small mb-1">Content Type</label>
+                            <select class="form-select form-select-sm" id="contentType" name="content_type">
                                 <option value="">All Types</option>
                                 <option value="lesson">Lesson</option>
                                 <option value="exercises">Exercises</option>
                             </select>
                         </div>
-                        <div class="col-md-4">
-                            <label for="subjectFilter" class="form-label">Subject</label>
-                            <select class="form-select" id="subjectFilter" name="subject_id">
+                        <div class="col-md-3">
+                            <label for="subjectFilter" class="form-label small mb-1">Subject</label>
+                            <select class="form-select form-select-sm" id="subjectFilter" name="subject_id">
                                 <option value="">All Subjects</option>
                                 <?php
                                 $subjects = $pdo->query("
@@ -804,9 +912,9 @@ $active_page = 'courses';
                                 ?>
                             </select>
                         </div>
-                        <div class="col-md-4">
-                            <label for="subsessionFilter" class="form-label">Session</label>
-                            <select class="form-select" id="subsessionFilter" name="subsession_id">
+                        <div class="col-md-3">
+                            <label for="subsessionFilter" class="form-label small mb-1">Session</label>
+                            <select class="form-select form-select-sm" id="subsessionFilter" name="subsession_id">
                                 <option value="">All Sessions</option>
                                 <?php
                                 $subsessions = $pdo->query("SELECT * FROM academic_subsessions ORDER BY name")->fetchAll();
@@ -816,11 +924,11 @@ $active_page = 'courses';
                                 ?>
                             </select>
                         </div>
-                        <div class="col-12">
-                            <button type="submit" class="btn btn-outline-primary">
-                                <i class="fas fa-filter me-1"></i> Apply Filters
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-filter me-1"></i> Apply
                             </button>
-                            <button type="reset" class="btn btn-outline-secondary ms-2" id="resetFilters">
+                            <button type="reset" class="btn btn-outline-secondary btn-sm ms-1" id="resetFilters">
                                 <i class="fas fa-undo me-1"></i> Reset
                             </button>
                         </div>
@@ -848,11 +956,11 @@ $active_page = 'courses';
 <div class="modal fade" id="addMaterialModal" tabindex="-1" aria-labelledby="addMaterialModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
+            <div class="modal-header">
                 <h5 class="modal-title" id="addMaterialModalLabel">
                     <i class="fas fa-plus-circle me-2"></i>Add New Course Material
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addMaterialForm" enctype="multipart/form-data">
                 <input type="hidden" id="material_id" name="id" value="">
@@ -986,11 +1094,11 @@ $active_page = 'courses';
 <div class="modal fade" id="viewMaterialModal" tabindex="-1" aria-labelledby="viewMaterialModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
+            <div class="modal-header">
                 <h5 class="modal-title" id="viewMaterialModalLabel">
                     <i class="fas fa-file-alt me-2"></i>Material Details
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="materialDetails">
                 <!-- Content will be loaded dynamically -->
@@ -1017,11 +1125,11 @@ $active_page = 'courses';
 <div class="modal fade" id="manageChaptersModal" tabindex="-1" aria-labelledby="manageChaptersModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
+            <div class="modal-header">
                 <h5 class="modal-title" id="manageChaptersModalLabel">
                     <i class="fas fa-folder me-2"></i>Manage Chapters
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="row mb-4">
@@ -1106,11 +1214,11 @@ $active_page = 'courses';
 <div class="modal fade" id="editChapterModal" tabindex="-1" aria-labelledby="editChapterModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
+            <div class="modal-header">
                 <h5 class="modal-title" id="editChapterModalLabel">
                     <i class="fas fa-edit me-2"></i>Edit Chapter
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editChapterForm">
                 <input type="hidden" id="edit_chapter_id" name="id">
@@ -1145,11 +1253,11 @@ $active_page = 'courses';
 <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <div class="modal-header bg-danger text-white">
+            <div class="modal-header">
                 <h5 class="modal-title" id="deleteConfirmModalLabel">
                     <i class="fas fa-exclamation-triangle me-2"></i>Confirm Deletion
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <p>Are you sure you want to delete this material? This action cannot be undone.</p>
@@ -1176,7 +1284,29 @@ $active_page = 'courses';
 <!-- JavaScript Libraries -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<!-- Initialize Bootstrap components -->
+<script>
+    // Initialize all Bootstrap dropdowns
+    var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'));
+    var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+        return new bootstrap.Dropdown(dropdownToggleEl);
+    });
+    
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Initialize popovers
+    var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+    var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+        return new bootstrap.Popover(popoverTriggerEl);
+    });
+</script>
 
 <!-- Custom Scripts -->
 <script src="js/courses_fixed.js"></script>
@@ -1348,10 +1478,14 @@ $(document).ready(function() {
     }
     
     // Initialize select2 for all select2 elements
-    $('.select2').select2({
-        theme: 'bootstrap-5',
-        width: '100%'
-    });
+    if (typeof $.fn.select2 !== 'undefined') {
+        $('.select2').select2({
+            theme: 'bootstrap-5',
+            width: '100%'
+        });
+    } else {
+        console.warn('Select2 library not loaded, using default dropdowns');
+    }
     
     // When subject changes, load its chapters
     $('#subject_id').on('change', function() {
@@ -1449,21 +1583,7 @@ function scrollToTop() {
     });
 }
 
-// Show/hide floating action button based on scroll
-window.addEventListener('scroll', function() {
-    const fab = document.querySelector('.fab');
-    if (window.scrollY > 300) {
-        fab.style.display = 'flex';
-    } else {
-        fab.style.display = 'none';
-    }
-});
 
-// Initialize floating action button
-document.addEventListener('DOMContentLoaded', function() {
-    const fab = document.querySelector('.fab');
-    fab.style.display = 'none';
-});
 
 // Add smooth animations for cards
 const observerOptions = {
@@ -1487,6 +1607,26 @@ document.querySelectorAll('.card').forEach(card => {
     card.style.transition = 'all 0.6s ease';
     observer.observe(card);
 });
+
+// Real-time clock functionality
+function updateClock() {
+    const now = new Date();
+    const timeString = now.toLocaleTimeString('en-US', { 
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    });
+    
+    const clockElement = document.getElementById('clock');
+    if (clockElement) {
+        clockElement.textContent = timeString;
+    }
+}
+
+// Update clock every second
+setInterval(updateClock, 1000);
+updateClock(); // Initial call
 
 // Add particle effect to sidebar
 function createParticle() {
@@ -1528,10 +1668,6 @@ style.textContent = `
 document.head.appendChild(style);
 </script>
 
-<!-- Floating Action Button -->
-<div class="fab" onclick="scrollToTop()" title="Scroll to Top">
-    <i class="fas fa-arrow-up"></i>
-</div>
 
 </body>
 </html>

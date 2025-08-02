@@ -11,7 +11,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
 $teacher_id = $_SESSION['user_id'];
 $page_title = 'Profile';
 
-// جلب بيانات المعلم
+// Get teacher data
 $stmt = $pdo->prepare("
     SELECT t.id as teacher_id, t.*, u.first_name, u.last_name, u.email, u.phone
     FROM teachers t
@@ -20,6 +20,14 @@ $stmt = $pdo->prepare("
 ");
 $stmt->execute([$teacher_id]);
 $teacher = $stmt->fetch(PDO::FETCH_ASSOC);
+
+// Get unread messages count
+$unread_messages = 0;
+if ($teacher) {
+    $stmt = $pdo->prepare('SELECT COUNT(cm.id) as cnt FROM chat_room_participants crp JOIN chat_rooms cr ON crp.room_id = cr.id JOIN chat_messages cm ON cm.room_id = cr.id WHERE crp.user_id = ? AND cm.is_read = 0 AND cm.sender_id != ?');
+    $stmt->execute([$teacher_id, $teacher_id]);
+    $unread_messages = $stmt->fetchColumn();
+}
 
 if (!$teacher) {
     header('Location: ../login.php');
@@ -39,64 +47,91 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $new_password = $_POST['new_password'] ?? '';
     $confirm_password = $_POST['confirm_password'] ?? '';
 
-    // التحقق من البيانات المطلوبة
-    if (empty($first_name) || empty($last_name) || empty($email)) {
+    // Additional validation
+    if (strlen($first_name) < 2 || strlen($first_name) > 50) {
+        $error_message = 'First name must be between 2 and 50 characters.';
+    } elseif (strlen($last_name) < 2 || strlen($last_name) > 50) {
+        $error_message = 'Last name must be between 2 and 50 characters.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error_message = 'Please enter a valid email address.';
+    } elseif (!empty($phone) && !preg_match('/^[\+]?[0-9\s\-\(\)]{10,20}$/', $phone)) {
+        $error_message = 'Please enter a valid phone number.';
+    } elseif (empty($first_name) || empty($last_name) || empty($email)) {
         $error_message = 'Please fill in all required fields.';
     } else {
-        try {
-            $pdo->beginTransaction();
+        // Check if email is already in use by another user
+        $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ? AND id != ?");
+        $stmt->execute([$email, $teacher_id]);
+        if ($stmt->fetch()) {
+            $error_message = 'Email address is already in use by another account.';
+        } else {
+            try {
+                $pdo->beginTransaction();
 
-            // تحديث البيانات الأساسية
-            $stmt = $pdo->prepare("
-                UPDATE users 
-                SET first_name = ?, last_name = ?, email = ?, phone = ?, updated_at = NOW()
-                WHERE id = ?
-            ");
-            $stmt->execute([$first_name, $last_name, $email, $phone, $teacher_id]);
+                // تحديث البيانات الأساسية
+                $stmt = $pdo->prepare("
+                    UPDATE users 
+                    SET first_name = ?, last_name = ?, email = ?, phone = ?, updated_at = NOW()
+                    WHERE id = ?
+                ");
+                $stmt->execute([$first_name, $last_name, $email, $phone, $teacher_id]);
 
-            // تحديث كلمة المرور إذا تم توفيرها
-            if (!empty($current_password) && !empty($new_password)) {
-                // التحقق من كلمة المرور الحالية
-                $stmt = $pdo->prepare("SELECT password FROM users WHERE id = ?");
-                $stmt->execute([$teacher_id]);
-                $current_hash = $stmt->fetchColumn();
+                // تحديث كلمة المرور إذا تم توفيرها
+                if (!empty($current_password) && !empty($new_password)) {
+                    // التحقق من كلمة المرور الحالية
+                    $stmt = $pdo->prepare("SELECT password_hash FROM users WHERE id = ?");
+                    $stmt->execute([$teacher_id]);
+                    $current_hash = $stmt->fetchColumn();
 
-                if (!password_verify($current_password, $current_hash)) {
-                    $error_message = 'Current password is incorrect.';
-                } elseif ($new_password !== $confirm_password) {
-                    $error_message = 'New passwords do not match.';
-                } elseif (strlen($new_password) < 6) {
-                    $error_message = 'New password must be at least 6 characters long.';
+                    if (!password_verify($current_password, $current_hash)) {
+                        $error_message = 'Current password is incorrect.';
+                    } elseif ($new_password !== $confirm_password) {
+                        $error_message = 'New passwords do not match.';
+                    } elseif (strlen($new_password) < 6) {
+                        $error_message = 'New password must be at least 6 characters long.';
+                    } else {
+                        $new_hash = password_hash($new_password, PASSWORD_DEFAULT);
+                        $stmt = $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
+                        $stmt->execute([$new_hash, $teacher_id]);
+                    }
+                }
+
+                if (empty($error_message)) {
+                    $pdo->commit();
+                    $success_message = 'Profile updated successfully!';
+                    
+                    // تحديث بيانات الجلسة
+                    $_SESSION['first_name'] = $first_name;
+                    $_SESSION['last_name'] = $last_name;
+                    
+                    // إعادة تحميل بيانات المعلم
+                    $stmt = $pdo->prepare("
+                        SELECT t.id as teacher_id, t.*, u.first_name, u.last_name, u.email, u.phone
+                        FROM teachers t
+                        JOIN users u ON t.user_id = u.id
+                        WHERE t.user_id = ?
+                    ");
+                    $stmt->execute([$teacher_id]);
+                    $teacher = $stmt->fetch(PDO::FETCH_ASSOC);
                 } else {
-                    $new_hash = password_hash($new_password, PASSWORD_DEFAULT);
-                    $stmt = $pdo->prepare("UPDATE users SET password = ? WHERE id = ?");
-                    $stmt->execute([$new_hash, $teacher_id]);
+                    $pdo->rollBack();
+                }
+            } catch (Exception $e) {
+                $pdo->rollBack();
+                // Log the actual error for debugging
+                error_log("Profile update error: " . $e->getMessage());
+                
+                // Check for specific database errors
+                if (strpos($e->getMessage(), 'Duplicate entry') !== false) {
+                    $error_message = 'Email address is already in use by another account.';
+                } elseif (strpos($e->getMessage(), 'foreign key constraint') !== false) {
+                    $error_message = 'Database constraint error. Please contact support.';
+                } elseif (strpos($e->getMessage(), 'SQLSTATE[23000]') !== false) {
+                    $error_message = 'Database constraint error. Please check your input.';
+                } else {
+                    $error_message = 'An error occurred while updating your profile: ' . $e->getMessage();
                 }
             }
-
-            if (empty($error_message)) {
-                $pdo->commit();
-                $success_message = 'Profile updated successfully!';
-                
-                // تحديث بيانات الجلسة
-                $_SESSION['first_name'] = $first_name;
-                $_SESSION['last_name'] = $last_name;
-                
-                // إعادة تحميل بيانات المعلم
-                $stmt = $pdo->prepare("
-                    SELECT t.id as teacher_id, t.*, u.first_name, u.last_name, u.email, u.phone
-                    FROM teachers t
-                    JOIN users u ON t.user_id = u.id
-                    WHERE t.user_id = ?
-                ");
-                $stmt->execute([$teacher_id]);
-                $teacher = $stmt->fetch(PDO::FETCH_ASSOC);
-            } else {
-                $pdo->rollBack();
-            }
-        } catch (Exception $e) {
-            $pdo->rollBack();
-            $error_message = 'An error occurred while updating your profile.';
         }
     }
 }
@@ -110,6 +145,162 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
+        /* Small Header Styles */
+        .small-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+            color: white;
+        }
+        
+        .header-info {
+            font-size: 12px;
+            color: rgba(255,255,255,0.8);
+        }
+        
+        .current-date {
+            font-weight: 500;
+        }
+
+        /* Modern Dashboard Header */
+        .dashboard-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            color: white;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .dashboard-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0;
+            color: white;
+        }
+
+        .dashboard-subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin: 0.5rem 0 0 0;
+        }
+
+        .current-time {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .current-date {
+            font-size: 0.875rem;
+            opacity: 0.8;
+        }
+
+        /* Modern Content Cards */
+        .content-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 25px rgba(0,0,0,0.08);
+            border: 1px solid rgba(255,255,255,0.2);
+            margin-bottom: 2rem;
+            overflow: hidden;
+            transition: all 0.4s ease;
+        }
+
+        .content-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+        }
+
+        .card-header-modern {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .card-header-modern .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-header-modern .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .card-header-modern .header-left i {
+            font-size: 1.5rem;
+            color: #667eea;
+        }
+
+        .card-header-modern .header-left h3 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .card-body-modern {
+            padding: 2rem;
+        }
+
+        /* Profile Details */
+        .profile-details {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .profile-details .d-flex {
+            padding: 0.75rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .profile-details .d-flex:hover {
+            background: rgba(255,255,255,0.8);
+            transform: translateX(5px);
+        }
+        
+        /* Dropdown Menu Styling */
+        .dropdown-menu {
+            border: none;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        
+        .dropdown-item {
+            padding: 0.75rem 1.25rem;
+            transition: all 0.2s ease;
+        }
+        
+        .dropdown-item:hover {
+            background-color: #f8f9fa;
+            transform: translateX(5px);
+        }
+        
+        .dropdown-divider {
+            margin: 0.25rem 0;
+            border-color: rgba(0,0,0,0.05);
+        }
+        
         /* Classic Sidebar Design */
         .sidebar {
             min-height: 100vh;
@@ -481,29 +672,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             letter-spacing: 0.5px;
         }
         
-        /* Floating Action Button */
-        .fab {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-            transition: all 0.3s ease;
-            z-index: 1000;
-        }
-        
-        .fab:hover {
-            transform: scale(1.1) rotate(90deg);
-            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
-        }
+
         
         /* Responsive Enhancements */
         @media (max-width: 768px) {
@@ -590,8 +759,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <header class="small-header">
             <div class="header-content">
                 <h4 class="header-title">Teacher Portal</h4>
-                <div class="header-info">
-                    <span class="current-date"><?php echo date("l, F j, Y"); ?></span>
+                <div class="header-info d-flex align-items-center">
+                    <a href="parent_chat.php" class="text-white text-decoration-none me-3 position-relative">
+                        <div class="notification-icon">
+                            <i class="fas fa-bell"></i>
+                            <?php if ($unread_messages > 0): ?>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem; padding: 0.2em 0.5em;">
+                                    <?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-white text-decoration-none dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="min-width: 240px; border: none; border-radius: 10px; overflow: hidden;" aria-labelledby="userDropdown">
+                            <li>
+                                <div class="px-4 py-3 border-bottom">
+                                    <h6 class="mb-0 fw-bold"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h6>
+                                    <small class="text-muted"><?php echo htmlspecialchars($teacher['email']); ?></small>
+                                </div>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="profile.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-user fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">My Profile</span>
+                                        <small class="text-muted">View your personal info</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2" href="parent_chat.php">
+                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-comments fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Parent Chat</span>
+                                        <small class="text-muted">Message with parents</small>
+                                    </div>
+                                    <?php if ($unread_messages > 0): ?>
+                                        <span class="ms-auto badge bg-danger rounded-pill"><?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?></span>
+                                    <?php endif; ?>
+                                </a>
+                            </li>
+                            <li><div class="dropdown-divider m-0"></div></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center py-2 text-danger" href="../logout.php">
+                                    <div class="icon-circle bg-light bg-opacity-25 text-danger me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        <i class="fas fa-sign-out-alt fa-sm"></i>
+                                    </div>
+                                    <div>
+                                        <span class="d-block">Logout</span>
+                                        <small class="text-muted">Sign out of your account</small>
+                                    </div>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </header>
@@ -599,6 +829,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <!-- Classic Sidebar -->
         <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
             <div class="position-sticky pt-3">
+
+
                 <!-- Navigation Menu -->
                 <ul class="nav flex-column">
                     <!-- Dashboard -->
@@ -697,15 +929,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </h6>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="profile.php">
+                        <a class="nav-link active" href="profile.php">
                             <i class="fas fa-user-cog"></i>
                             <span>Profile</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="../logout.php">
-                            <i class="fas fa-sign-out-alt"></i>
-                            <span>Logout</span>
                         </a>
                     </li>
                 </ul>
@@ -713,17 +939,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </nav>
 
         <!-- Main Content -->
-        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-            <div class="pt-3 pb-2 mb-3">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
-                    <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
-                        <div class="btn-group me-2">
-                            <span class="text-muted"><?php echo date('l, F j, Y'); ?></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content ">
+
             <?php if ($success_message): ?>
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     <i class="fas fa-check-circle me-2"></i><?php echo $success_message; ?>
@@ -738,14 +955,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             <?php endif; ?>
 
-            <div class="row">
+            <div class="row mt-4">
                 <!-- Profile Information -->
                 <div class="col-md-8">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5 class="mb-0"><i class="fas fa-user me-2"></i>Profile Information</h5>
+                    <div class="content-card">
+                        <div class="card-header-modern">
+                            <div class="header-content">
+                                <div class="header-left">
+                                    <i class="fas fa-user"></i>
+                                    <h3>Profile Information</h3>
+                                </div>
+                            </div>
                         </div>
-                        <div class="card-body">
+                        <div class="card-body-modern">
                             <form method="POST">
                                 <div class="row">
                                     <div class="col-md-6">
@@ -801,8 +1023,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                         </div>
                                     </div>
                                 </div>
-                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                                    <button type="submit" class="btn btn-success">
+                                <div class="d-flex justify-content-end">
+                                    <button type="submit" class="btn btn-primary">
                                         <i class="fas fa-save me-2"></i>Update Profile
                                     </button>
                                 </div>
@@ -810,36 +1032,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Profile Summary -->
                 <div class="col-md-4">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Profile Summary</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="text-center mb-3">
-                                <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center" 
-                                     style="width: 80px; height: 80px; font-size: 2rem;">
-                                    <i class="fas fa-user"></i>
+                    <div class="content-card">
+                        <div class="card-header-modern">
+                            <div class="header-content">
+                                <div class="header-left">
+                                    <i class="fas fa-info-circle"></i>
+                                    <h3>Account Summary</h3>
                                 </div>
                             </div>
-                            <h6 class="text-center mb-3"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h6>
-                            <div class="mb-2">
-                                <small class="text-muted">Teacher ID:</small><br>
-                                <strong><?php echo htmlspecialchars($teacher['teacher_id'] ?? 'N/A'); ?></strong>
+                        </div>
+                        <div class="card-body-modern">
+                            <div class="text-center mb-4">
+                                <div class="teacher-avatar mx-auto" style="width: 80px; height: 80px; font-size: 2rem;">
+                                    <i class="fas fa-user-tie"></i>
+                                </div>
+                                <h4 class="mt-3"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h4>
+                                <p class="text-muted">Teacher</p>
                             </div>
-                            <div class="mb-2">
-                                <small class="text-muted">Email:</small><br>
-                                <strong><?php echo htmlspecialchars($teacher['email']); ?></strong>
-                            </div>
-                            <div class="mb-2">
-                                <small class="text-muted">Phone:</small><br>
-                                <strong><?php echo htmlspecialchars($teacher['phone'] ?? 'Not provided'); ?></strong>
-                            </div>
-                            <div class="mb-2">
-                                <small class="text-muted">Status:</small><br>
-                                <span class="badge bg-success">Active</span>
+                            <div class="profile-details">
+                                <div class="d-flex align-items-center mb-3">
+                                    <i class="fas fa-envelope text-primary me-3"></i>
+                                    <span><?php echo htmlspecialchars($teacher['email']); ?></span>
+                                </div>
+                                <div class="d-flex align-items-center mb-3">
+                                    <i class="fas fa-phone text-primary me-3"></i>
+                                    <span><?php echo htmlspecialchars($teacher['phone'] ?? 'Not provided'); ?></span>
+                                </div>
+                                <div class="d-flex align-items-center mb-3">
+                                    <i class="fas fa-id-card text-primary me-3"></i>
+                                    <span>Teacher ID: <?php echo htmlspecialchars($teacher['teacher_id']); ?></span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -851,7 +1076,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
+<!-- Initialize Bootstrap components -->
 <script>
+    // Initialize all Bootstrap dropdowns
+    var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'));
+    var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+        return new bootstrap.Dropdown(dropdownToggleEl);
+    });
+    
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Initialize popovers
+    var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+    var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+        return new bootstrap.Popover(popoverTriggerEl);
+    });
+</script>
+
+<script>
+    // Real-time clock functionality
+    function updateClock() {
+        const now = new Date();
+        const timeString = now.toLocaleTimeString('en-US', { 
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+        const timeElement = document.getElementById('current-time');
+        if (timeElement) {
+            timeElement.textContent = timeString;
+        }
+    }
+
+    // Update clock every second
+    setInterval(updateClock, 1000);
+    updateClock(); // Initial call
+
+
+
     // Add keyboard shortcuts
     document.addEventListener('keydown', function(e) {
         // Ctrl/Cmd + S to save profile
@@ -956,22 +1222,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             behavior: 'smooth'
         });
     }
-    
-    // Show/hide floating action button based on scroll
-    window.addEventListener('scroll', function() {
-        const fab = document.querySelector('.fab');
-        if (window.scrollY > 300) {
-            fab.style.display = 'flex';
-        } else {
-            fab.style.display = 'none';
-        }
-    });
-    
-    // Initialize floating action button
-    document.addEventListener('DOMContentLoaded', function() {
-        const fab = document.querySelector('.fab');
-        fab.style.display = 'none';
-    });
+
     
     // Add smooth animations for cards
     const observerOptions = {
@@ -988,8 +1239,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         });
     }, observerOptions);
     
-    // Observe all cards
-    document.querySelectorAll('.card').forEach(card => {
+    // Observe all content cards
+    document.querySelectorAll('.content-card').forEach(card => {
         card.style.opacity = '0';
         card.style.transform = 'translateY(20px)';
         card.style.transition = 'all 0.6s ease';
@@ -1091,9 +1342,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 </script>
 
-<!-- Floating Action Button -->
-<div class="fab" onclick="scrollToTop()" title="Scroll to Top">
-    <i class="fas fa-arrow-up"></i>
-</div>
+
 </body>
 </html>
