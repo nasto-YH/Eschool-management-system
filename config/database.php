@@ -3,11 +3,14 @@
  * Database Configuration for Scratch E-School
  */
 
+// Start output buffering to prevent any unwanted output
+ob_start();
+
 // Database connection settings
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'scratch_eschool');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+define('DB_NAME', 'weultcom_school');
+define('DB_USER', 'weultcom_beam');
+define('DB_PASS', '@J(9yYER6#qIM53]');
 define('DB_CHARSET', 'utf8mb4');
 
 // Database connection class
@@ -24,7 +27,13 @@ class Database {
                 PDO::ATTR_EMULATE_PREPARES => false,
             ]);
         } catch (PDOException $e) {
-            die("Connection failed: " . $e->getMessage());
+            // Return JSON error instead of die()
+            if (!headers_sent()) {
+                header('Content-Type: application/json');
+            }
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => 'Database connection failed: ' . $e->getMessage()]);
+            exit();
         }
     }
     
@@ -45,7 +54,13 @@ class Database {
             $stmt->execute($params);
             return $stmt;
         } catch (PDOException $e) {
-            die("Query failed: " . $e->getMessage());
+            // Return JSON error instead of die()
+            if (!headers_sent()) {
+                header('Content-Type: application/json');
+            }
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => 'Query failed: ' . $e->getMessage()]);
+            exit();
         }
     }
     
@@ -99,6 +114,12 @@ try {
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
 } catch (PDOException $e) {
-    die("Connection failed: " . $e->getMessage());
+    // Return JSON error instead of die()
+    if (!headers_sent()) {
+        header('Content-Type: application/json');
+    }
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => 'Database connection failed: ' . $e->getMessage()]);
+    exit();
 }
 ?> 

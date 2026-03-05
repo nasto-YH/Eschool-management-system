@@ -10,17 +10,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $errors = [];
     
     // Validation
-    if (empty($first_name)) $errors[] = "Le prénom est requis";
-    if (empty($last_name)) $errors[] = "Le nom de famille est requis";
-    if (empty($email)) $errors[] = "L'email est requis";
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = "Format d'email invalide";
+    if (empty($first_name)) $errors[] = "First name is required";
+    if (empty($last_name)) $errors[] = "Last name is required";
+    if (empty($email)) $errors[] = "Email is required";
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = "Invalid email format";
     
     // Check if email already exists (excluding current user)
     if (empty($errors)) {
         $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ? AND id != ?");
         $stmt->execute([$email, $student['user_id']]);
         if ($stmt->fetch()) {
-            $errors[] = "Cet email est déjà utilisé";
+            $errors[] = "This email is already in use";
         }
     }
     
@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
         ");
         
         if ($stmt->execute([$first_name, $last_name, $email, $phone, $address, $student['user_id']])) {
-            $success_message = "Profil mis à jour avec succès!";
+            $success_message = "Profile updated successfully!";
             
             // Update session data
             $_SESSION['user_name'] = $first_name . ' ' . $last_name;
@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
             $stmt->execute([$student['user_id']]);
             $student = $stmt->fetch(PDO::FETCH_ASSOC);
         } else {
-            $errors[] = "Erreur lors de la mise à jour du profil";
+            $errors[] = "Error updating profile";
         }
     }
 }
@@ -65,10 +65,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_password'])) {
     $password_errors = [];
     
     // Validation
-    if (empty($current_password)) $password_errors[] = "Le mot de passe actuel est requis";
-    if (empty($new_password)) $password_errors[] = "Le nouveau mot de passe est requis";
-    if (strlen($new_password) < 6) $password_errors[] = "Le nouveau mot de passe doit contenir au moins 6 caractères";
-    if ($new_password !== $confirm_password) $password_errors[] = "Les mots de passe ne correspondent pas";
+    if (empty($current_password)) $password_errors[] = "Current password is required";
+    if (empty($new_password)) $password_errors[] = "New password is required";
+    if (strlen($new_password) < 6) $password_errors[] = "New password must be at least 6 characters";
+    if ($new_password !== $confirm_password) $password_errors[] = "Passwords do not match";
     
     // Verify current password
     if (empty($password_errors)) {
@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_password'])) {
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
         
         if (!password_verify($current_password, $user['password_hash'])) {
-            $password_errors[] = "Le mot de passe actuel est incorrect";
+            $password_errors[] = "Current password is incorrect";
         }
     }
     
@@ -88,83 +88,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_password'])) {
         $stmt = $pdo->prepare("UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?");
         
         if ($stmt->execute([$new_password_hash, $student['user_id']])) {
-            $password_success = "Mot de passe modifié avec succès!";
+            $password_success = "Password changed successfully!";
         } else {
-            $password_errors[] = "Erreur lors de la modification du mot de passe";
+            $password_errors[] = "Error changing password";
         }
     }
 }
 
-// Handle profile picture upload
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_picture'])) {
-    if (isset($_FILES['profile_picture']) && $_FILES['profile_picture']['error'] === UPLOAD_ERR_OK) {
-        $file = $_FILES['profile_picture'];
-        $allowed_types = ['image/jpeg', 'image/png', 'image/gif'];
-        $max_size = 5 * 1024 * 1024; // 5MB
-        
-        $upload_errors = [];
-        
-        // Validation
-        if (!in_array($file['type'], $allowed_types)) {
-            $upload_errors[] = "Type de fichier non autorisé. Utilisez JPG, PNG ou GIF.";
-        }
-        
-        if ($file['size'] > $max_size) {
-            $upload_errors[] = "Le fichier est trop volumineux. Taille maximale: 5MB.";
-        }
-        
-        if (empty($upload_errors)) {
-            $upload_dir = '../uploads/';
-            if (!is_dir($upload_dir)) {
-                mkdir($upload_dir, 0755, true);
-            }
-            
-            $file_extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-            $filename = 'profile_' . $student['user_id'] . '_' . time() . '.' . $file_extension;
-            $filepath = $upload_dir . $filename;
-            
-            if (move_uploaded_file($file['tmp_name'], $filepath)) {
-                // Update database
-                $stmt = $pdo->prepare("UPDATE users SET profile_picture = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?");
-                if ($stmt->execute([$filename, $student['user_id']])) {
-                    $upload_success = "Photo de profil mise à jour avec succès!";
-                    
-                    // Refresh student data
-                    $stmt = $pdo->prepare("
-                        SELECT s.*, u.first_name, u.last_name, u.email, u.phone, u.address, u.profile_picture,
-                               c.name as class_name, acs.name as session_name
-                        FROM students s
-                        JOIN users u ON s.user_id = u.id
-                        JOIN classes c ON s.class_id = c.id
-                        JOIN academic_sessions acs ON s.academic_session_id = acs.id
-                        WHERE s.user_id = ?
-                    ");
-                    $stmt->execute([$student['user_id']]);
-                    $student = $stmt->fetch(PDO::FETCH_ASSOC);
-                } else {
-                    $upload_errors[] = "Erreur lors de la mise à jour de la base de données";
-                }
-            } else {
-                $upload_errors[] = "Erreur lors du téléchargement du fichier";
-            }
-        }
-    } else {
-        $upload_errors[] = "Veuillez sélectionner un fichier";
-    }
-}
+
 ?>
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">Mon Profil</h1>
-    <div class="btn-toolbar mb-2 mb-md-0">
-        <div class="btn-group me-2">
-            <button type="button" class="btn btn-sm btn-outline-secondary btn-print">
-                <i class="fas fa-print me-1"></i>
-                Imprimer
-            </button>
-        </div>
-    </div>
-</div>
+
 
 <!-- Success/Error Messages -->
 <?php if (isset($success_message)): ?>
@@ -179,14 +113,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_picture'])) {
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         <i class="fas fa-check-circle me-2"></i>
         <?php echo $password_success; ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-<?php endif; ?>
-
-<?php if (isset($upload_success)): ?>
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="fas fa-check-circle me-2"></i>
-        <?php echo $upload_success; ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 <?php endif; ?>
@@ -215,102 +141,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_picture'])) {
     </div>
 <?php endif; ?>
 
-<?php if (isset($upload_errors) && !empty($upload_errors)): ?>
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <i class="fas fa-exclamation-triangle me-2"></i>
-        <ul class="mb-0">
-            <?php foreach ($upload_errors as $error): ?>
-                <li><?php echo $error; ?></li>
-            <?php endforeach; ?>
-        </ul>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-<?php endif; ?>
+
 
 <div class="row">
-    <!-- Profile Picture Section -->
-    <div class="col-lg-4 mb-4">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-user-circle me-2"></i>
-                    Photo de profil
-                </h5>
-            </div>
-            <div class="card-body text-center">
-                <img src="<?php echo $student['profile_picture'] ? '../uploads/' . $student['profile_picture'] : 'assets/images/default-avatar.png'; ?>" 
-                     class="profile-avatar mb-3" alt="Profile Picture">
-                
-                <form method="POST" enctype="multipart/form-data" class="mt-3">
-                    <div class="mb-3">
-                        <label for="profile_picture" class="form-label">Changer la photo</label>
-                        <input type="file" class="form-control" id="profile_picture" name="profile_picture" 
-                               accept="image/jpeg,image/png,image/gif">
-                        <div class="form-text">Formats acceptés: JPG, PNG, GIF. Taille max: 5MB</div>
-                    </div>
-                    <button type="submit" name="upload_picture" class="btn btn-primary">
-                        <i class="fas fa-upload me-1"></i>
-                        Télécharger
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-
     <!-- Profile Information -->
-    <div class="col-lg-8">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-user me-2"></i>
-                    Informations personnelles
-                </h5>
+    <div class="col-12">
+        <div class="content-card">
+            <div class="card-header-modern">
+                <div class="header-content">
+                    <div class="header-left">
+                        <i class="fas fa-user"></i>
+                        <h3>Personal Information</h3>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
+            <div class="card-body-modern">
                 <form method="POST" class="needs-validation" novalidate>
                     <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="first_name" class="form-label">Prénom *</label>
+                        <div class="col-lg-6 col-md-6 col-12 mb-3">
+                            <label for="first_name" class="form-label">First Name *</label>
                             <input type="text" class="form-control" id="first_name" name="first_name" 
                                    value="<?php echo htmlspecialchars($student['first_name']); ?>" required>
                             <div class="invalid-feedback">
-                                Le prénom est requis.
+                                First name is required.
                             </div>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="last_name" class="form-label">Nom de famille *</label>
+                        <div class="col-lg-6 col-md-6 col-12 mb-3">
+                            <label for="last_name" class="form-label">Last Name *</label>
                             <input type="text" class="form-control" id="last_name" name="last_name" 
                                    value="<?php echo htmlspecialchars($student['last_name']); ?>" required>
                             <div class="invalid-feedback">
-                                Le nom de famille est requis.
+                                Last name is required.
                             </div>
                         </div>
                     </div>
                     
                     <div class="row">
-                        <div class="col-md-6 mb-3">
+                        <div class="col-lg-6 col-md-6 col-12 mb-3">
                             <label for="email" class="form-label">Email *</label>
                             <input type="email" class="form-control" id="email" name="email" 
                                    value="<?php echo htmlspecialchars($student['email']); ?>" required>
                             <div class="invalid-feedback">
-                                Veuillez entrer un email valide.
+                                Please enter a valid email.
                             </div>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="phone" class="form-label">Téléphone</label>
+                        <div class="col-lg-6 col-md-6 col-12 mb-3">
+                            <label for="phone" class="form-label">Phone</label>
                             <input type="tel" class="form-control" id="phone" name="phone" 
                                    value="<?php echo htmlspecialchars($student['phone'] ?? ''); ?>">
                         </div>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="address" class="form-label">Adresse</label>
+                        <label for="address" class="form-label">Address</label>
                         <textarea class="form-control" id="address" name="address" rows="3"><?php echo htmlspecialchars($student['address'] ?? ''); ?></textarea>
                     </div>
                     
-                    <button type="submit" name="update_profile" class="btn btn-primary">
+                    <button type="submit" name="update_profile" class="btn-modern w-100 w-md-auto">
                         <i class="fas fa-save me-1"></i>
-                        Mettre à jour le profil
+                        Update Profile
                     </button>
                 </form>
             </div>
@@ -321,68 +210,128 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_picture'])) {
 <!-- Academic Information -->
 <div class="row mt-4">
     <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-graduation-cap me-2"></i>
-                    Informations académiques
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-3 mb-3">
-                        <label class="form-label text-muted">Numéro étudiant</label>
-                        <p class="form-control-plaintext"><strong><?php echo htmlspecialchars($student['student_id']); ?></strong></p>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <label class="form-label text-muted">Classe</label>
-                        <p class="form-control-plaintext"><strong><?php echo htmlspecialchars($student['class_name']); ?></strong></p>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <label class="form-label text-muted">Session académique</label>
-                        <p class="form-control-plaintext"><strong><?php echo htmlspecialchars($student['session_name']); ?></strong></p>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <label class="form-label text-muted">Date d'inscription</label>
-                        <p class="form-control-plaintext"><strong><?php echo date('d/m/Y', strtotime($student['enrollment_date'])); ?></strong></p>
+        <div class="content-card">
+            <div class="card-header-modern">
+                <div class="header-content">
+                    <div class="header-left">
+                        <i class="fas fa-graduation-cap"></i>
+                        <h3>Academic Information</h3>
                     </div>
                 </div>
-                
-                <div class="row">
-                    <div class="col-md-3 mb-3">
-                        <label class="form-label text-muted">Date de naissance</label>
-                        <p class="form-control-plaintext">
-                            <strong><?php echo $student['date_of_birth'] ? date('d/m/Y', strtotime($student['date_of_birth'])) : 'Non spécifié'; ?></strong>
-                        </p>
+            </div>
+            <div class="card-body-modern">
+                <!-- Desktop Academic Info -->
+                <div class="d-none d-lg-block">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label text-muted">Student Number</label>
+                            <p class="form-control-plaintext"><strong><?php echo htmlspecialchars($student['student_id']); ?></strong></p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label text-muted">Class</label>
+                            <p class="form-control-plaintext"><strong><?php echo htmlspecialchars($student['class_name']); ?></strong></p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label text-muted">Academic Session</label>
+                            <p class="form-control-plaintext"><strong><?php echo htmlspecialchars($student['session_name']); ?></strong></p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label text-muted">Enrollment Date</label>
+                            <p class="form-control-plaintext"><strong><?php echo date('d/m/Y', strtotime($student['enrollment_date'])); ?></strong></p>
+                        </div>
                     </div>
-                    <div class="col-md-3 mb-3">
-                        <label class="form-label text-muted">Genre</label>
-                        <p class="form-control-plaintext">
-                            <strong>
+                    
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label text-muted">Date of Birth</label>
+                            <p class="form-control-plaintext">
+                                <strong><?php echo $student['date_of_birth'] ? date('d/m/Y', strtotime($student['date_of_birth'])) : 'Not specified'; ?></strong>
+                            </p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label text-muted">Gender</label>
+                            <p class="form-control-plaintext">
+                                <strong>
+                                    <?php 
+                                    switch ($student['gender']) {
+                                        case 'male': echo 'Male'; break;
+                                        case 'female': echo 'Female'; break;
+                                        case 'other': echo 'Other'; break;
+                                        default: echo 'Not specified';
+                                    }
+                                    ?>
+                                </strong>
+                            </p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label text-muted">Emergency Contact</label>
+                            <p class="form-control-plaintext">
+                                <strong><?php echo htmlspecialchars($student['emergency_contact'] ?? 'Not specified'); ?></strong>
+                            </p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label text-muted">Status</label>
+                            <p class="form-control-plaintext">
+                                <span class="badge bg-<?php echo $student['is_active'] ? 'success' : 'danger'; ?>">
+                                    <?php echo $student['is_active'] ? 'Active' : 'Inactive'; ?>
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Academic Info -->
+                <div class="d-lg-none">
+                    <div class="mobile-academic-list">
+                        <div class="mobile-academic-item">
+                            <div class="academic-label">Student Number</div>
+                            <div class="academic-value"><?php echo htmlspecialchars($student['student_id']); ?></div>
+                        </div>
+                        <div class="mobile-academic-item">
+                            <div class="academic-label">Class</div>
+                            <div class="academic-value"><?php echo htmlspecialchars($student['class_name']); ?></div>
+                        </div>
+                        <div class="mobile-academic-item">
+                            <div class="academic-label">Academic Session</div>
+                            <div class="academic-value"><?php echo htmlspecialchars($student['session_name']); ?></div>
+                        </div>
+                        <div class="mobile-academic-item">
+                            <div class="academic-label">Enrollment Date</div>
+                            <div class="academic-value"><?php echo date('d/m/Y', strtotime($student['enrollment_date'])); ?></div>
+                        </div>
+                        <div class="mobile-academic-item">
+                            <div class="academic-label">Date of Birth</div>
+                            <div class="academic-value">
+                                <?php echo $student['date_of_birth'] ? date('d/m/Y', strtotime($student['date_of_birth'])) : 'Not specified'; ?>
+                            </div>
+                        </div>
+                        <div class="mobile-academic-item">
+                            <div class="academic-label">Gender</div>
+                            <div class="academic-value">
                                 <?php 
                                 switch ($student['gender']) {
-                                    case 'male': echo 'Masculin'; break;
-                                    case 'female': echo 'Féminin'; break;
-                                    case 'other': echo 'Autre'; break;
-                                    default: echo 'Non spécifié';
+                                    case 'male': echo 'Male'; break;
+                                    case 'female': echo 'Female'; break;
+                                    case 'other': echo 'Other'; break;
+                                    default: echo 'Not specified';
                                 }
                                 ?>
-                            </strong>
-                        </p>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <label class="form-label text-muted">Contact d'urgence</label>
-                        <p class="form-control-plaintext">
-                            <strong><?php echo htmlspecialchars($student['emergency_contact'] ?? 'Non spécifié'); ?></strong>
-                        </p>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <label class="form-label text-muted">Statut</label>
-                        <p class="form-control-plaintext">
-                            <span class="badge bg-<?php echo $student['is_active'] ? 'success' : 'danger'; ?>">
-                                <?php echo $student['is_active'] ? 'Actif' : 'Inactif'; ?>
-                            </span>
-                        </p>
+                            </div>
+                        </div>
+                        <div class="mobile-academic-item">
+                            <div class="academic-label">Emergency Contact</div>
+                            <div class="academic-value">
+                                <?php echo htmlspecialchars($student['emergency_contact'] ?? 'Not specified'); ?>
+                            </div>
+                        </div>
+                        <div class="mobile-academic-item">
+                            <div class="academic-label">Status</div>
+                            <div class="academic-value">
+                                <span class="badge bg-<?php echo $student['is_active'] ? 'success' : 'danger'; ?>">
+                                    <?php echo $student['is_active'] ? 'Active' : 'Inactive'; ?>
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -393,43 +342,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_picture'])) {
 <!-- Change Password -->
 <div class="row mt-4">
     <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-lock me-2"></i>
-                    Changer le mot de passe
-                </h5>
+        <div class="content-card">
+            <div class="card-header-modern">
+                <div class="header-content">
+                    <div class="header-left">
+                        <i class="fas fa-lock"></i>
+                        <h3>Change Password</h3>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
+            <div class="card-body-modern">
                 <form method="POST" class="needs-validation" novalidate>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label for="current_password" class="form-label">Mot de passe actuel *</label>
-                            <input type="password" class="form-control" id="current_password" name="current_password" required>
-                            <div class="invalid-feedback">
-                                Le mot de passe actuel est requis.
+                    <!-- Desktop Password Form -->
+                    <div class="d-none d-lg-block">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="current_password" class="form-label">Current Password *</label>
+                                <input type="password" class="form-control" id="current_password" name="current_password" required>
+                                <div class="invalid-feedback">
+                                    Current password is required.
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="new_password" class="form-label">New Password *</label>
+                                <input type="password" class="form-control" id="new_password" name="new_password" 
+                                       minlength="6" required>
+                                <div class="invalid-feedback">
+                                    New password must be at least 6 characters.
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="confirm_password" class="form-label">Confirm Password *</label>
+                                <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                                <div class="invalid-feedback">
+                                    Please confirm the new password.
+                                </div>
                             </div>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="new_password" class="form-label">Nouveau mot de passe *</label>
-                            <input type="password" class="form-control" id="new_password" name="new_password" 
+                    </div>
+
+                    <!-- Mobile Password Form -->
+                    <div class="d-lg-none">
+                        <div class="mb-3">
+                            <label for="current_password_mobile" class="form-label">Current Password *</label>
+                            <input type="password" class="form-control" id="current_password_mobile" name="current_password" required>
+                            <div class="invalid-feedback">
+                                Current password is required.
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new_password_mobile" class="form-label">New Password *</label>
+                            <input type="password" class="form-control" id="new_password_mobile" name="new_password" 
                                    minlength="6" required>
                             <div class="invalid-feedback">
-                                Le nouveau mot de passe doit contenir au moins 6 caractères.
+                                New password must be at least 6 characters.
                             </div>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="confirm_password" class="form-label">Confirmer le mot de passe *</label>
-                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                        <div class="mb-3">
+                            <label for="confirm_password_mobile" class="form-label">Confirm Password *</label>
+                            <input type="password" class="form-control" id="confirm_password_mobile" name="confirm_password" required>
                             <div class="invalid-feedback">
-                                Veuillez confirmer le nouveau mot de passe.
+                                Please confirm the new password.
                             </div>
                         </div>
                     </div>
                     
-                    <button type="submit" name="change_password" class="btn btn-warning">
+                    <button type="submit" name="change_password" class="btn-modern btn-warning w-100 w-md-auto">
                         <i class="fas fa-key me-1"></i>
-                        Changer le mot de passe
+                        Change Password
                     </button>
                 </form>
             </div>
@@ -440,37 +420,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_picture'])) {
 <!-- Account Statistics -->
 <div class="row mt-4">
     <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-chart-bar me-2"></i>
-                    Statistiques du compte
-                </h5>
+        <div class="content-card">
+            <div class="card-header-modern">
+                <div class="header-content">
+                    <div class="header-left">
+                        <i class="fas fa-chart-bar"></i>
+                        <h3>Account Statistics</h3>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
+            <div class="card-body-modern">
                 <div class="row">
-                    <div class="col-md-3 mb-3">
-                        <div class="text-center">
-                            <h4 class="text-primary"><?php echo date('d/m/Y', strtotime($student['created_at'])); ?></h4>
-                            <p class="text-muted">Date de création du compte</p>
+                    <div class="col-xl-3 col-md-6 col-6 mb-4">
+                        <div class="stats-card mini" style="--card-gradient: <?php echo $card_gradients[0]; ?>">
+                            <div class="stats-icon mini">
+                                <i class="fas fa-calendar-plus"></i>
+                            </div>
+                            <div class="stats-content">
+                                <div class="stats-number mini"><?php echo date('d/m/Y', strtotime($student['created_at'])); ?></div>
+                                <div class="stats-label mini">Account Created</div>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="text-center">
-                            <h4 class="text-success"><?php echo $student['last_login'] ? date('d/m/Y H:i', strtotime($student['last_login'])) : 'Jamais'; ?></h4>
-                            <p class="text-muted">Dernière connexion</p>
+                    <div class="col-xl-3 col-md-6 col-6 mb-4">
+                        <div class="stats-card mini" style="--card-gradient: <?php echo $card_gradients[1]; ?>">
+                            <div class="stats-icon mini">
+                                <i class="fas fa-sign-in-alt"></i>
+                            </div>
+                            <div class="stats-content">
+                                <div class="stats-number mini"><?php echo isset($student['last_login']) && $student['last_login'] ? date('d/m/Y', strtotime($student['last_login'])) : 'Never'; ?></div>
+                                <div class="stats-label mini">Last Login</div>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="text-center">
-                            <h4 class="text-info"><?php echo date('d/m/Y', strtotime($student['updated_at'])); ?></h4>
-                            <p class="text-muted">Dernière mise à jour</p>
+                    <div class="col-xl-3 col-md-6 col-6 mb-4">
+                        <div class="stats-card mini" style="--card-gradient: <?php echo $card_gradients[2]; ?>">
+                            <div class="stats-icon mini">
+                                <i class="fas fa-edit"></i>
+                            </div>
+                            <div class="stats-content">
+                                <div class="stats-number mini"><?php echo date('d/m/Y', strtotime($student['updated_at'])); ?></div>
+                                <div class="stats-label mini">Last Updated</div>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="text-center">
-                            <h4 class="text-warning"><?php echo $student['is_active'] ? 'Actif' : 'Inactif'; ?></h4>
-                            <p class="text-muted">Statut du compte</p>
+                    <div class="col-xl-3 col-md-6 col-6 mb-4">
+                        <div class="stats-card mini" style="--card-gradient: <?php echo $card_gradients[3]; ?>">
+                            <div class="stats-icon mini">
+                                <i class="fas fa-<?php echo $student['is_active'] ? 'check-circle' : 'times-circle'; ?>"></i>
+                            </div>
+                            <div class="stats-content">
+                                <div class="stats-number mini"><?php echo $student['is_active'] ? 'Active' : 'Inactive'; ?></div>
+                                <div class="stats-label mini">Account Status</div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -503,7 +505,7 @@ document.getElementById('confirm_password').addEventListener('input', function()
     var confirmPassword = this.value;
     
     if (newPassword !== confirmPassword) {
-        this.setCustomValidity('Les mots de passe ne correspondent pas');
+        this.setCustomValidity('Passwords do not match');
     } else {
         this.setCustomValidity('');
     }
@@ -512,9 +514,147 @@ document.getElementById('confirm_password').addEventListener('input', function()
 document.getElementById('new_password').addEventListener('input', function() {
     var confirmPassword = document.getElementById('confirm_password').value;
     if (confirmPassword && this.value !== confirmPassword) {
-        document.getElementById('confirm_password').setCustomValidity('Les mots de passe ne correspondent pas');
+        document.getElementById('confirm_password').setCustomValidity('Passwords do not match');
     } else {
         document.getElementById('confirm_password').setCustomValidity('');
     }
 });
-</script> 
+
+// Mobile password validation
+document.getElementById('confirm_password_mobile').addEventListener('input', function() {
+    var newPassword = document.getElementById('new_password_mobile').value;
+    var confirmPassword = this.value;
+    
+    if (newPassword !== confirmPassword) {
+        this.setCustomValidity('Passwords do not match');
+    } else {
+        this.setCustomValidity('');
+    }
+});
+
+document.getElementById('new_password_mobile').addEventListener('input', function() {
+    var confirmPassword = document.getElementById('confirm_password_mobile').value;
+    if (confirmPassword && this.value !== confirmPassword) {
+        document.getElementById('confirm_password_mobile').setCustomValidity('Passwords do not match');
+    } else {
+        document.getElementById('confirm_password_mobile').setCustomValidity('');
+    }
+});
+</script>
+
+<style>
+/* Mobile Academic Information */
+.mobile-academic-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.mobile-academic-item {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.academic-label {
+    font-weight: 500;
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.academic-value {
+    font-weight: 600;
+    color: #495057;
+    text-align: right;
+    max-width: 60%;
+}
+
+.academic-value .badge {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .stats-card.mini {
+        margin-bottom: 1rem;
+    }
+    
+    .content-card {
+        margin-bottom: 1.5rem;
+    }
+    
+    .btn-modern {
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+    
+    .form-control {
+        font-size: 16px; /* Prevents zoom on iOS */
+    }
+}
+
+@media (max-width: 576px) {
+    .mobile-academic-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    
+    .academic-value {
+        max-width: 100%;
+        text-align: left;
+    }
+    
+    .stats-card.mini {
+        padding: 1rem;
+    }
+    
+    .stats-icon.mini {
+        font-size: 1.5rem;
+    }
+    
+    .stats-number.mini {
+        font-size: 0.9rem;
+    }
+    
+    .stats-label.mini {
+        font-size: 0.8rem;
+    }
+}
+
+/* Ensure form controls are properly sized on mobile */
+@media (max-width: 768px) {
+    .form-label {
+        font-size: 0.9rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .form-control {
+        padding: 0.75rem;
+        font-size: 16px;
+    }
+    
+    .btn-modern {
+        padding: 0.75rem 1.5rem;
+        font-size: 0.9rem;
+    }
+}
+
+/* Mobile-first button sizing */
+@media (max-width: 768px) {
+    .w-md-auto {
+        width: 100% !important;
+    }
+}
+
+@media (min-width: 769px) {
+    .w-md-auto {
+        width: auto !important;
+    }
+}
+</style> 

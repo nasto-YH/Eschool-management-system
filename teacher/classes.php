@@ -90,1095 +90,15 @@ if ($teacher_id) {
     $stmt->execute([$teacher_id, $week_ago]);
     $recent_activity = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
 }
+
 $page_title = 'My Classes';
+require_once 'includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($page_title); ?> - Scratch E-School Teacher</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <style>
-        /* Small Header Styles */
-        .small-header {
-            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
-            padding: 15px 20px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-            color: white;
-        }
-        
-        .header-content {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .header-title {
-            font-size: 18px;
-            font-weight: 600;
-            margin: 0;
-            color: white;
-        }
-        
-        .header-info {
-            font-size: 12px;
-            color: rgba(255,255,255,0.8);
-        }
-        
-        .current-date {
-            font-weight: 500;
-        }
-
-        /* Classic Sidebar Design */
-        .sidebar {
-            min-height: 100vh;
-            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
-            box-shadow: 4px 0 15px rgba(0,0,0,0.1);
-            position: relative;
-            border-right: 1px solid rgba(255,255,255,0.1);
-        }
-        
-        .sidebar .position-sticky {
-            position: relative;
-            z-index: 1;
-        }
-        
-
-        
-        /* Classic Navigation Links */
-        .sidebar .nav-link {
-            color: rgba(255,255,255,0.9);
-            padding: 14px 20px;
-            border-radius: 6px;
-            margin: 4px 16px;
-            font-weight: 500;
-            font-size: 14px;
-            transition: all 0.3s ease;
-            position: relative;
-            border: 1px solid transparent;
-            background: rgba(255,255,255,0.05);
-            display: flex;
-            align-items: center;
-            text-decoration: none;
-        }
-        
-        .sidebar .nav-link:hover {
-            background: rgba(255,255,255,0.12);
-            border-color: rgba(255,255,255,0.2);
-            color: white;
-            transform: translateX(4px);
-        }
-        
-        .sidebar .nav-link.active {
-            background: rgba(255,255,255,0.15);
-            border-left: 3px solid white;
-            color: white;
-            font-weight: 600;
-        }
-        
-        .sidebar .nav-link i {
-            width: 24px;
-            margin-right: 12px;
-            font-size: 16px;
-            transition: transform 0.3s ease;
-        }
-        
-        .sidebar .nav-link:hover i {
-            transform: scale(1.1);
-        }
-        
-        .sidebar .nav-link span {
-            font-size: 14px;
-            font-weight: 500;
-        }
-        
-        /* Classic Section Headers */
-        .sidebar-heading {
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: rgba(255,255,255,0.7);
-            font-weight: 600;
-            margin: 25px 16px 8px;
-            padding: 8px 16px;
-            background: rgba(255,255,255,0.08);
-            border-radius: 4px;
-            border-left: 3px solid rgba(255,255,255,0.5);
-        }
-
-        /* Main Content */
-        .main-content {
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            min-height: 100vh;
-            position: relative;
-        }
-
-        .navbar-brand {
-            font-weight: bold;
-            color: white !important;
-        }
-        .card {
-            border: none;
-            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-            border-radius: 0.5rem;
-            transition: all 0.3s ease;
-        }
-        .card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-        }
-        .card-header {
-            background-color: #fff;
-            border-bottom: 1px solid #dee2e6;
-            font-weight: 600;
-        }
-        .bg-gradient-primary {
-            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
-        }
-        .btn {
-            border-radius: 0.375rem;
-            transition: all 0.3s ease;
-        }
-        .btn:hover {
-            transform: translateY(-1px);
-        }
-        .table th {
-            border-top: none;
-            font-weight: 600;
-            color: #495057;
-        }
-        .badge {
-            font-size: 0.75em;
-        }
-        .progress {
-            border-radius: 10px;
-            background-color: #e9ecef;
-        }
-        .progress-bar {
-            border-radius: 10px;
-            transition: width 0.6s ease;
-        }
-        .alert {
-            border: none;
-            border-radius: 0.5rem;
-        }
-        .btn-group .btn {
-            border-radius: 0.375rem;
-            margin: 0 2px;
-        }
-        .btn-group .btn:first-child {
-            border-top-left-radius: 0.375rem;
-            border-bottom-left-radius: 0.375rem;
-        }
-        .btn-group .btn:last-child {
-            border-top-right-radius: 0.375rem;
-            border-bottom-right-radius: 0.375rem;
-        }
-        .modal-xl {
-            max-width: 1140px;
-        }
-        .student-card {
-            transition: all 0.3s ease;
-            border-radius: 0.5rem;
-        }
-        .student-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
-        }
-        .stats-card {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-            color: white;
-        }
-        .stats-card .card-body {
-            padding: 1.5rem;
-        }
-        .stats-card h3 {
-            font-size: 2rem;
-            font-weight: bold;
-            margin-bottom: 0.5rem;
-        }
-        .stats-card p {
-            margin-bottom: 0;
-            opacity: 0.9;
-        }
-        
-        /* Enhanced Card Styles */
-        .card {
-            backdrop-filter: blur(10px);
-            background: rgba(255, 255, 255, 0.95);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        
-        .card-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-bottom: none;
-            border-radius: 0.5rem 0.5rem 0 0 !important;
-        }
-        
-        /* Enhanced Button Styles */
-        .btn {
-            border-radius: 12px;
-            font-weight: 500;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            font-size: 12px;
-            padding: 10px 20px;
-        }
-        
-        .btn-outline-primary {
-            border-color: #667eea;
-            color: #667eea;
-        }
-        
-        .btn-outline-primary:hover {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
-        }
-        
-        .btn-outline-success {
-            border-color: #28a745;
-            color: #28a745;
-        }
-        
-        .btn-outline-success:hover {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
-        }
-        
-        .btn-outline-warning {
-            border-color: #ffc107;
-            color: #ffc107;
-        }
-        
-        .btn-outline-warning:hover {
-            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
-        }
-        
-        .btn-outline-info {
-            border-color: #17a2b8;
-            color: #17a2b8;
-        }
-        
-        .btn-outline-info:hover {
-            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
-            border-color: transparent;
-            transform: translateY(-2px);
-        }
-        
-        /* Enhanced Table Styles */
-        .table {
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        }
-        
-        .table thead th {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            font-size: 12px;
-        }
-        
-        .table tbody tr {
-            transition: all 0.3s ease;
-        }
-        
-        .table tbody tr:hover {
-            background: rgba(102, 126, 234, 0.1);
-            transform: scale(1.01);
-        }
-        
-        /* Enhanced Progress Bar */
-        .progress {
-            height: 12px;
-            border-radius: 20px;
-            background: rgba(102, 126, 234, 0.1);
-            overflow: hidden;
-        }
-        
-        .progress-bar {
-            border-radius: 20px;
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-            position: relative;
-        }
-        
-        .progress-bar::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-            animation: shimmer 2s infinite;
-        }
-        
-        @keyframes shimmer {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-        }
-        
-        /* Enhanced Alert Styles */
-        .alert {
-            border-radius: 15px;
-            border: none;
-            backdrop-filter: blur(10px);
-        }
-        
-        .alert-info {
-            background: linear-gradient(135deg, rgba(23, 162, 184, 0.1), rgba(111, 66, 193, 0.1));
-            color: #17a2b8;
-        }
-        
-        /* Enhanced Badge Styles */
-        .badge {
-            border-radius: 20px;
-            padding: 8px 12px;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-        }
-
-        /* Modern Dashboard Header */
-        .dashboard-header {
-            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
-            border-radius: 8px;
-            padding: 25px;
-            color: white;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            margin-bottom: 25px;
-        }
-        
-        .dashboard-title {
-            font-size: 1.8rem;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: white;
-        }
-        
-        .dashboard-subtitle {
-            font-size: 1rem;
-            color: rgba(255, 255, 255, 0.8);
-            margin-bottom: 0;
-        }
-        
-        .current-time {
-            font-size: 1.2rem;
-            font-weight: 600;
-            color: #3498db;
-            margin-bottom: 4px;
-        }
-        
-        .current-date {
-            font-size: 0.85rem;
-            color: rgba(255, 255, 255, 0.7);
-        }
-
-        /* Modern Statistics Cards */
-        .stats-card {
-            background: white;
-            border-radius: 6px;
-            padding: 20px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            border: 1px solid rgba(255,255,255,0.2);
-            position: relative;
-            overflow: hidden;
-            transition: all 0.3s ease;
-            height: 140px;
-            display: flex;
-            align-items: center;
-        }
-        
-        .stats-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
-        }
-        
-        .stats-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
-        }
-        
-        .primary-gradient {
-            --gradient-start: #343a40;
-            --gradient-end: #495057;
-        }
-        
-        .success-gradient {
-            --gradient-start: #28a745;
-            --gradient-end: #20c997;
-        }
-        
-        .warning-gradient {
-            --gradient-start: #ffc107;
-            --gradient-end: #fd7e14;
-        }
-        
-        .info-gradient {
-            --gradient-start: #17a2b8;
-            --gradient-end: #6f42c1;
-        }
-        
-        .stats-icon {
-            width: 50px;
-            height: 50px;
-            border-radius: 8px;
-            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 20px;
-            margin-right: 15px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            flex-shrink: 0;
-        }
-        
-        .stats-content {
-            flex: 1;
-        }
-        
-        .stats-number {
-            font-size: 28px;
-            font-weight: 700;
-            color: #2d3748;
-            line-height: 1;
-            margin-bottom: 6px;
-        }
-        
-        .stats-label {
-            font-size: 13px;
-            color: #718096;
-            font-weight: 600;
-            margin-bottom: 6px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        
-        .stats-trend {
-            display: flex;
-            align-items: center;
-            font-size: 11px;
-            color: #a0aec0;
-            font-weight: 500;
-        }
-        
-        .stats-trend i {
-            margin-right: 5px;
-            font-size: 9px;
-        }
-
-        /* Modern Content Cards */
-        .content-card {
-            background: white;
-            border-radius: 6px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            border: 1px solid rgba(255,255,255,0.2);
-            overflow: hidden;
-            transition: all 0.3s ease;
-            height: 100%;
-        }
-        
-        .content-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
-        }
-        
-        .card-header-modern {
-            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
-            color: white;
-            padding: 18px 20px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-        }
-        
-        .header-content {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .header-left {
-            display: flex;
-            align-items: center;
-        }
-        
-        .header-left i {
-            font-size: 20px;
-            margin-right: 12px;
-            color: #3498db;
-        }
-        
-        .header-left h3 {
-            margin: 0;
-            font-size: 1.2rem;
-            font-weight: 600;
-            color: white;
-        }
-        
-        .header-right {
-            display: flex;
-            align-items: center;
-        }
-        
-        .student-count {
-            background: rgba(255,255,255,0.1);
-            padding: 5px 10px;
-            border-radius: 15px;
-            font-size: 11px;
-            font-weight: 500;
-            color: white;
-        }
-        
-        .card-body-modern {
-            padding: 20px;
-        }
-
-        /* Class Description */
-        .class-description {
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 20px;
-        }
-        
-        .description-text {
-            color: #4a5568;
-            font-size: 14px;
-            line-height: 1.6;
-            margin-bottom: 10px;
-        }
-
-        /* Class Statistics */
-        .class-stats {
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 20px;
-        }
-        
-        .stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-        
-        .stat-item {
-            display: flex;
-            align-items: center;
-            padding: 12px;
-            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-            border-radius: 8px;
-            border-left: 3px solid #3498db;
-        }
-        
-        .stat-icon-small {
-            width: 35px;
-            height: 35px;
-            border-radius: 8px;
-            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 14px;
-            margin-right: 10px;
-        }
-        
-        .stat-info {
-            flex: 1;
-        }
-        
-        .stat-number-small {
-            font-size: 18px;
-            font-weight: 700;
-            color: #2d3748;
-            line-height: 1;
-        }
-        
-        .stat-label-small {
-            font-size: 12px;
-            color: #718096;
-            font-weight: 500;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        /* Occupancy Section */
-        .occupancy-section {
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 20px;
-        }
-        
-        .occupancy-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-        
-        .occupancy-label {
-            font-size: 14px;
-            font-weight: 600;
-            color: #2d3748;
-        }
-        
-        .occupancy-percentage {
-            font-size: 14px;
-            font-weight: 700;
-            color: #3498db;
-        }
-        
-        .progress-modern {
-            height: 6px;
-            background: #e2e8f0;
-            border-radius: 8px;
-            overflow: hidden;
-        }
-        
-        .progress-fill {
-            height: 100%;
-            border-radius: 8px;
-            transition: width 0.6s ease;
-        }
-
-        /* Activity Cards */
-        .today-activity {
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 20px;
-        }
-        
-        .activity-card {
-            display: flex;
-            align-items: center;
-            padding: 12px;
-            background: linear-gradient(135deg, #ebf8ff 0%, #bee3f8 100%);
-            border-radius: 8px;
-            border-left: 3px solid #3498db;
-        }
-        
-        .activity-icon {
-            width: 35px;
-            height: 35px;
-            border-radius: 8px;
-            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 14px;
-            margin-right: 10px;
-        }
-        
-        .activity-content {
-            flex: 1;
-        }
-        
-        .activity-title {
-            font-size: 14px;
-            font-weight: 600;
-            color: #2d3748;
-            margin-bottom: 4px;
-        }
-        
-        .activity-details {
-            font-size: 12px;
-            color: #718096;
-        }
-        
-        .recent-activity {
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 20px;
-        }
-        
-        .activity-indicator {
-            font-size: 12px;
-            color: #718096;
-            padding: 10px;
-            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
-            border-radius: 8px;
-        }
-
-        /* Subject Links */
-        .subject-links {
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 20px;
-        }
-        
-        .links-title {
-            font-size: 14px;
-            font-weight: 600;
-            color: #2d3748;
-            margin-bottom: 15px;
-        }
-        
-        .links-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        
-        .link-btn {
-            display: inline-flex;
-            align-items: center;
-            padding: 6px 10px;
-            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-            border: 1px solid #e2e8f0;
-            border-radius: 6px;
-            color: #4a5568;
-            text-decoration: none;
-            font-size: 11px;
-            font-weight: 500;
-            transition: all 0.3s ease;
-        }
-        
-        .link-btn:hover {
-            background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
-            color: white;
-            transform: translateY(-1px);
-            text-decoration: none;
-        }
-
-        /* Action Buttons */
-        .action-buttons {
-            padding-top: 20px;
-        }
-        
-        .btn-group-modern {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 10px;
-        }
-        
-        .action-btn-modern {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 12px 8px;
-            border-radius: 8px;
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 11px;
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .action-btn-modern::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-            transition: left 0.5s ease;
-        }
-        
-        .action-btn-modern:hover::before {
-            left: 100%;
-        }
-        
-        .action-btn-modern:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(0,0,0,0.15);
-            text-decoration: none;
-        }
-        
-        .action-btn-modern i {
-            font-size: 16px;
-            margin-bottom: 5px;
-        }
-        
-        .action-btn-modern.primary {
-            background: linear-gradient(135deg, #343a40 0%, #495057 100%);
-            color: white;
-        }
-        
-        .action-btn-modern.warning {
-            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
-            color: white;
-        }
-        
-        .action-btn-modern.info {
-            background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
-            color: white;
-        }
-
-        /* Empty State */
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
-        }
-        
-        .empty-icon {
-            margin-bottom: 20px;
-        }
-        
-        .empty-icon i {
-            font-size: 64px;
-            color: #a0aec0;
-            opacity: 0.5;
-        }
-        
-        .empty-title {
-            font-size: 24px;
-            font-weight: 600;
-            color: #2d3748;
-            margin-bottom: 15px;
-        }
-        
-        .empty-description {
-            font-size: 16px;
-            color: #718096;
-            margin-bottom: 30px;
-            line-height: 1.6;
-        }
-        
-        .empty-actions {
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-        }
-        
-        .btn-modern {
-            display: inline-flex;
-            align-items: center;
-            padding: 10px 20px;
-            border-radius: 8px;
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 13px;
-            transition: all 0.3s ease;
-        }
-        
-        .btn-modern:hover {
-            transform: translateY(-1px);
-            text-decoration: none;
-        }
-        
-        .btn-modern.primary {
-            background: linear-gradient(135deg, #343a40 0%, #495057 100%);
-            color: white;
-        }
-        
-        .btn-modern.secondary {
-            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
-            color: white;
-        }
-        
-
-        
-        /* Responsive Enhancements */
-        @media (max-width: 768px) {
-            .sidebar {
-                position: fixed;
-                top: 0;
-                left: -100%;
-                width: 280px;
-                z-index: 1050;
-                transition: left 0.3s ease;
-            }
-            
-            .sidebar.show {
-                left: 0;
-            }
-            
-            .main-content {
-                margin-left: 0;
-            }
-        }
-    </style>
-</head>
-<body>
-<div class="container-fluid">
-    <div class="row">
-        <!-- Classic Sidebar -->
-        
-        <!-- Small Header -->
-        <header class="small-header">
-            <div class="header-content">
-                <h4 class="header-title">Teacher Portal</h4>
-                <div class="header-info d-flex align-items-center">
-                    <a href="parent_chat.php" class="text-white text-decoration-none me-3 position-relative">
-                        <div class="notification-icon">
-                            <i class="fas fa-bell"></i>
-                            <?php if ($unread_messages > 0): ?>
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem; padding: 0.2em 0.5em;">
-                                    <?php echo $unread_messages > 9 ? '9+' : $unread_messages; ?>
-                                </span>
-                            <?php endif; ?>
-                        </div>
-                    </a>
-                    <div class="dropdown">
-                        <button class="btn btn-link text-white text-decoration-none dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="fas fa-user-circle me-1"></i>
-                            <?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="min-width: 240px; border: none; border-radius: 10px; overflow: hidden;" aria-labelledby="userDropdown">
-                            <li>
-                                <div class="px-4 py-3 border-bottom">
-                                    <h6 class="mb-0 fw-bold"><?php echo htmlspecialchars($teacher['first_name'] . ' ' . $teacher['last_name']); ?></h6>
-                                    <small class="text-muted"><?php echo htmlspecialchars($teacher['email']); ?></small>
-                                </div>
-                            </li>
-                            <li><div class="dropdown-divider m-0"></div></li>
-                            <li>
-                                <a class="dropdown-item d-flex align-items-center py-2" href="profile.php">
-                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
-                                        <i class="fas fa-user fa-sm"></i>
-                                    </div>
-                                    <div>
-                                        <span class="d-block">My Profile</span>
-                                        <small class="text-muted">View your personal info</small>
-                                    </div>
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item d-flex align-items-center py-2" href="parent_chat.php">
-                                    <div class="icon-circle bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
-                                        <i class="fas fa-comments fa-sm"></i>
-                                    </div>
-                                    <div>
-                                        <span class="d-block">Parent Chat</span>
-                                        <small class="text-muted">Message with parents</small>
-                                    </div>
-                                    <?php if ($unread_messages > 0): ?>
-                                        <span class="ms-auto badge bg-danger rounded-pill"><?php echo $unread_messages; ?></span>
-                                    <?php endif; ?>
-                                </a>
-                            </li>
-                            <li><div class="dropdown-divider m-0"></div></li>
-                            <li>
-                                <a class="dropdown-item d-flex align-items-center py-2 text-danger" href="../logout.php">
-                                    <div class="icon-circle bg-light bg-opacity-25 text-danger me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
-                                        <i class="fas fa-sign-out-alt fa-sm"></i>
-                                    </div>
-                                    <div>
-                                        <span class="d-block">Logout</span>
-                                        <small class="text-muted">Sign out of your account</small>
-                                    </div>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </header>
-<nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
-            <div class="position-sticky pt-3">
-                <!-- Navigation Menu -->
-                <ul class="nav flex-column">
-                    <!-- Dashboard -->
-                    <li class="nav-item">
-                        <a class="nav-link" href="index.php">
-                            <i class="fas fa-tachometer-alt"></i>
-                            <span>Dashboard</span>
-                        </a>
-                    </li>
-                    
-                    <!-- Academic Management -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-graduation-cap me-2"></i>
-                            Academic
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link active" href="classes.php">
-                            <i class="fas fa-chalkboard"></i>
-                            <span>My Classes</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="schedule.php">
-                            <i class="fas fa-clock"></i>
-                            <span>Schedule</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="attendance.php">
-                            <i class="fas fa-clipboard-check"></i>
-                            <span>Attendance</span>
-                        </a>
-                    </li>
-                    
-                    <!-- Assessment -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-chart-bar me-2"></i>
-                            Assessment
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="grades.php">
-                            <i class="fas fa-chart-line"></i>
-                            <span>Grades</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="exams.php">
-                            <i class="fas fa-file-alt"></i>
-                            <span>Exams</span>
-                        </a>
-                    </li>
-                    
-                    <!-- Resources -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-folder-open me-2"></i>
-                            Resources
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="courses.php">
-                            <i class="fas fa-book"></i>
-                            <span>Course Materials</span>
-                        </a>
-                    </li>
-                    
-                    <!-- Communication -->
-                    <li class="nav-item">
-                        <h6 class="sidebar-heading">
-                            <i class="fas fa-comments me-2"></i>
-                            Communication
-                        </h6>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="parent_chat.php">
-                            <i class="fas fa-user-friends"></i>
-                            <span>Parent Chat</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="tickets.php">
-                            <i class="fas fa-ticket-alt"></i>
-                            <span>Support Tickets</span>
-                        </a>
-                    </li>
-                    
-
-                </ul>
-
-            </div>
-        </nav>
-        <!-- Main Content -->
-        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-
 
             <!-- Statistics Cards Row -->
-            <div class="row mb-4 mt-4">
-                <div class="col-xl-3 col-md-6 mb-4">
-                    <div class="stats-card primary-gradient">
+            <div class="row mt-4">
+                <div class="col-xl-3 col-md-6 col-6 mb-4">
+        <div class="stats-card" style="--card-gradient: <?php echo $card_gradients[0]; ?>">
                         <div class="stats-icon">
                             <i class="fas fa-chalkboard"></i>
                         </div>
@@ -1193,8 +113,8 @@ $page_title = 'My Classes';
                     </div>
                 </div>
                 
-                <div class="col-xl-3 col-md-6 mb-4">
-                    <div class="stats-card success-gradient">
+                <div class="col-xl-3 col-md-6 col-6 mb-4">
+        <div class="stats-card" style="--card-gradient: <?php echo $card_gradients[1]; ?>">
                         <div class="stats-icon">
                             <i class="fas fa-user-graduate"></i>
                         </div>
@@ -1209,8 +129,8 @@ $page_title = 'My Classes';
                     </div>
                 </div>
                 
-                <div class="col-xl-3 col-md-6 mb-4">
-                    <div class="stats-card warning-gradient">
+                <div class="col-xl-3 col-md-6 col-6 mb-4">
+        <div class="stats-card" style="--card-gradient: <?php echo $card_gradients[2]; ?>">
                         <div class="stats-icon">
                             <i class="fas fa-book"></i>
                         </div>
@@ -1225,8 +145,8 @@ $page_title = 'My Classes';
                     </div>
                 </div>
                 
-                <div class="col-xl-3 col-md-6 mb-4">
-                    <div class="stats-card info-gradient">
+                <div class="col-xl-3 col-md-6 col-6 mb-4">
+        <div class="stats-card" style="--card-gradient: <?php echo $card_gradients[3]; ?>">
                         <div class="stats-icon">
                             <i class="fas fa-calendar-day"></i>
                         </div>
@@ -1252,7 +172,7 @@ $page_title = 'My Classes';
                             $recent_activity_count = $recent_activity[$class_id] ?? 0;
                             $occupancy_rate = $class['capacity'] > 0 ? round(($class['student_count'] / $class['capacity']) * 100) : 0;
                         ?>
-                        <div class="col-lg-6 mb-4">
+                        <div class="col-xl-6 col-lg-12 col-md-6 mb-4">
                             <div class="content-card">
                                 <div class="card-header-modern">
                                     <div class="header-content">
@@ -1267,147 +187,93 @@ $page_title = 'My Classes';
                                 </div>
                                 <div class="card-body-modern">
                                     <!-- Class Description -->
-                                    <div class="class-description mb-4">
-                                        <p class="description-text">
-                                            <i class="fas fa-info-circle me-2"></i>
-                                            <?php echo htmlspecialchars($class['description']); ?>
-                                        </p>
-                                        <small class="text-muted">
-                                            <i class="fas fa-calendar-plus me-1"></i>
-                                            Created: <?php echo date('M j, Y', strtotime($class['created_at'])); ?>
-                                        </small>
-                                    </div>
+                        <div class="class-details">
+                            <p class="class-description"><?php echo htmlspecialchars($class['description'] ?? 'No description available.'); ?></p>
+                            
+                            <!-- Class Meta Information -->
+                            <div class="class-meta">
+                                <div class="meta-item">
+                                    <i class="fas fa-book"></i>
+                                    <span><?php echo $class['subjects']; ?></span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-calendar"></i>
+                                    <span>Created: <?php echo date('M j, Y', strtotime($class['created_at'])); ?></span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-clock"></i>
+                                    <span><?php echo $today_lessons; ?> lessons today</span>
+                                </div>
+                            </div>
 
-                                    <!-- Class Statistics -->
-                                    <div class="class-stats mb-4">
-                                        <div class="stats-grid">
-                                            <div class="stat-item">
-                                                <div class="stat-icon-small">
-                                                    <i class="fas fa-users"></i>
-                                                </div>
-                                                <div class="stat-info">
-                                                    <div class="stat-number-small"><?php echo $class['student_count']; ?></div>
-                                                    <div class="stat-label-small">Students</div>
-                                                </div>
-                                            </div>
-                                            <div class="stat-item">
-                                                <div class="stat-icon-small">
-                                                    <i class="fas fa-book"></i>
-                                                </div>
-                                                <div class="stat-info">
-                                                    <div class="stat-number-small"><?php echo $class['subject_count']; ?></div>
-                                                    <div class="stat-label-small">Subjects</div>
-                                                </div>
-                                            </div>
+                            <!-- Occupancy Progress -->
+                            <div class="progress-container">
+                                <div class="progress-label">
+                                    <span>Class Occupancy</span>
+                                    <span><?php echo $occupancy_rate; ?>%</span>
+                                        </div>
+                                <div class="progress">
+                                    <div class="progress-bar bg-success" style="width: <?php echo $occupancy_rate; ?>%"></div>
                                         </div>
                                     </div>
 
-                                    <!-- Progress Bar for Occupancy -->
-                                    <div class="occupancy-section mb-4">
-                                        <div class="occupancy-header">
-                                            <span class="occupancy-label">Class Occupancy</span>
-                                            <span class="occupancy-percentage"><?php echo $occupancy_rate; ?>%</span>
-                                        </div>
-                                        <div class="progress-modern">
-                                            <div class="progress-fill" style="width: <?php echo $occupancy_rate; ?>%; background: <?php echo $occupancy_rate > 80 ? 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)' : ($occupancy_rate > 50 ? 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' : 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)'); ?>"></div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Today's Activity -->
-                                    <?php if ($today_lessons > 0): ?>
-                                        <div class="today-activity mb-4">
-                                            <div class="activity-card">
-                                                <div class="activity-icon">
-                                                    <i class="fas fa-calendar-day"></i>
-                                                </div>
-                                                <div class="activity-content">
-                                                    <div class="activity-title"><?php echo $today_lessons; ?> lesson(s) today</div>
+                            <!-- Attendance Overview (if data available) -->
                                                     <?php if ($attendance_data): ?>
-                                                        <div class="activity-details">
-                                                            <?php echo $attendance_data['present_count']; ?> present, 
-                                                            <?php echo $attendance_data['absent_count']; ?> absent
+                                <div class="progress-container">
+                                    <div class="progress-label">
+                                        <span>Today's Attendance</span>
+                                        <span><?php echo $attendance_data['present_count']; ?>/<?php echo $attendance_data['total_attendance']; ?></span>
                                                         </div>
-                                                    <?php endif; ?>
-                                                </div>
+                                    <div class="progress">
+                                        <?php 
+                                            $attendance_rate = $attendance_data['total_attendance'] > 0 ? 
+                                                round(($attendance_data['present_count'] / $attendance_data['total_attendance']) * 100) : 0;
+                                        ?>
+                                        <div class="progress-bar bg-primary" style="width: <?php echo $attendance_rate; ?>%"></div>
                                             </div>
                                         </div>
                                     <?php endif; ?>
 
                                     <!-- Recent Activity -->
-                                    <?php if ($recent_activity_count > 0): ?>
-                                        <div class="recent-activity mb-4">
-                                            <div class="activity-indicator">
-                                                <i class="fas fa-chart-line me-2"></i>
-                                                <?php echo $recent_activity_count; ?> attendance records in the last 7 days
-                                            </div>
-                                        </div>
-                                    <?php endif; ?>
-
-                                    <!-- Subject Links -->
-                                    <div class="subject-links mb-4">
-                                        <h6 class="links-title">
-                                            <i class="fas fa-link me-2"></i>Quick Links
-                                        </h6>
-                                        <div class="links-grid">
-                                            <?php
-                                                $subject_ids = explode(',', $class['subject_ids']);
-                                                $subject_names = explode(', ', $class['subjects']);
-                                                for ($i = 0; $i < count($subject_ids); $i++):
-                                                ?>
-                                                <a href="attendance_history.php?class_id=<?php echo $class['id']; ?>&subject_id=<?php echo $subject_ids[$i]; ?>" 
-                                                   class="link-btn">
-                                                    <i class="fas fa-history me-1"></i>
-                                                    <?php echo htmlspecialchars($subject_names[$i]); ?>
-                                                </a>
-                                            <?php endfor; ?>
+                            <div class="meta-item">
+                                <i class="fas fa-chart-line"></i>
+                                <span><?php echo $recent_activity_count; ?> activities this week</span>
                                         </div>
                                     </div>
 
                                     <!-- Action Buttons -->
                                     <div class="action-buttons">
-                                        <div class="btn-group-modern">
-                                            <a href="view_class_students.php?class_id=<?php echo $class['id']; ?>&class_name=<?php echo urlencode($class['name']); ?>" 
-                                               class="action-btn-modern primary">
-                                                <i class="fas fa-users"></i>
-                                                <span>Students</span>
-                                            </a>
-                                            <a href="grades.php?class_id=<?php echo $class['id']; ?>" 
-                                               class="action-btn-modern warning">
-                                                <i class="fas fa-graduation-cap"></i>
-                                                <span>Grades</span>
-                                            </a>
-                                            <a href="parent_chat.php?class_id=<?php echo $class['id']; ?>" 
-                                               class="action-btn-modern info">
-                                                <i class="fas fa-comments"></i>
-                                                <span>Chat</span>
-                                            </a>
-                                        </div>
+                            <a href="view_class_students.php?class_id=<?php echo $class['id']; ?>" class="btn-action" style="background: <?php echo $card_gradients[0]; ?>; color: white;">
+                                <i class="fas fa-users me-2"></i>
+                                View Students
+                            </a>
+                            <a href="attendance.php?class_id=<?php echo $class['id']; ?>" class="btn-action" style="background: <?php echo $card_gradients[1]; ?>; color: white;">
+                                <i class="fas fa-clipboard-check me-2"></i>
+                                Take Attendance
+                            </a>
+                            <a href="attendance_history.php?class_id=<?php echo $class['id']; ?>" class="btn-action" style="background: <?php echo $card_gradients[2]; ?>; color: white;">
+                                <i class="fas fa-history me-2"></i>
+                                Attendance History
+                            </a>
+                            <a href="schedule.php?class_id=<?php echo $class['id']; ?>" class="btn-action" style="background: <?php echo $card_gradients[3]; ?>; color: white;">
+                                <i class="fas fa-calendar-alt me-2"></i>
+                                View Schedule
+                            </a>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     <?php endforeach; ?>
                 </div>
-
             <?php else: ?>
                 <div class="row">
                     <div class="col-12">
                         <div class="content-card">
+                <div class="card-body-modern text-center">
                             <div class="empty-state">
-                                <div class="empty-icon">
                                     <i class="fas fa-chalkboard"></i>
-                                </div>
-                                <h4 class="empty-title">No Classes Assigned</h4>
-                                <p class="empty-description">
-                                    You don't have any classes assigned to you yet. Please contact the administrator to get your class assignments.
-                                </p>
-                                <div class="empty-actions">
-                                    <a href="index.php" class="btn-modern primary">
-                                        <i class="fas fa-home me-2"></i> Go to Dashboard
-                                    </a>
-                                    <a href="tickets.php" class="btn-modern secondary">
-                                        <i class="fas fa-ticket-alt me-2"></i> Request Assignment
-                                    </a>
+                        <h4>No Classes Assigned</h4>
+                        <p>You haven't been assigned to any classes yet. Contact your administrator to get started.</p>
                                 </div>
                             </div>
                         </div>
@@ -1415,183 +281,336 @@ $page_title = 'My Classes';
                 </div>
             <?php endif; ?>
 
+<style>
+.student-count {
+    color: #6c757d;
+    font-size: 0.875rem;
+    font-weight: 400;
+}
 
-        </main>
-    </div>
-</div>
+/* Base styles for better mobile experience */
+.class-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin: 15px 0;
+}
 
+.meta-item {
+    display: flex;
+    align-items: center;
+    color: #6c757d;
+    font-size: 0.875rem;
+}
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Update clock function
-        function updateClock() {
-            const now = new Date();
-            const timeString = now.toLocaleTimeString('en-US', { 
-                hour12: false, 
-                hour: '2-digit', 
-                minute: '2-digit' 
-            });
-            const timeElement = document.getElementById('current-time');
-            if (timeElement) {
-                timeElement.textContent = timeString;
-            }
-        }
+.meta-item i {
+    margin-right: 8px;
+    color: #007bff;
+    width: 16px;
+    text-align: center;
+}
 
-        // Update clock every second
-        setInterval(updateClock, 1000);
+.progress-container {
+    margin: 15px 0;
+}
 
-        // Add keyboard shortcuts
-        document.addEventListener('keydown', function(e) {
-            // Ctrl/Cmd + F to focus search
-            if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
-                e.preventDefault();
-                const searchInput = document.getElementById('studentSearch');
-                if (searchInput) {
-                    searchInput.focus();
-                }
-            }
-            
-            // Escape to close modal
-            if (e.key === 'Escape') {
-                const modal = document.getElementById('studentsModal');
-                if (modal && modal.classList.contains('show')) {
-                    const closeBtn = modal.querySelector('.btn-close');
-                    if (closeBtn) {
-                        closeBtn.click();
-                    }
-                }
-            }
-        });
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
 
-        // Add smooth scrolling for better UX
-        document.addEventListener('DOMContentLoaded', function() {
-            // Smooth scroll to top when clicking on class cards
-            document.querySelectorAll('.card').forEach(card => {
-                card.addEventListener('click', function(e) {
-                    if (!e.target.closest('a') && !e.target.closest('button')) {
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }
-                });
-            });
+.action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
 
-            // Add loading animation for buttons
-            document.querySelectorAll('.btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-                    if (!this.classList.contains('disabled')) {
-                        this.style.transform = 'scale(0.95)';
-                        setTimeout(() => {
-                            this.style.transform = '';
-                        }, 150);
-                    }
-                });
-        });
-    });
+.btn-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+}
 
-        // Auto-refresh functionality (optional)
-        let autoRefreshTimer;
-        function setupAutoRefresh() {
-            // Refresh page every 5 minutes if user is active
-            autoRefreshTimer = setInterval(() => {
-                if (!document.hidden) {
-                    location.reload();
-                }
-            }, 5 * 60 * 1000);
-        }
+.btn-action:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    text-decoration: none;
+    color: white;
+}
 
-        // Start auto-refresh when page loads
-        setupAutoRefresh();
-        
-        // Scroll to top function
-        function scrollToTop() {
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
-            });
-        }
-        
+.class-description {
+    color: #6c757d;
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
 
-        
-        // Add smooth animations for cards
-        const observerOptions = {
-            threshold: 0.1,
-            rootMargin: '0px 0px -50px 0px'
-        };
-        
-        const observer = new IntersectionObserver(function(entries) {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
-                }
-            });
-        }, observerOptions);
-        
-        // Observe all cards
-        document.querySelectorAll('.card').forEach(card => {
-            card.style.opacity = '0';
-            card.style.transform = 'translateY(20px)';
-            card.style.transition = 'all 0.6s ease';
-            observer.observe(card);
-        });
-        
-        // Real-time clock update
-        function updateClock() {
-            const now = new Date();
-            const timeString = now.toLocaleTimeString('en-US', { 
-                hour12: false,
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-            
-            // Update the current time element
-            const currentTimeElement = document.getElementById('current-time');
-            if (currentTimeElement) {
-                currentTimeElement.textContent = timeString;
-            }
-        }
-        
-        // Update clock every second
-        setInterval(updateClock, 1000);
-        updateClock(); // Initial call
-        
-        // Add particle effect to sidebar
-        function createParticle() {
-            const particle = document.createElement('div');
-            particle.style.position = 'absolute';
-            particle.style.width = '2px';
-            particle.style.height = '2px';
-            particle.style.background = 'rgba(255,255,255,0.5)';
-            particle.style.borderRadius = '50%';
-            particle.style.pointerEvents = 'none';
-            particle.style.left = Math.random() * 100 + '%';
-            particle.style.top = '100%';
-            particle.style.animation = 'float 3s linear infinite';
-            
-            document.querySelector('.sidebar').appendChild(particle);
-            
-            setTimeout(() => {
-                particle.remove();
-            }, 3000);
-        }
-        
-        // Create particles periodically
-        setInterval(createParticle, 2000);
-        
-        // Add CSS animation for particles
-        const style = document.createElement('style');
-        style.textContent = `
-            @keyframes float {
-                0% {
-                    transform: translateY(0) rotate(0deg);
-                    opacity: 1;
-                }
-                100% {
-                    transform: translateY(-100vh) rotate(360deg);
-                    opacity: 0;
-                }
-            }
-        `;
-        document.head.appendChild(style);
-    </script>
-</body>
-</html> 
+.content-card {
+    height: 100%;
+    transition: all 0.3s ease;
+}
+
+.content-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+}
+
+.card-body-modern {
+    padding: 20px;
+}
+
+.progress {
+    height: 8px;
+    border-radius: 4px;
+    background-color: #e9ecef;
+    overflow: hidden;
+    margin-bottom: 5px;
+}
+
+.progress-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s ease;
+}
+
+.empty-state {
+    padding: 40px 20px;
+    text-align: center;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    color: #6c757d;
+    margin-bottom: 20px;
+    opacity: 0.5;
+}
+
+.empty-state h4 {
+    color: #495057;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.empty-state p {
+    color: #6c757d;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+/* Responsive improvements for mobile */
+@media (max-width: 768px) {
+    .stats-card {
+        height: auto;
+        min-height: 120px;
+        padding: 15px;
+    }
+    
+    .stats-icon {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+        margin-right: 12px;
+    }
+    
+    .stats-number {
+        font-size: 24px;
+    }
+    
+    .stats-label {
+        font-size: 12px;
+    }
+    
+    .stats-trend {
+        font-size: 10px;
+    }
+    
+    .class-meta {
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .meta-item {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    
+    .action-buttons {
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .btn-action {
+        width: 100%;
+        text-align: center;
+        padding: 10px 15px;
+    }
+    
+    .progress-container {
+        margin-bottom: 15px;
+    }
+    
+    .progress-label {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .class-description {
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+    
+    .meta-item i {
+        margin-right: 8px;
+        min-width: 16px;
+    }
+    
+    .meta-item span {
+        font-size: 0.85rem;
+    }
+    
+    .progress {
+        height: 6px;
+    }
+    
+    .progress-label {
+        font-size: 0.8rem;
+    }
+}
+
+/* Medium screen optimizations */
+@media (max-width: 992px) and (min-width: 769px) {
+    .stats-card {
+        height: 130px;
+        padding: 18px;
+    }
+    
+    .stats-icon {
+        width: 45px;
+        height: 45px;
+        font-size: 18px;
+    }
+    
+    .stats-number {
+        font-size: 26px;
+    }
+    
+    .class-meta {
+        gap: 12px;
+    }
+    
+    .action-buttons {
+        gap: 8px;
+    }
+    
+    .btn-action {
+        padding: 9px 14px;
+        font-size: 0.85rem;
+    }
+    
+    .card-body-modern {
+        padding: 18px;
+    }
+}
+
+@media (max-width: 576px) {
+    .stats-card {
+        padding: 12px;
+        min-height: 100px;
+    }
+    
+    .stats-icon {
+        width: 35px;
+        height: 35px;
+        font-size: 14px;
+        margin-right: 10px;
+    }
+    
+    .stats-number {
+        font-size: 20px;
+    }
+    
+    .stats-label {
+        font-size: 11px;
+    }
+    
+
+    
+    .student-count {
+        font-size: 0.8rem;
+    }
+    
+    .class-meta {
+        gap: 10px;
+    }
+    
+    .meta-item {
+        font-size: 0.8rem;
+    }
+    
+    .meta-item i {
+        margin-right: 6px;
+        min-width: 14px;
+    }
+    
+    .progress-container {
+        margin: 12px 0;
+    }
+    
+    .progress-label {
+        font-size: 0.75rem;
+    }
+    
+    .progress {
+        height: 5px;
+    }
+    
+    .btn-action {
+        padding: 8px 12px;
+        font-size: 0.8rem;
+    }
+    
+    .class-description {
+        font-size: 0.85rem;
+    }
+    
+    .empty-state {
+        padding: 30px 15px;
+    }
+    
+    .empty-state i {
+        font-size: 2.5rem;
+        margin-bottom: 15px;
+    }
+    
+    .empty-state h4 {
+        font-size: 1.1rem;
+        margin-bottom: 10px;
+    }
+    
+    .empty-state p {
+        font-size: 0.9rem;
+        max-width: 100%;
+    }
+    
+    .card-body-modern {
+        padding: 12px;
+    }
+}
+</style>
+
+<?php require_once 'includes/footer.php'; ?> 

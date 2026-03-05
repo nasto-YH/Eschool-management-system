@@ -35,14 +35,26 @@ if (isset($_SESSION['user_id'])) {
                 $tokenData = $tokenStmt->fetch();
                 
                 if ($tokenData && strtotime($tokenData['expires_at']) > time()) {
-                    // Link the token
-                    $linkSql = "UPDATE tv_tokens SET status = 'linked', user_id = ? WHERE token = ?";
-                    $linkStmt = $db->getConnection()->prepare($linkSql);
-                    $linkStmt->execute([$_SESSION['user_id'], $token]);
-                    
+                    // Generate a new token for API use (24 hours)
+                    $newToken = bin2hex(random_bytes(16));
+                    $newExpiresAt = date('Y-m-d H:i:s', strtotime('+24 hours'));
+
+                    // Insert the new API token as a linked token for this teacher
+                    $newTokenSql = "INSERT INTO tv_tokens (token, status, expires_at, user_id) VALUES (?, 'linked', ?, ?)";
+                    $newTokenStmt = $db->getConnection()->prepare($newTokenSql);
+                    $newTokenStmt->execute([$newToken, $newExpiresAt, $_SESSION['user_id']]);
+
+                    // Mark the QR token as used and attach the generated API token for TV polling
+                    $updateSql = "UPDATE tv_tokens SET status = 'expired', user_id = ?, linked_api_token = ? WHERE token = ?";
+                    $updateStmt = $db->getConnection()->prepare($updateSql);
+                    $updateStmt->execute([$_SESSION['user_id'], $newToken, $token]);
+
+                    // Store the new token in session for display
+                    $_SESSION['api_token'] = $newToken;
+
                     $success_message = "Your account has been linked successfully! You may now return to the TV.";
                 } else {
-                    $error_message = "Invalid or expired token.";
+                    $error_message = "Invalid or expired QR token.";
                 }
             } else {
                 $error_message = "Only teachers can link tokens.";
@@ -85,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['last_name'] = $user['last_name'];
                     $_SESSION['role'] = $user['role_name'];
                     
-                    // If there's a token, try to link it
+                    // If there's a token, try to link it and generate new token
                     if (!empty($token)) {
                         $tokenSql = "SELECT * FROM tv_tokens WHERE token = ? AND status = 'waiting'";
                         $tokenStmt = $db->getConnection()->prepare($tokenSql);
@@ -93,14 +105,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $tokenData = $tokenStmt->fetch();
                         
                         if ($tokenData && strtotime($tokenData['expires_at']) > time()) {
-                            // Link the token
-                            $linkSql = "UPDATE tv_tokens SET status = 'linked', user_id = ? WHERE token = ?";
-                            $linkStmt = $db->getConnection()->prepare($linkSql);
-                            $linkStmt->execute([$user['id'], $token]);
-                            
+                            // Generate a new token for API use (24 hours)
+                            $newToken = bin2hex(random_bytes(16));
+                            $newExpiresAt = date('Y-m-d H:i:s', strtotime('+24 hours'));
+
+                            // Insert the new API token as a linked token for this teacher
+                            $newTokenSql = "INSERT INTO tv_tokens (token, status, expires_at, user_id) VALUES (?, 'linked', ?, ?)";
+                            $newTokenStmt = $db->getConnection()->prepare($newTokenSql);
+                            $newTokenStmt->execute([$newToken, $newExpiresAt, $user['id']]);
+
+                            // Mark the QR token as used and attach the generated API token for TV polling
+                            $updateSql = "UPDATE tv_tokens SET status = 'expired', user_id = ?, linked_api_token = ? WHERE token = ?";
+                            $updateStmt = $db->getConnection()->prepare($updateSql);
+                            $updateStmt->execute([$user['id'], $newToken, $token]);
+
+                            // Store the new token in session for display
+                            $_SESSION['api_token'] = $newToken;
+
                             $success_message = "Login successful! Your account has been linked. You may now return to the TV.";
                         } else {
-                            $success_message = "Login successful! However, the token is invalid or expired.";
+                            $success_message = "Login successful! However, the QR token is invalid or expired.";
                         }
                     } else {
                         $success_message = "Login successful!";
@@ -286,6 +310,17 @@ $url_token = isset($_GET['token']) ? trim($_GET['token']) : '';
                 <div class="message success">
                     <strong>Account Linked!</strong><br>
                     You may now return to the TV.
+                </div>
+            <?php endif; ?>
+            
+            <?php if (isset($_SESSION['api_token'])): ?>
+                <div class="message info">
+                    <strong>API Token Generated!</strong><br>
+                    Use this token for your Android app:<br>
+                    <code style="background: #f8f9fa; padding: 5px; border-radius: 3px; font-family: monospace; word-break: break-all; display: block; margin: 10px 0;">
+                        <?php echo htmlspecialchars($_SESSION['api_token']); ?>
+                    </code>
+                    <small>This token expires in 24 hours and can be used for API calls.</small>
                 </div>
             <?php endif; ?>
             

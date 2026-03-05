@@ -2,6 +2,61 @@
 $page_title = "Schedules Management - Timetable Builder";
 require_once 'includes/header.php';
 
+// Add statistics queries for dashboard cards
+$stmt = $pdo->prepare("SELECT COUNT(*) as total_schedules FROM class_schedules");
+$stmt->execute();
+$total_schedules = $stmt->fetch()['total_schedules'];
+
+$stmt = $pdo->prepare("SELECT COUNT(*) as active_schedules FROM class_schedules cs JOIN classes c ON cs.class_id = c.id WHERE c.is_active = 1");
+$stmt->execute();
+$active_schedules = $stmt->fetch()['active_schedules'];
+
+$stmt = $pdo->prepare("SELECT COUNT(*) as inactive_schedules FROM class_schedules cs JOIN classes c ON cs.class_id = c.id WHERE c.is_active = 0");
+$stmt->execute();
+$inactive_schedules = $stmt->fetch()['inactive_schedules'];
+
+// Helper function to interpolate between two hex colors
+function interpolateColor($color1_hex, $color2_hex, $factor) {
+    // Remove # if present
+    $color1_hex = ltrim($color1_hex, '#');
+    $color2_hex = ltrim($color2_hex, '#');
+
+    // Convert hex to RGB components
+    $r1 = hexdec(substr($color1_hex, 0, 2));
+    $g1 = hexdec(substr($color1_hex, 2, 2));
+    $b1 = hexdec(substr($color1_hex, 4, 2));
+
+    $r2 = hexdec(substr($color2_hex, 0, 2));
+    $g2 = hexdec(substr($color2_hex, 2, 2));
+    $b2 = hexdec(substr($color2_hex, 4, 2));
+
+    // Interpolate each component
+    $r = round($r1 + ($r2 - $r1) * $factor);
+    $g = round($g1 + ($g2 - $g1) * $factor);
+    $b = round($b1 + ($b2 - $b1) * $factor);
+
+    // Convert back to hex
+    return sprintf("#%02x%02x%02x", $r, $g, $b);
+}
+
+// Get primary and secondary colors from header.php scope
+global $primary_color, $secondary_color;
+
+$card_gradients = [];
+$num_cards = 4; // Increased to 4 to match index.php
+for ($i = 0; $i < $num_cards; $i++) {
+    // Calculate interpolation factors for the start and end of each card's gradient
+    $start_factor = $i / ($num_cards - 1); // 0, 1/3, 2/3, 1
+    $end_factor = ($i + 1) / $num_cards; // 1/4, 2/4, 3/4, 1
+    
+    // Interpolate colors
+    $start_grad_color = interpolateColor($primary_color, $secondary_color, $start_factor);
+    $end_grad_color = interpolateColor($primary_color, $secondary_color, $end_factor);
+
+    // Create linear gradient string for the current card
+    $card_gradients[] = "linear-gradient(135deg, {$start_grad_color} 0%, {$end_grad_color} 100%)";
+}
+
 // Get data for the timetable builder
 $stmt = $pdo->prepare("SELECT id, name FROM classes WHERE is_active = 1 ORDER BY name");
 $stmt->execute();
@@ -118,32 +173,104 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
     </div>
 <?php endif; ?>
 
-<!-- Timetable Builder Header -->
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h4 class="mb-0">
-                    <i class="fas fa-calendar-alt me-2"></i>
-                    Timetable Builder
-                </h4>
+<!-- Enhanced Responsive Statistics Cards -->
+<div class="row g-2 g-md-3 g-lg-4 mb-3 mb-md-4">
+    <div class="col-6 col-sm-6 col-md-3 mb-2 mb-md-3">
+        <div class="card stats-card h-100 shadow-sm" style="background: <?php echo $card_gradients[0]; ?>;">
+            <div class="card-body d-flex flex-column flex-sm-row align-items-center justify-content-between p-3 p-md-4">
+                <div class="text-center text-sm-start mb-2 mb-sm-0">
+                    <h3 class="text-white mb-1 mb-md-2 fs-4 fs-md-3 fs-lg-2 fw-bold"><?php echo number_format($total_schedules); ?></h3>
+                    <p class="mb-0 text-white-75 small fs-6">Total Schedules</p>
+                </div>
+                <div class="flex-shrink-0">
+                    <i class="fas fa-calendar-alt text-white-50 fs-2 fs-md-1 fs-lg-3"></i>
+                </div>
             </div>
-            <div class="card-body">
-                <div class="row align-items-end">
-                    <div class="col-md-4">
-                        <label for="class_selector" class="form-label">Select Class</label>
-                        <select class="form-control" id="class_selector">
-                            <?php foreach ($classes as $class): ?>
-                                <option value="<?php echo $class['id']; ?>" 
-                                        <?php echo $selected_class_id == $class['id'] ? 'selected' : ''; ?>>
-                                    <?php echo htmlspecialchars($class['name']); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+        </div>
+    </div>
+    <div class="col-6 col-sm-6 col-md-3 mb-2 mb-md-3">
+        <div class="card stats-card h-100 shadow-sm" style="background: <?php echo $card_gradients[1]; ?>;">
+            <div class="card-body d-flex flex-column flex-sm-row align-items-center justify-content-between p-3 p-md-4">
+                <div class="text-center text-sm-start mb-2 mb-sm-0">
+                    <h3 class="text-white mb-1 mb-md-2 fs-4 fs-md-3 fs-lg-2 fw-bold"><?php echo number_format($active_schedules); ?></h3>
+                    <p class="mb-0 text-white-75 small fs-6">Active Schedules</p>
+                </div>
+                <div class="flex-shrink-0">
+                    <i class="fas fa-check-circle text-white-50 fs-2 fs-md-1 fs-lg-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-sm-6 col-md-3 mb-2 mb-md-3">
+        <div class="card stats-card h-100 shadow-sm" style="background: <?php echo $card_gradients[2]; ?>;">
+            <div class="card-body d-flex flex-column flex-sm-row align-items-center justify-content-between p-3 p-md-4">
+                <div class="text-center text-sm-start mb-2 mb-sm-0">
+                    <h3 class="text-white mb-1 mb-md-2 fs-4 fs-md-3 fs-lg-2 fw-bold"><?php echo number_format($inactive_schedules); ?></h3>
+                    <p class="mb-0 text-white-75 small fs-6">Inactive Schedules</p>
+                </div>
+                <div class="flex-shrink-0">
+                    <i class="fas fa-times-circle text-white-50 fs-2 fs-md-1 fs-lg-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-sm-6 col-md-3 mb-2 mb-md-3">
+        <div class="card stats-card h-100 shadow-sm" style="background: <?php echo $card_gradients[3]; ?>;">
+            <div class="card-body d-flex flex-column flex-sm-row align-items-center justify-content-between p-3 p-md-4">
+                <div class="text-center text-sm-start mb-2 mb-sm-0">
+                    <h3 class="text-white mb-1 mb-md-2 fs-4 fs-md-3 fs-lg-2 fw-bold"><?php echo count($classes); ?></h3>
+                    <p class="mb-0 text-white-75 small fs-6">Available Classes</p>
+                </div>
+                <div class="flex-shrink-0">
+                    <i class="fas fa-school text-white-50 fs-2 fs-md-1 fs-lg-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Responsive Timetable Builder Header -->
+<div class="row g-3 g-md-4 mb-3 mb-md-4">
+    <div class="col-12">
+        <div class="card compact-card shadow-sm">
+            <div class="card-header bg-white py-3 py-md-4">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center">
+                    <h5 class="mb-2 mb-sm-0 fw-bold text-dark">
+                        <i class="fas fa-calendar-alt me-2 text-primary"></i>Timetable Builder
+                    </h5>
+                    <div class="d-flex flex-column flex-sm-row gap-2">
+                        <button type="button" class="btn btn-success btn-sm" id="print_timetable">
+                            <i class="fas fa-print me-1"></i>
+                            <span class="d-none d-sm-inline">Print</span>
+                        </button>
+                        <button type="button" class="btn btn-info btn-sm" id="view_summary">
+                            <i class="fas fa-table me-1"></i>
+                            <span class="d-none d-sm-inline">Summary</span>
+                        </button>
                     </div>
-                    <div class="col-md-3">
-                        <label for="session_selector" class="form-label">Academic Session</label>
-                        <select class="form-control" id="session_selector">
+                </div>
+            </div>
+            <div class="card-body py-3 py-md-4">
+                <div class="row align-items-end g-2 g-md-3">
+                    <div class="col-12 col-sm-12 col-md-4 mb-2 mb-md-0">
+                        <label for="class_search" class="form-label form-label-sm fw-bold mb-1">Select Class</label>
+                        <div class="position-relative">
+                            <input type="text" class="form-control form-control-sm" id="class_search" placeholder="Search classes..." autocomplete="off">
+                            <select class="form-control form-control-sm" id="class_selector" style="display: none;">
+                                <?php foreach ($classes as $class): ?>
+                                    <option value="<?php echo $class['id']; ?>" 
+                                            <?php echo $selected_class_id == $class['id'] ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($class['name']); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                                <option value="" disabled>No classes found</option>
+                            </select>
+                            <div id="class_search_results" class="position-absolute w-100 bg-white border rounded shadow-sm" style="display: none; z-index: 1000; max-height: 200px; overflow-y: auto;"></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-12 col-md-4 mb-2 mb-md-0">
+                        <label for="session_selector" class="form-label form-label-sm fw-bold mb-1">Academic Session</label>
+                        <select class="form-control form-control-sm" id="session_selector">
                             <?php foreach ($academic_sessions as $session): ?>
                                 <option value="<?php echo $session['id']; ?>" 
                                         <?php echo $selected_session_id == $session['id'] ? 'selected' : ''; ?>>
@@ -152,30 +279,17 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="col-md-2 d-flex align-items-end gap-2">
-                        <button type="button" class="btn btn-success me-2" id="save_timetable">
-                            <i class="fas fa-save me-1"></i> Save
-                        </button>
-                        <button type="button" class="btn btn-info" id="view_summary">
-                            <i class="fas fa-table me-1"></i> Summary
-                        </button>
-                    </div>
-                </div>
-                <div class="row mt-3 align-items-center">
-                    <div class="col-auto">
-                        <button type="button" class="btn btn-outline-secondary" id="prev_week_btn" title="Previous week"><i class="fas fa-chevron-left"></i></button>
-                    </div>
-                    <div class="col-auto">
-                        <button type="button" class="btn btn-outline-primary" id="today_btn" title="Go to current week">Today</button>
-                    </div>
-                    <div class="col text-center">
-                        <span id="current_week_label" class="fw-bold"></span>
-                    </div>
-                    <div class="col-auto">
-                        <button type="button" class="btn btn-outline-secondary" id="next_week_btn" title="Next week"><i class="fas fa-chevron-right"></i></button>
-                    </div>
-                    <div class="col-auto">
-                        <button class="btn btn-outline-primary" id="copy_week_btn" title="Copy this week's schedule"><i class="fas fa-copy me-1"></i>Copy Week</button>
+                    <div class="col-12 col-sm-12 col-md-4 mb-2 mb-md-0">
+                        <label for="subsession_selector" class="form-label form-label-sm fw-bold mb-1">Sub Session</label>
+                        <select class="form-control form-control-sm" id="subsession_selector">
+                            <option value="">All Sub Sessions</option>
+                            <?php foreach ($subsessions as $subsession): ?>
+                                <option value="<?php echo $subsession['id']; ?>" 
+                                        <?php echo $selected_subsession_id == $subsession['id'] ? 'selected' : ''; ?>>
+                                    <?php echo htmlspecialchars($subsession['name']); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
                 </div>
             </div>
@@ -183,25 +297,80 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
     </div>
 </div>
 
-<!-- Timetable Builder Interface -->
-<div class="row">
-    <!-- Draggable Subjects Panel -->
-    <div class="col-md-3">
-        <div class="card">
-            <div class="card-header bg-secondary text-white">
-                <h6 class="mb-0">
-                    <i class="fas fa-list me-1"></i> Available Subjects
+<!-- Enhanced Responsive Navigation Controls -->
+<div class="row g-3 g-md-4 mb-3 mb-md-4">
+    <div class="col-12">
+        <div class="card compact-card shadow-sm">
+            <div class="card-body py-3 py-md-4">
+                <div class="row align-items-center g-2 g-md-3">
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="prev_week_btn" title="Previous week">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                    </div>
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="today_btn" title="Go to current week">
+                            <span class="d-none d-sm-inline">Today</span>
+                            <span class="d-sm-none">Now</span>
+                        </button>
+                    </div>
+                    <div class="col text-center">
+                        <span id="current_week_label" class="fw-bold text-primary fs-6 fs-md-5"></span>
+                    </div>
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="next_week_btn" title="Next week">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    <div class="col-auto">
+                        <button class="btn btn-outline-primary btn-sm" id="copy_week_btn" title="Copy this week's schedule">
+                            <i class="fas fa-copy me-1"></i>
+                            <span class="d-none d-sm-inline">Copy Week</span>
+                            <span class="d-sm-none">Copy</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Responsive Timetable Builder Interface -->
+<div class="row g-3 g-md-4">
+    <!-- Enhanced Responsive Draggable Subjects Panel -->
+    <div class="col-12 col-lg-3 mb-3 mb-lg-0">
+        <div class="card compact-card shadow-sm h-100">
+            <div class="card-header bg-white py-3 py-md-4">
+                <h6 class="mb-0 fw-bold">
+                    <i class="fas fa-list me-2 text-primary"></i>
+                    <span class="d-none d-sm-inline">Available Subjects</span>
+                    <span class="d-sm-none">Subjects</span>
                 </h6>
             </div>
-            <div class="card-body" id="subjects_panel">
-                <div class="subjects-list">
-                    <?php foreach ($subjects as $subject): ?>
+            <div class="card-body py-3 py-md-4" id="subjects_panel">
+                <div class="mb-3">
+                    <input type="text" class="form-control form-control-sm" id="subject_search" 
+                           placeholder="Search subjects..." autocomplete="off">
+                </div>
+                <div class="subjects-list" id="subjects_list">
+                    <?php foreach ($subjects as $index => $subject): ?>
                         <div class="subject-item" 
                              draggable="true" 
                              data-subject-id="<?php echo $subject['id']; ?>"
-                             data-subject-name="<?php echo htmlspecialchars($subject['name']); ?>">
-                            <i class="fas fa-book me-2"></i>
-                            <?php echo htmlspecialchars($subject['name']); ?>
+                             data-subject-name="<?php echo htmlspecialchars($subject['name']); ?>"
+                             data-subject-index="<?php echo $index; ?>"
+                             data-total-subjects="<?php echo count($subjects); ?>">
+                            <div class="subject-icon">
+                                <i class="fas fa-book"></i>
+                            </div>
+                            <div class="subject-content">
+                                <div class="subject-name"><?php echo htmlspecialchars($subject['name']); ?></div>
+                                <div class="subject-drag-hint d-none d-sm-block">Drag to timetable</div>
+                                <div class="subject-drag-hint d-sm-none">Tap to add</div>
+                            </div>
+                            <div class="subject-drag-indicator">
+                                <i class="fas fa-grip-vertical"></i>
+                            </div>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -209,15 +378,17 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
         </div>
     </div>
 
-    <!-- Timetable Grid -->
-    <div class="col-md-9">
-        <div class="card">
-            <div class="card-header bg-info text-white">
-                <h6 class="mb-0">
-                    <i class="fas fa-calendar-week me-1"></i> Weekly Timetable
+    <!-- Enhanced Responsive Timetable Grid -->
+    <div class="col-12 col-lg-9">
+        <div class="card compact-card shadow-sm h-100">
+            <div class="card-header bg-white py-3 py-md-4">
+                <h6 class="mb-0 fw-bold">
+                    <i class="fas fa-calendar-week me-2 text-primary"></i>
+                    <span class="d-none d-sm-inline">Weekly Timetable</span>
+                    <span class="d-sm-none">Timetable</span>
                 </h6>
             </div>
-            <div class="card-body">
+            <div class="card-body py-3 py-md-4">
                 <div class="timetable-container">
                     <div class="timetable-grid" id="timetable_grid">
                         <!-- Time slots will be generated by JavaScript -->
@@ -228,15 +399,19 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
     </div>
 </div>
 
-<!-- Schedule Details Modal -->
+<!-- Enhanced Responsive Schedule Details Modal -->
 <div class="modal fade" id="scheduleModal" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Schedule Details</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-calendar-plus me-2"></i>
+                    <span class="d-none d-sm-inline">Schedule Details</span>
+                    <span class="d-sm-none">Schedule</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                 <form id="schedule_form">
                     <input type="hidden" id="schedule_id" name="schedule_id">
                     <input type="hidden" id="time_slot_id" name="time_slot_id">
@@ -245,78 +420,89 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
                     <input type="hidden" id="end_time" name="end_time">
                     <input type="hidden" id="schedule_date" name="schedule_date">
                     
-                    <div class="mb-3">
-                        <label for="subject_id" class="form-label">Subject</label>
-                        <select class="form-control" id="subject_id" name="subject_id" required>
-                            <option value="">Select Subject</option>
-                            <?php foreach (
-                                $subjects as $subject): ?>
-                                <option value="<?php echo $subject['id']; ?>">
-                                    <?php echo htmlspecialchars($subject['name']); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="teacher_id" class="form-label">Teacher</label>
-                        <select class="form-control" id="teacher_id" name="teacher_id" required>
-                            <option value="">Select Teacher</option>
-                            <?php foreach ($teachers as $teacher): ?>
-                                <option value="<?php echo $teacher['id']; ?>">
-                                    <?php echo htmlspecialchars($teacher['name']); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <small class="form-text text-muted">Teachers are automatically filtered based on the selected subject</small>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="salle_id" class="form-label">Salle</label>
-                        <select class="form-control" id="salle_id" name="salle_id" required>
-                            <option value="">Select Salle</option>
-                            <?php foreach ($salles as $salle): ?>
-                                <option value="<?php echo $salle['id']; ?>">
-                                    <?php echo htmlspecialchars($salle['name']); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Time Slot</label>
-                        <div class="row g-2">
-                            <div class="col">
-                                <label for="custom_start_time" class="form-label">Start Time</label>
-                                <input type="time" class="form-control" id="custom_start_time" name="custom_start_time">
-                            </div>
-                            <div class="col">
-                                <label for="custom_end_time" class="form-label">End Time</label>
-                                <input type="time" class="form-control" id="custom_end_time" name="custom_end_time">
-                            </div>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label for="subject_id" class="form-label form-label-sm fw-bold">Subject</label>
+                            <select class="form-control form-control-sm" id="subject_id" name="subject_id" required>
+                                <option value="">Select Subject</option>
+                                <?php foreach ($subjects as $subject): ?>
+                                    <option value="<?php echo $subject['id']; ?>">
+                                        <?php echo htmlspecialchars($subject['name']); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
-                        <input type="hidden" class="form-control" id="time_display" readonly>
+                        
+                        <div class="col-12 col-md-6">
+                            <label for="teacher_id" class="form-label form-label-sm fw-bold">Teacher</label>
+                            <select class="form-control form-control-sm" id="teacher_id" name="teacher_id" required>
+                                <option value="">Select Teacher</option>
+                                <?php foreach ($teachers as $teacher): ?>
+                                    <option value="<?php echo $teacher['id']; ?>">
+                                        <?php echo htmlspecialchars($teacher['name']); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <small class="form-text text-muted">Teachers are automatically filtered based on the selected subject</small>
+                        </div>
+                        
+                        <div class="col-12 col-md-6">
+                            <label for="salle_id" class="form-label form-label-sm fw-bold">Room</label>
+                            <select class="form-control form-control-sm" id="salle_id" name="salle_id" required>
+                                <option value="">Select Room</option>
+                                <?php foreach ($salles as $salle): ?>
+                                    <option value="<?php echo $salle['id']; ?>">
+                                        <?php echo htmlspecialchars($salle['name']); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        
+                        <div class="col-12 col-md-6">
+                            <label class="form-label form-label-sm fw-bold">Time Slot</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label for="custom_start_time" class="form-label form-label-sm small">Start Time</label>
+                                    <input type="time" class="form-control form-control-sm" id="custom_start_time" name="custom_start_time">
+                                </div>
+                                <div class="col-6">
+                                    <label for="custom_end_time" class="form-label form-label-sm small">End Time</label>
+                                    <input type="time" class="form-control form-control-sm" id="custom_end_time" name="custom_end_time">
+                                </div>
+                            </div>
+                            <input type="hidden" class="form-control form-control-sm" id="time_display" readonly>
+                        </div>
                     </div>
                 </form>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="save_schedule">Save Schedule</button>
-                <button type="button" class="btn btn-danger" id="delete_schedule">Delete</button>
+            <div class="modal-footer p-3 p-md-4">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+                    <i class="fas fa-times-circle me-2"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="save_schedule">
+                    <i class="fas fa-save me-2"></i>Save Schedule
+                </button>
+                <button type="button" class="btn btn-danger btn-sm" id="delete_schedule" style="display: none;">
+                    <i class="fas fa-trash me-2"></i>Delete
+                </button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Timetable Summary Modal -->
+<!-- Enhanced Responsive Timetable Summary Modal -->
 <div class="modal fade" id="summaryModal" tabindex="-1">
-    <div class="modal-dialog modal-xl">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Timetable Summary</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-table me-2"></i>
+                    <span class="d-none d-sm-inline">Timetable Summary</span>
+                    <span class="d-sm-none">Summary</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                 <div id="summary_content">
                     <!-- Summary will be loaded here -->
                 </div>
@@ -325,27 +511,35 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
     </div>
 </div>
 
-<!-- Copy Week Modal -->
+<!-- Enhanced Responsive Copy Week Modal -->
 <div class="modal fade" id="copyWeekModal" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered modal-md">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Copy Week</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-copy me-2"></i>
+                    <span class="d-none d-sm-inline">Copy Week</span>
+                    <span class="d-sm-none">Copy</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                 <form id="copy_week_form">
                     <div class="mb-3">
-                        <label for="target_week_start" class="form-label">Select Target Week Start Date</label>
-                        <input type="date" class="form-control" id="target_week_start" name="target_week_start" required>
+                        <label for="target_week_start" class="form-label form-label-sm fw-bold">Select Target Week Start Date</label>
+                        <input type="date" class="form-control form-control-sm" id="target_week_start" name="target_week_start" required>
                         <small class="form-text text-muted">The week you want to copy the schedule to.</small>
                     </div>
                 </form>
-                <div id="copy_week_status" class="mt-2"></div>
+                <div id="copy_week_status" class="mt-3"></div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="confirm_copy_week">Copy</button>
+            <div class="modal-footer p-3 p-md-4">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+                    <i class="fas fa-times-circle me-2"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="confirm_copy_week">
+                    <i class="fas fa-copy me-2"></i>Copy
+                </button>
             </div>
         </div>
     </div>
@@ -355,37 +549,69 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
 <style>
 .timetable-container {
     overflow-x: auto;
+    overflow-y: auto;
 }
 
 .timetable-grid {
     display: grid;
-    grid-template-columns: 80px repeat(7, 1fr);
+    grid-template-columns: 70px repeat(7, 1fr);
     gap: 1px;
     background-color: #dee2e6;
     border: 1px solid #dee2e6;
-    min-width: 800px;
+    min-width: 750px;
 }
 
 .timetable-header {
     background-color: #f8f9fa;
-    padding: 10px;
+    padding: 6px;
     text-align: center;
-    font-weight: bold;
+    font-weight: 600;
+    font-size: 0.75rem;
     border-bottom: 2px solid #dee2e6;
+    color: #495057;
 }
+
+<?php
+// Generate header gradients using the same approach as dashboard cards
+$header_gradients = [];
+$num_headers = 8; // 0-7 (time + 7 days)
+
+for ($i = 0; $i < $num_headers; $i++) {
+    // Calculate interpolation factors for the start and end of each header's gradient
+    $start_factor = $i / ($num_headers - 1); // 0, 1/7, 2/7, 3/7, 4/7, 5/7, 6/7, 1
+    $end_factor = ($i + 1) / $num_headers; // 1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 1
+    
+    // Interpolate colors using primary and secondary colors
+    $start_grad_color = interpolateColor($primary_color, $secondary_color, $start_factor);
+    $end_grad_color = interpolateColor($primary_color, $secondary_color, $end_factor);
+
+    // Create linear gradient string for the current header
+    $header_gradients[] = "linear-gradient(135deg, {$start_grad_color} 0%, {$end_grad_color} 100%)";
+}
+?>
+
+/* Header-specific colors using interpolateColor function */
+<?php for ($i = 0; $i < $num_headers; $i++): ?>
+.timetable-header.timetable-header-th-<?php echo $i; ?> {
+    background: <?php echo $header_gradients[$i]; ?>;
+    color: white;
+}
+<?php endfor; ?>
 
 .timetable-time {
     background-color: #f8f9fa;
-    padding: 8px;
+    padding: 6px;
     text-align: center;
-    font-size: 0.9em;
+    font-size: 0.75rem;
+    font-weight: 600;
     border-right: 2px solid #dee2e6;
+    color: #495057;
 }
 
 .timetable-cell {
     background-color: white;
-    min-height: 60px;
-    padding: 5px;
+    min-height: 50px;
+    padding: 4px;
     position: relative;
     border: 1px solid #e9ecef;
     transition: background-color 0.2s;
@@ -401,18 +627,19 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
 }
 
 .schedule-block {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: var(--primary-color);
     color: white;
-    padding: 8px;
+    padding: 6px;
     border-radius: 4px;
     cursor: pointer;
-    font-size: 0.8em;
+    font-size: 0.7rem;
     position: relative;
     transition: all 0.2s;
-    min-height: 40px;
+    min-height: 35px;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    overflow: hidden;
 }
 
 .schedule-block:hover {
@@ -421,48 +648,208 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
 }
 
 .schedule-block .subject-name {
-    font-weight: bold;
+    font-weight: 600;
     margin-bottom: 2px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.schedule-block .teacher-name {
-    font-size: 0.7em;
-    opacity: 0.9;
+.schedule-block .room-info {
+    font-size: 0.65rem;
+    color: #6b7280;
+    margin-top: 0.25rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
 }
 
-.schedule-block .salle-name {
-    font-size: 0.7em;
-    opacity: 0.8;
+.schedule-block .room-info i {
+    color: #3498db;
+    font-size: 0.6rem;
+}
+
+.schedule-block .view-icon {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    background: rgba(52, 152, 219, 0.1);
+    border-radius: 50%;
+    width: 1.5rem;
+    height: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    cursor: pointer;
+}
+
+.schedule-block:hover .view-icon {
+    opacity: 1;
+}
+
+.schedule-block .view-icon i {
+    color: #3498db;
+    font-size: 0.7rem;
+}
+
+.schedule-block .edit-icon {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s;
+    cursor: pointer;
+    font-size: 0.6rem;
+}
+
+.schedule-block:hover .edit-icon {
+    opacity: 1;
+}
+
+.schedule-block .edit-icon:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.1);
 }
 
 .subjects-list {
-    max-height: 400px;
+    height: 500px;
     overflow-y: auto;
+    overflow-x: hidden;
+    padding: 5px;
 }
 
 .subject-item {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
-    padding: 10px;
-    margin: 5px 0;
-    border-radius: 6px;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 12px;
     cursor: grab;
-    transition: all 0.2s;
+    transition: all 0.3s ease;
     user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.subject-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
 }
 
 .subject-item:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.subject-item:hover::before {
+    opacity: 1;
 }
 
 .subject-item:active {
     cursor: grabbing;
+    transform: translateY(-1px) scale(0.98);
 }
 
 .subject-item.dragging {
-    opacity: 0.5;
-    transform: rotate(5deg);
+    opacity: 0.7;
+    transform: rotate(5deg) scale(1.05);
+    box-shadow: 0 12px 35px rgba(0,0,0,0.3);
+}
+
+.subject-icon {
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    backdrop-filter: blur(10px);
+}
+
+.subject-icon i {
+    font-size: 16px;
+    color: white;
+}
+
+.subject-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.subject-name {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.subject-drag-hint {
+    font-size: 11px;
+    opacity: 0.8;
+    font-style: italic;
+}
+
+.subject-drag-indicator {
+    opacity: 0.6;
+    transition: opacity 0.3s ease;
+}
+
+.subject-item:hover .subject-drag-indicator {
+    opacity: 1;
+}
+
+.subject-drag-indicator i {
+    font-size: 14px;
+    color: rgba(255,255,255,0.8);
+}
+
+/* Custom scrollbar for subjects list */
+.subjects-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.subjects-list::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.subjects-list::-webkit-scrollbar-thumb {
+    background: <?php echo $card_gradients[0]; ?>;
+    border-radius: 3px;
+}
+
+.subjects-list::-webkit-scrollbar-thumb:hover {
+    background: <?php echo $card_gradients[1]; ?>;
 }
 
 .time-slots {
@@ -568,6 +955,438 @@ window.EXISTING_SCHEDULES = <?php echo json_encode($existing_schedules); ?>;
     margin-top: 0.25rem;
     font-size: 0.875em;
     color: #dc3545;
+}
+
+/* Dashboard cards styling */
+.stats-card {
+    transition: transform 0.2s ease-in-out;
+}
+.stats-card:hover {
+    transform: translateY(-2px);
+}
+
+/* Compact card styling */
+.compact-card {
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: box-shadow 0.2s ease-in-out;
+}
+
+.compact-card:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.compact-card .card-header {
+    border-bottom: 1px solid #e9ecef;
+    font-weight: 600;
+}
+
+.compact-card .card-body {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+}
+
+/* Class search styling */
+.class-search-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #f0f0f0;
+    transition: background-color 0.2s;
+}
+
+.class-search-item:hover {
+    background-color: #f8f9fa;
+}
+
+.class-search-item.selected {
+    background-color: #e3f2fd;
+    color: #1976d2;
+}
+
+.class-search-item:last-child {
+    border-bottom: none;
+}
+
+/* Ensure table content stays on one line and is smaller */
+.table th, .table td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 150px; /* Adjust as needed */
+}
+
+/* Medium size for action buttons in table */
+.table .btn {
+    padding: 0.35rem 0.7rem; /* Slightly larger padding */
+    font-size: 0.85rem; /* Slightly larger font size */
+}
+
+.table .btn i {
+    font-size: 0.85rem; /* Match icon size to font size */
+}
+</style>
+
+<!-- Enhanced Responsive CSS for Mobile Experience -->
+<style>
+/* Mobile-First Responsive Utilities */
+.fs-4 { font-size: 1.5rem !important; }
+.fs-md-3 { font-size: 1.75rem !important; }
+.fs-lg-2 { font-size: 2rem !important; }
+.fs-6 { font-size: 0.875rem !important; }
+.fs-md-5 { font-size: 1rem !important; }
+
+/* Enhanced Statistics Cards Responsiveness */
+.stats-card {
+    transition: all 0.3s ease;
+    min-height: 120px;
+}
+
+.stats-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+}
+
+/* Mobile Statistics Cards - Compact Design */
+@media (max-width: 767.98px) {
+    .stats-card {
+        margin-bottom: 0.75rem !important;
+    }
+    
+    .stats-card .card-body {
+        padding: 0.75rem !important;
+        min-height: 80px;
+    }
+    
+    .stats-card h3 {
+        font-size: 1.25rem !important;
+        margin-bottom: 0.25rem !important;
+    }
+    
+    .stats-card p {
+        font-size: 0.75rem !important;
+        margin-bottom: 0 !important;
+    }
+    
+    .stats-card i {
+        font-size: 1.5rem !important;
+        opacity: 0.6;
+    }
+    
+    /* Reduce spacing between cards on mobile */
+    .row.g-2.g-md-3.g-lg-4 {
+        margin-bottom: 1rem !important;
+    }
+    
+    /* Make cards more compact on very small screens */
+    @media (max-width: 575.98px) {
+        .stats-card .card-body {
+            padding: 0.5rem !important;
+            min-height: 70px;
+        }
+        
+        .stats-card h3 {
+            font-size: 1.1rem !important;
+        }
+        
+        .stats-card p {
+            font-size: 0.7rem !important;
+        }
+        
+        .stats-card i {
+            font-size: 1.25rem !important;
+        }
+    }
+}
+
+/* Tablet Statistics Cards - Medium size */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .stats-card .card-body {
+        padding: 1rem !important;
+    }
+    
+    .stats-card h3 {
+        font-size: 1.5rem !important;
+    }
+    
+    .stats-card p {
+        font-size: 0.85rem !important;
+    }
+    
+    .stats-card i {
+        font-size: 1.75rem !important;
+    }
+}
+
+/* Desktop Statistics Cards - Full size */
+@media (min-width: 992px) {
+    .stats-card .card-body {
+        padding: 1.25rem !important;
+    }
+    
+    .stats-card h3 {
+        font-size: 1.75rem !important;
+    }
+    
+    .stats-card p {
+        font-size: 0.9rem !important;
+    }
+    
+    .stats-card i {
+        font-size: 2rem !important;
+    }
+}
+
+/* Mobile Timetable Optimizations */
+@media (max-width: 767.98px) {
+    .timetable-grid {
+        min-width: 600px;
+        grid-template-columns: 60px repeat(7, 1fr);
+    }
+    
+    .timetable-header {
+        padding: 4px !important;
+        font-size: 0.7rem !important;
+    }
+    
+    .timetable-time {
+        padding: 4px !important;
+        font-size: 0.7rem !important;
+    }
+    
+    .timetable-cell {
+        min-height: 40px !important;
+        padding: 2px !important;
+    }
+    
+    .schedule-block {
+        min-height: 30px !important;
+        padding: 4px !important;
+    }
+    
+    .schedule-block .subject-name {
+        font-size: 0.7rem !important;
+    }
+    
+    .schedule-block .room-info {
+        font-size: 0.6rem !important;
+    }
+}
+
+/* Extra Small Mobile Timetable */
+@media (max-width: 575.98px) {
+    .timetable-grid {
+        min-width: 500px;
+        grid-template-columns: 50px repeat(7, 1fr);
+    }
+    
+    .timetable-header {
+        padding: 3px !important;
+        font-size: 0.65rem !important;
+    }
+    
+    .timetable-time {
+        padding: 3px !important;
+        font-size: 0.65rem !important;
+    }
+    
+    .timetable-cell {
+        min-height: 35px !important;
+        padding: 1px !important;
+    }
+    
+    .schedule-block {
+        min-height: 25px !important;
+        padding: 3px !important;
+    }
+    
+    .schedule-block .subject-name {
+        font-size: 0.65rem !important;
+    }
+    
+    .schedule-block .room-info {
+        font-size: 0.55rem !important;
+    }
+}
+
+/* Enhanced Responsive Subjects Panel */
+@media (max-width: 767.98px) {
+    .subjects-list {
+        height: 300px;
+        max-height: 50vh;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .subjects-list {
+        height: 250px;
+        max-height: 40vh;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .subject-item {
+        padding: 10px;
+        margin: 6px 0;
+        gap: 10px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .subject-item {
+        padding: 8px;
+        margin: 4px 0;
+        gap: 8px;
+    }
+    
+    .subject-icon {
+        width: 35px;
+        height: 35px;
+    }
+    
+    .subject-icon i {
+        font-size: 14px;
+    }
+    
+    .subject-name {
+        font-size: 13px;
+    }
+    
+    .subject-drag-hint {
+        font-size: 10px;
+    }
+    
+    .subject-drag-indicator i {
+        font-size: 12px;
+    }
+}
+
+/* Enhanced Button Responsiveness */
+.btn {
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* Badge Responsiveness */
+.badge {
+    font-size: 0.7rem;
+    padding: 0.35em 0.65em;
+}
+
+@media (max-width: 575.98px) {
+    .badge {
+        font-size: 0.65rem;
+        padding: 0.25em 0.5em;
+    }
+}
+
+/* Modal Responsiveness */
+@media (max-width: 575.98px) {
+    .modal-dialog {
+        margin: 0.5rem;
+    }
+    
+    .modal-body, .modal-footer {
+        padding: 1rem !important;
+    }
+    
+    .form-control-sm {
+        font-size: 16px; /* Prevent zoom on iOS */
+    }
+}
+
+/* Enhanced Typography */
+.text-primary {
+    color: var(--primary-color) !important;
+}
+
+.fw-bold {
+    font-weight: 600 !important;
+}
+
+/* Responsive Spacing */
+.g-3.g-md-4 {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 1rem;
+}
+
+@media (min-width: 768px) {
+    .g-3.g-md-4 {
+        --bs-gutter-x: 1.5rem;
+        --bs-gutter-y: 1.5rem;
+    }
+}
+
+/* Enhanced Shadows */
+.shadow-sm {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+}
+
+/* Responsive Padding */
+.p-3.p-md-4 {
+    padding: 1rem !important;
+}
+
+@media (min-width: 768px) {
+    .p-3.p-md-4 {
+        padding: 1.5rem !important;
+    }
+}
+
+/* Mobile-First Responsive Layout */
+@media (max-width: 991.98px) {
+    .col-lg-3 {
+        margin-bottom: 1rem;
+    }
+    
+    .timetable-container {
+        margin-top: 1rem;
+    }
+}
+
+/* Enhanced Mobile Experience */
+@media (max-width: 767.98px) {
+    .card-header h5, .card-header h6 {
+        font-size: 1rem !important;
+    }
+    
+    .btn-sm {
+        padding: 0.5rem 0.75rem !important;
+        font-size: 0.875rem !important;
+    }
+    
+    .form-control-sm {
+        font-size: 16px !important;
+    }
+    
+    .modal-dialog {
+        margin: 0.25rem;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .btn, .modal, .subjects-list {
+        display: none !important;
+    }
+    
+    .timetable-grid {
+        min-width: none !important;
+        width: 100% !important;
+    }
+    
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+    
+    .card-header {
+        background: none !important;
+        border: none !important;
+    }
 }
 </style>
 
@@ -714,6 +1533,368 @@ class TimetableBuilder {
                 document.getElementById('copy_week_status').innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
             }
         });
+        
+        // Print timetable functionality
+        document.getElementById('print_timetable').addEventListener('click', () => {
+            this.printTimetable();
+        });
+        
+        // Summary functionality
+        document.getElementById('view_summary').addEventListener('click', () => {
+            this.showSummary();
+        });
+    }
+
+    printTimetable() {
+        // Get current class and session info
+        const classSelector = document.getElementById('class_selector');
+        const sessionSelector = document.getElementById('session_selector');
+        const className = classSelector.options[classSelector.selectedIndex].text;
+        const sessionName = sessionSelector.options[sessionSelector.selectedIndex].text;
+        const weekLabel = document.getElementById('current_week_label').textContent;
+        
+        // Create print window content
+        const printContent = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Weekly Timetable - ${className}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; margin: 20px; }
+                    .print-header { text-align: center; margin-bottom: 20px; }
+                    .print-header h1 { color: #333; margin-bottom: 5px; }
+                    .print-header p { color: #666; margin: 0; }
+                    .timetable-grid { 
+                        display: grid; 
+                        grid-template-columns: 80px repeat(7, 1fr); 
+                        gap: 1px; 
+                        background-color: #dee2e6; 
+                        border: 1px solid #dee2e6; 
+                        width: 100%; 
+                        max-width: 1000px; 
+                        margin: 0 auto; 
+                    }
+                    .timetable-header { 
+                        background-color: #f8f9fa; 
+                        padding: 8px; 
+                        text-align: center; 
+                        font-weight: bold; 
+                        border-bottom: 2px solid #dee2e6; 
+                        font-size: 12px; 
+                    }
+                    /* Header-specific colors for print using interpolateColor function */
+                    <?php for ($i = 0; $i < $num_headers; $i++): ?>
+                    .timetable-header.timetable-header-th-<?php echo $i; ?> {
+                        background: <?php echo $header_gradients[$i]; ?> !important;
+                        color: white !important;
+                    }
+                    <?php endfor; ?>
+                    .timetable-time { 
+                        background-color: #f8f9fa; 
+                        padding: 6px; 
+                        text-align: center; 
+                        font-size: 11px; 
+                        font-weight: bold; 
+                        border-right: 2px solid #dee2e6; 
+                    }
+                    .timetable-cell { 
+                        background-color: white; 
+                        min-height: 50px; 
+                        padding: 4px; 
+                        border: 1px solid #e9ecef; 
+                        position: relative; 
+                    }
+                    .schedule-block { 
+                        background: #007bff; 
+                        color: white; 
+                        padding: 6px; 
+                        border-radius: 4px; 
+                        font-size: 10px; 
+                        min-height: 35px; 
+                        display: flex; 
+                        flex-direction: column; 
+                        justify-content: center; 
+                        overflow: hidden; 
+                    }
+                    .schedule-block .subject-name { 
+                        font-weight: 600; 
+                        margin-bottom: 2px; 
+                        font-size: 11px; 
+                        white-space: nowrap; 
+                        overflow: hidden; 
+                        text-overflow: ellipsis; 
+                    }
+                    .schedule-block .room-info { 
+                        font-size: 9px; 
+                        color: #6b7280;
+                        white-space: nowrap; 
+                        overflow: hidden; 
+                        text-overflow: ellipsis; 
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 0.25rem;
+                    }
+                    
+                    .schedule-block .room-info i {
+                        color: #007bff;
+                        font-size: 8px;
+                    }
+                    @media print {
+                        body { margin: 0; }
+                        .timetable-grid { max-width: none; }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="print-header">
+                    <h1>Weekly Timetable</h1>
+                    <p><strong>Class:</strong> ${className} | <strong>Session:</strong> ${sessionName}</p>
+                    <p><strong>Week:</strong> ${weekLabel}</p>
+                </div>
+                <div class="timetable-grid">
+                    ${document.getElementById('timetable_grid').innerHTML}
+                </div>
+            </body>
+            </html>
+        `;
+        
+        // Open print window
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(printContent);
+        printWindow.document.close();
+        printWindow.focus();
+        
+        // Wait for content to load then print
+        printWindow.onload = function() {
+            printWindow.print();
+            printWindow.close();
+        };
+    }
+
+    showSummary() {
+        // Get current class and session info
+        const classSelector = document.getElementById('class_selector');
+        const sessionSelector = document.getElementById('session_selector');
+        const className = classSelector.options[classSelector.selectedIndex].text;
+        const sessionName = sessionSelector.options[sessionSelector.selectedIndex].text;
+        const weekLabel = document.getElementById('current_week_label').textContent;
+        
+        // Calculate statistics
+        const totalSchedules = this.schedules.length;
+        const schedulesByDay = {};
+        const schedulesBySubject = {};
+        const schedulesByTeacher = {};
+        const schedulesByRoom = {};
+        
+        this.schedules.forEach(schedule => {
+            // Count by day
+            schedulesByDay[schedule.day_of_week] = (schedulesByDay[schedule.day_of_week] || 0) + 1;
+            
+            // Count by subject
+            schedulesBySubject[schedule.subject_name] = (schedulesBySubject[schedule.subject_name] || 0) + 1;
+            
+            // Count by teacher
+            schedulesByTeacher[schedule.teacher_name] = (schedulesByTeacher[schedule.teacher_name] || 0) + 1;
+            
+            // Count by room
+            schedulesByRoom[schedule.salle_name] = (schedulesByRoom[schedule.salle_name] || 0) + 1;
+        });
+        
+        // Create summary content
+        let summaryHTML = `
+            <div class="row">
+                <div class="col-12 mb-3">
+                    <div class="alert alert-info">
+                        <h6 class="mb-2"><i class="fas fa-info-circle me-2"></i>Week Overview</h6>
+                        <p class="mb-1"><strong>Class:</strong> ${className}</p>
+                        <p class="mb-1"><strong>Session:</strong> ${sessionName}</p>
+                        <p class="mb-0"><strong>Week:</strong> ${weekLabel}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="text-primary">${totalSchedules}</h3>
+                            <p class="mb-0">Total Schedules</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="text-success">${Object.keys(schedulesBySubject).length}</h3>
+                            <p class="mb-0">Subjects</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="text-info">${Object.keys(schedulesByTeacher).length}</h3>
+                            <p class="mb-0">Teachers</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="text-warning">${Object.keys(schedulesByRoom).length}</h3>
+                            <p class="mb-0">Rooms</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-calendar-day me-2"></i>Schedules by Day</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Day</th>
+                                            <th>Count</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+        
+        // Add day statistics
+        const dayNames = {
+            'monday': 'Monday', 'tuesday': 'Tuesday', 'wednesday': 'Wednesday',
+            'thursday': 'Thursday', 'friday': 'Friday', 'saturday': 'Saturday', 'sunday': 'Sunday'
+        };
+        
+        Object.keys(dayNames).forEach(day => {
+            const count = schedulesByDay[day] || 0;
+            summaryHTML += `
+                                        <tr>
+                                            <td>${dayNames[day]}</td>
+                                            <td><span class="badge bg-primary">${count}</span></td>
+                                        </tr>`;
+        });
+        
+        summaryHTML += `
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-book me-2"></i>Schedules by Subject</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Subject</th>
+                                            <th>Count</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+        
+        // Add subject statistics
+        Object.entries(schedulesBySubject).forEach(([subject, count]) => {
+            summaryHTML += `
+                                        <tr>
+                                            <td>${subject}</td>
+                                            <td><span class="badge bg-success">${count}</span></td>
+                                        </tr>`;
+        });
+        
+        summaryHTML += `
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-chalkboard-teacher me-2"></i>Schedules by Teacher</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Teacher</th>
+                                            <th>Count</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+        
+        // Add teacher statistics
+        Object.entries(schedulesByTeacher).forEach(([teacher, count]) => {
+            summaryHTML += `
+                                        <tr>
+                                            <td>${teacher}</td>
+                                            <td><span class="badge bg-info">${count}</span></td>
+                                        </tr>`;
+        });
+        
+        summaryHTML += `
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-door-open me-2"></i>Schedules by Room</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Room</th>
+                                            <th>Count</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+        
+        // Add room statistics
+        Object.entries(schedulesByRoom).forEach(([room, count]) => {
+            summaryHTML += `
+                                        <tr>
+                                            <td>${room}</td>
+                                            <td><span class="badge bg-warning">${count}</span></td>
+                                        </tr>`;
+        });
+        
+        summaryHTML += `
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        
+        // Update modal content and show
+        document.getElementById('summary_content').innerHTML = summaryHTML;
+        const summaryModal = new bootstrap.Modal(document.getElementById('summaryModal'));
+        summaryModal.show();
     }
 
     async loadSchedules() {
@@ -796,13 +1977,13 @@ class TimetableBuilder {
         grid.innerHTML = '';
         // Header row
         const headerRow = document.createElement('div');
-        headerRow.className = 'timetable-header';
+        headerRow.className = 'timetable-header timetable-header-th-0';
         headerRow.textContent = 'Time';
         grid.appendChild(headerRow);
         // Day headers with day and date
         for (let i = 0; i < this.days.length; i++) {
             const dayHeader = document.createElement('div');
-            dayHeader.className = 'timetable-header';
+            dayHeader.className = `timetable-header timetable-header-th-${i + 1}`;
             const dayDate = new Date(this.currentWeekStart);
             dayDate.setDate(dayDate.getDate() + i);
             // Day name
@@ -946,7 +2127,8 @@ class TimetableBuilder {
         block.dataset.dayOfWeek = schedule.day_of_week;
         block.dataset.startTime = schedule.start_time;
         block.dataset.endTime = schedule.end_time;
-        // حساب top و height للبلوك الطويل
+        
+        // Calculate top and height for long blocks
         let top = 0;
         if (schStartMin !== null && slotStartMin !== null) {
             if (schStartMin > slotStartMin) {
@@ -956,7 +2138,7 @@ class TimetableBuilder {
         let height = 100 * slotsCovered;
         if (durationMin !== null) {
             height = (durationMin / 60) * 100;
-            if (height > 100) {
+            if (height > 100) { 
                 height *= 1.037;
             }
         }
@@ -964,16 +2146,42 @@ class TimetableBuilder {
         block.style.position = 'absolute';
         block.style.left = '0';
         block.style.right = '0';
+        
         block.style.width = '100%';
         block.style.top = top + '%';
         block.style.height = height + '%';
         block.style.zIndex = 2;
         block.style.boxSizing = 'border-box';
+        
+        // Create edit icon
+        const editIcon = document.createElement('div');
+        editIcon.className = 'edit-icon';
+        editIcon.innerHTML = '<i class="fas fa-edit"></i>';
+        editIcon.title = 'Edit Schedule';
+        
+        // Add click event to edit icon
+        editIcon.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.openScheduleModal({
+                subjectId: schedule.subject_id,
+                subjectName: schedule.subject_name
+            }, cell, schedule);
+        });
+        
         block.innerHTML = `
             <div class="subject-name">${schedule.subject_name}</div>
-            <div class="teacher-name">${schedule.teacher_name}</div>
-            <div class="salle-name">${schedule.salle_name}</div>
+            <div class="room-info">
+                <i class="fas fa-map-marker-alt"></i>
+                <span>${schedule.salle_name}</span>
+            </div>
+            <div class="view-icon">
+                <i class="fas fa-eye"></i>
+            </div>
         `;
+        
+        // Add edit icon to block
+        block.appendChild(editIcon);
+        
         cell.style.position = 'relative';
         cell.appendChild(block);
     }
@@ -1177,6 +2385,7 @@ class TimetableBuilder {
 // Initialize the timetable builder when the page loads
 document.addEventListener('DOMContentLoaded', () => {
     window.timetableBuilderInstance = new TimetableBuilder();
+    
     // Add subject change event to update teachers
     document.getElementById('subject_id').addEventListener('change', function() {
         const builder = window.timetableBuilderInstance;
@@ -1188,6 +2397,202 @@ document.addEventListener('DOMContentLoaded', () => {
             teacherSelect.innerHTML = '<option value="">Select Teacher</option>';
         }
     });
+    
+    // Add subject search functionality
+    const subjectSearch = document.getElementById('subject_search');
+    const subjectsList = document.getElementById('subjects_list');
+    const subjectItems = subjectsList.querySelectorAll('.subject-item');
+    
+    // Function to set subject background colors based on position
+    function setSubjectColors() {
+        const totalSubjects = subjectItems.length;
+        
+        subjectItems.forEach((item, index) => {
+            let background;
+            
+            if (index === 0) {
+                // First subject - use primary color
+                background = 'var(--primary-color)';
+            } else if (index === totalSubjects - 1) {
+                // Last subject - use secondary color
+                background = 'var(--secondary-color)';
+            } else {
+                // Middle subjects - use progressive gradient based on position
+                const factor = index / (totalSubjects - 1);
+                const startColor = getComputedStyle(document.documentElement).getPropertyValue('--primary-color').trim();
+                const endColor = getComputedStyle(document.documentElement).getPropertyValue('--secondary-color').trim();
+                
+                // Create a progressive gradient that changes based on position
+                const interpolatedColor = interpolateColor(startColor, endColor, factor);
+                background = `linear-gradient(135deg, ${startColor} 0%, ${interpolatedColor} 50%, ${endColor} 100%)`;
+            }
+            
+            item.style.background = background;
+        });
+    }
+    
+    // Helper function to interpolate between two colors
+    function interpolateColor(color1, color2, factor) {
+        // Convert hex to RGB
+        const hexToRgb = (hex) => {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : null;
+        };
+        
+        // Convert RGB to hex
+        const rgbToHex = (r, g, b) => {
+            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+        };
+        
+        // Parse colors (handle both hex and rgb format)
+        let rgb1, rgb2;
+        
+        if (color1.startsWith('rgb')) {
+            const match = color1.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+            rgb1 = { r: parseInt(match[1]), g: parseInt(match[2]), b: parseInt(match[3]) };
+        } else {
+            rgb1 = hexToRgb(color1);
+        }
+        
+        if (color2.startsWith('rgb')) {
+            const match = color2.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+            rgb2 = { r: parseInt(match[1]), g: parseInt(match[2]), b: parseInt(match[3]) };
+        } else {
+            rgb2 = hexToRgb(color2);
+        }
+        
+        if (!rgb1 || !rgb2) return color1;
+        
+        // Interpolate each component
+        const r = Math.round(rgb1.r + (rgb2.r - rgb1.r) * factor);
+        const g = Math.round(rgb1.g + (rgb2.g - rgb1.g) * factor);
+        const b = Math.round(rgb1.b + (rgb2.b - rgb1.b) * factor);
+        
+        return rgbToHex(r, g, b);
+    }
+    
+    // Set colors when page loads
+    setSubjectColors();
+    
+    // Function to sync subjects panel height with timetable
+    function syncSubjectsPanelHeight() {
+        const timetableContainer = document.querySelector('.timetable-container');
+        const subjectsPanel = document.querySelector('.subjects-list');
+        
+        if (timetableContainer && subjectsPanel) {
+            const timetableHeight = timetableContainer.offsetHeight;
+            subjectsPanel.style.height = timetableHeight - 47 + 'px';
+        }
+    }
+    
+    // Sync heights initially and on window resize
+    syncSubjectsPanelHeight();
+    window.addEventListener('resize', syncSubjectsPanelHeight);
+    
+    // Also sync when timetable content changes
+    const observer = new MutationObserver(syncSubjectsPanelHeight);
+    const timetableGrid = document.getElementById('timetable_grid');
+    if (timetableGrid) {
+        observer.observe(timetableGrid, { childList: true, subtree: true });
+    }
+    
+    subjectSearch.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase().trim();
+        
+        subjectItems.forEach(item => {
+            const subjectName = item.dataset.subjectName.toLowerCase();
+            if (subjectName.includes(searchTerm)) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    });
+    
+    // Clear search when search input is cleared
+    subjectSearch.addEventListener('keyup', function() {
+        if (this.value === '') {
+            subjectItems.forEach(item => {
+                item.style.display = 'flex';
+            });
+        }
+    });
+    
+    // Add class search functionality
+    const classSearch = document.getElementById('class_search');
+    const classSelector = document.getElementById('class_selector');
+    const classSearchResults = document.getElementById('class_search_results');
+    const classOptions = classSelector.querySelectorAll('option:not([disabled])');
+    
+    // Get all classes data
+    const classesData = <?php echo json_encode($classes); ?>;
+    let selectedClassId = '<?php echo $selected_class_id; ?>';
+    
+    // Set initial value
+    const selectedClass = classesData.find(c => c.id == selectedClassId);
+    if (selectedClass) {
+        classSearch.value = selectedClass.name;
+    }
+    
+    classSearch.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase().trim();
+        const results = classesData.filter(cls => 
+            cls.name.toLowerCase().includes(searchTerm)
+        );
+        
+        displayClassSearchResults(results);
+    });
+    
+    classSearch.addEventListener('focus', function() {
+        if (this.value.trim() === '') {
+            displayClassSearchResults(classesData);
+        }
+    });
+    
+    // Hide results when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.position-relative')) {
+            classSearchResults.style.display = 'none';
+        }
+    });
+    
+    function displayClassSearchResults(results) {
+        classSearchResults.innerHTML = '';
+        
+        if (results.length === 0) {
+            classSearchResults.innerHTML = '<div class="class-search-item text-muted">No classes found</div>';
+        } else {
+            results.forEach(cls => {
+                const item = document.createElement('div');
+                item.className = 'class-search-item';
+                item.textContent = cls.name;
+                item.dataset.classId = cls.id;
+                
+                if (cls.id == selectedClassId) {
+                    item.classList.add('selected');
+                }
+                
+                item.addEventListener('click', function() {
+                    selectedClassId = cls.id;
+                    classSearch.value = cls.name;
+                    classSelector.value = cls.id;
+                    classSearchResults.style.display = 'none';
+                    
+                    // Trigger change event for the timetable builder
+                    const changeEvent = new Event('change');
+                    classSelector.dispatchEvent(changeEvent);
+                });
+                
+                classSearchResults.appendChild(item);
+            });
+        }
+        
+        classSearchResults.style.display = 'block';
+    }
 });
 </script>
 

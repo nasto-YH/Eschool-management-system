@@ -53,12 +53,31 @@ $(document).ready(function() {
         }
         
         // Convert file inputs to their filenames for the API
-        if (formDataObj.file && formDataObj.file.name) {
-            formDataObj.filename = formDataObj.file.name;
+        if (formDataObj.material_file && formDataObj.material_file.name) {
+            formDataObj.filename = formDataObj.material_file.name;
+        }
+        
+        // Check file size for chunked upload
+        if (!isEdit && formDataObj.material_file && formDataObj.material_file.size > 5 * 1024 * 1024) { // 5MB limit for safety
+            // Use chunked upload for large files
+            uploadLargeFile(formDataObj, $submitBtn, originalBtnText);
+            return;
         }
         
         // Add/update material
         console.log('FormDataObj to send:', formDataObj); // Log محتوى البيانات قبل الإرسال
+        console.log('FormData content:', formData); // Log FormData content
+        console.log('Is edit mode:', isEdit); // Log if this is edit mode
+        console.log('URL:', isEdit ? 'api/update_material.php' : 'api/upload_material.php'); // Log the URL
+        
+        // Log FormData entries for debugging
+        if (!isEdit) {
+            console.log('FormData entries:');
+            for (let pair of formData.entries()) {
+                console.log(pair[0] + ': ' + pair[1]);
+            }
+        }
+        
         $.ajax({
             url: isEdit ? 'api/update_material.php' : 'api/upload_material.php',
             type: 'POST',
@@ -80,6 +99,8 @@ $(document).ready(function() {
                 console.error('Error saving material:', error);
                 console.error('Status:', status);
                 console.error('Response:', xhr.responseText);
+                console.error('Status code:', xhr.status);
+                console.error('Status text:', xhr.statusText);
                 
                 let errorMessage = 'Error saving material. Please try again.';
                 
@@ -96,6 +117,11 @@ $(document).ready(function() {
                         // If not JSON, use the raw response
                         errorMessage = xhr.responseText || errorMessage;
                     }
+                }
+                
+                // Special handling for file size errors
+                if (xhr.status === 413 || errorMessage.includes('too large') || errorMessage.includes('Maximum allowed size')) {
+                    errorMessage = 'File is too large. Maximum allowed size is 20MB. Please try a smaller file.';
                 }
                 
                 showAlert('danger', 'Error', errorMessage);
@@ -177,6 +203,11 @@ $(document).ready(function() {
                     } catch (e) {
                         errorMessage = xhr.responseText || errorMessage;
                     }
+                }
+                
+                // Special handling for file size errors
+                if (xhr.status === 413 || errorMessage.includes('too large') || errorMessage.includes('Maximum allowed size')) {
+                    errorMessage = 'File is too large. Maximum allowed size is 20MB. Please try a smaller file.';
                 }
                 
                 showAlert('danger', 'Error', errorMessage);
@@ -365,7 +396,7 @@ $(document).ready(function() {
             return;
         }
         
-        let html = '<div class="row g-4">';
+        let html = '<div class="row g-3">';
         
         materials.forEach(material => {
             try {
@@ -374,15 +405,7 @@ $(document).ready(function() {
                 const uploadDate = material.created_at ? new Date(material.created_at).toLocaleDateString() : 'N/A';
                 const subjectName = material.subject_name || 'No Subject';
                 const subsessionName = material.subsession_name || 'No Session';
-                const chapterName = material.chapter_name ? `
-                    <div class="mb-1">
-                        <i class="fas fa-bookmark me-1 text-primary"></i> ${material.chapter_name}
-                    </div>` : '';
-                const className = material.class_name ? `
-                    <div class="mb-1">
-                        <i class="fas fa-users me-1 text-info"></i> ${material.class_name}
-                    </div>` : '';
-                const description = material.description ? `<p class="card-text small text-muted mt-2">${material.description}</p>` : '';
+                
                 // Get file extension from file_name if file_type is not available
                 let fileTypeDisplay = material.file_type || '';
                 if (!fileTypeDisplay && material.file_name) {
@@ -392,76 +415,75 @@ $(document).ready(function() {
                     }
                 }
                 
-                const fileBadge = material.file_url ? 
-                    `<span class="badge bg-info text-dark me-2">
-                        <i class="fas fa-paperclip me-1"></i> ${fileTypeDisplay || 'File'}
-                    </span>` : '';
-                
                 html += `
-                    <div class="col-md-6 col-lg-4">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-body">
-                                <div class="d-flex align-items-start">
-                                    <div class="bg-light rounded p-2 me-3">
-                                        <i class="${fileIcon} fa-2x text-primary"></i>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <h5 class="card-title mb-1">${material.title || 'Untitled'}</h5>
-                                        <div class="text-muted small mb-2">
-                                            <div class="mb-1">
-                                                <i class="fas fa-book me-1"></i> ${subjectName}
-                                            </div>
-                                            <div class="mb-1">
-                                                <i class="fas fa-calendar-alt me-1"></i> ${subsessionName}
-                                            </div>
-                                            ${chapterName}
-                                            ${className}
-                                        </div>
-                                        <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
-                                            <span class="badge bg-${material.content_type === 'lesson' ? 'info' : 'success'}">
-                                                ${material.content_type === 'lesson' ? 'Lesson' : 'Exercises'}
-                                            </span>
-                                            ${fileBadge}
-                                            <small class="text-muted ms-auto">${fileSize}</small>
-                                        </div>
-                                        ${description}
-                                    </div>
+                    <div class="col-md-6 col-lg-4 col-xl-3">
+                        <div class="material-card">
+                            <div class="material-header">
+                                <div class="material-icon">
+                                    <i class="${fileIcon}"></i>
+                                </div>
+                                <div class="material-title">
+                                    <h6 class="mb-0">${material.title || 'Untitled'}</h6>
                                 </div>
                             </div>
-                            <div class="card-footer bg-transparent border-top-0 pt-0">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <small class="text-muted">
-                                        <i class="far fa-calendar-alt me-1"></i> ${uploadDate}
-                                    </small>
-                                    <div class="btn-group">
-                                        <a href="/Scratch_Eschoo/teacher/download.php?file=${encodeURIComponent((material.file_url || '').replace('/Scratch_Eschoo/', ''))}" 
-                                           class="btn btn-sm btn-outline-primary" 
-                                           target="_blank"
-                                           data-bs-toggle="tooltip" 
-                                           title="Download">
-                                            <i class="fas fa-download"></i>
-                                        </a>
-                                        <a href="view_material.php?id=${material.id}" 
-                                           class="btn btn-sm btn-outline-secondary" 
-                                           data-bs-toggle="tooltip" 
-                                           title="View Details"
-                                           target="_blank">
-                                            <i class="fas fa-eye"></i>
-                                        </a>
-                                        <button class="btn btn-sm btn-outline-warning edit-material" 
-                                                data-id="${material.id}" 
-                                                data-bs-toggle="tooltip" 
-                                                title="Edit">
-                                            <i class="fas fa-edit"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-outline-danger delete-material" 
-                                                data-id="${material.id}" 
-                                                data-title="${material.title || 'this item'}"
-                                                data-bs-toggle="tooltip" 
-                                                title="Delete">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </button>
-                                    </div>
+                            <div class="material-meta">
+                                <div class="meta-item">
+                                    <i class="fas fa-book"></i>
+                                    <span>${subjectName}</span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-calendar-alt"></i>
+                                    <span>${subsessionName}</span>
+                                </div>
+                                ${material.class_name ? `
+                                <div class="meta-item">
+                                    <i class="fas fa-users"></i>
+                                    <span>${material.class_name}</span>
+                                </div>` : ''}
+                            </div>
+                            <div class="material-badges">
+                                <span class="badge ${material.content_type === 'lesson' ? 'badge-lesson' : 'badge-exercise'}">
+                                    ${material.content_type === 'lesson' ? 'Lesson' : 'Exercises'}
+                                </span>
+                                <span class="badge badge-file">
+                                    <i class="fas fa-paperclip"></i>
+                                    ${fileTypeDisplay || 'File'}
+                                </span>
+                                <span class="file-size">${fileSize}</span>
+                            </div>
+                            <div class="material-footer">
+                                <div class="material-date">
+                                    <i class="far fa-calendar-alt"></i>
+                                    <span>${uploadDate}</span>
+                                </div>
+                                <div class="material-actions">
+                                    <a href="/Scratch_Eschoo/teacher/download.php?file=${encodeURIComponent((material.file_url || '').replace('/Scratch_Eschoo/', ''))}" 
+                                       class="action-btn-small download-btn" 
+                                       target="_blank"
+                                       data-bs-toggle="tooltip" 
+                                       title="Download">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                    <a href="view_material.php?id=${material.id}" 
+                                       class="action-btn-small view-btn" 
+                                       data-bs-toggle="tooltip" 
+                                       title="View Details"
+                                       target="_blank">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <button class="action-btn-small edit-btn edit-material" 
+                                            data-id="${material.id}" 
+                                            data-bs-toggle="tooltip" 
+                                            title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="action-btn-small delete-btn delete-material" 
+                                            data-id="${material.id}" 
+                                            data-title="${material.title || 'this item'}"
+                                            data-bs-toggle="tooltip" 
+                                            title="Delete">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -553,5 +575,127 @@ $(document).ready(function() {
         const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    // Chunked upload function for large files
+    function uploadLargeFile(formDataObj, $submitBtn, originalBtnText) {
+        const file = formDataObj.material_file;
+        const chunkSize = 1 * 1024 * 1024; // 1MB chunks (much smaller)
+        const totalChunks = Math.ceil(file.size / chunkSize);
+        let currentChunk = 0;
+        let uploadId = null;
+        
+        // Update button text
+        $submitBtn.html('<i class="fas fa-spinner fa-spin me-1"></i> Starting upload...');
+        
+        // Start upload session
+        $.ajax({
+            url: 'api/chunked_upload.php',
+            type: 'POST',
+            data: {
+                action: 'start_upload',
+                file_name: file.name,
+                file_size: file.size,
+                total_chunks: totalChunks
+            },
+            success: function(response) {
+                if (response.success) {
+                    uploadId = response.upload_id;
+                    uploadNextChunk();
+                } else {
+                    showAlert('danger', 'Error', response.message || 'Failed to start upload');
+                    $submitBtn.prop('disabled', false).html(originalBtnText);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error starting upload:', error);
+                showAlert('danger', 'Error', 'Failed to start upload session');
+                $submitBtn.prop('disabled', false).html(originalBtnText);
+            }
+        });
+        
+        function uploadNextChunk() {
+            if (currentChunk >= totalChunks) {
+                // All chunks uploaded, finish upload
+                finishUpload();
+                return;
+            }
+            
+            const start = currentChunk * chunkSize;
+            const end = Math.min(start + chunkSize, file.size);
+            const chunk = file.slice(start, end);
+            
+            // Create FormData for this chunk
+            const chunkFormData = new FormData();
+            chunkFormData.append('action', 'upload_chunk');
+            chunkFormData.append('upload_id', uploadId);
+            chunkFormData.append('chunk_index', currentChunk);
+            chunkFormData.append('chunk_file', chunk, 'chunk_' + currentChunk);
+            
+            // Update progress
+            const progress = Math.round((currentChunk / totalChunks) * 100);
+            $submitBtn.html(`<i class="fas fa-spinner fa-spin me-1"></i> Uploading... ${progress}%`);
+            
+            // Add delay between chunks to prevent overwhelming the server
+            setTimeout(function() {
+                $.ajax({
+                    url: 'api/chunked_upload.php',
+                    type: 'POST',
+                    data: chunkFormData,
+                    processData: false,
+                    contentType: false,
+                    success: function(response) {
+                        if (response.success) {
+                            currentChunk++;
+                            uploadNextChunk();
+                        } else {
+                            showAlert('danger', 'Error', response.message || 'Failed to upload chunk');
+                            $submitBtn.prop('disabled', false).html(originalBtnText);
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error uploading chunk:', error);
+                        showAlert('danger', 'Error', 'Failed to upload chunk ' + currentChunk);
+                        $submitBtn.prop('disabled', false).html(originalBtnText);
+                    }
+                });
+            }, 200); // 200ms delay between chunks
+        }
+        
+        function finishUpload() {
+            $submitBtn.html('<i class="fas fa-spinner fa-spin me-1"></i> Finalizing...');
+            
+            $.ajax({
+                url: 'api/chunked_upload.php',
+                type: 'POST',
+                data: {
+                    action: 'finish_upload',
+                    upload_id: uploadId,
+                    title: formDataObj.title,
+                    subject_id: formDataObj.subject_id,
+                    academic_subsession_id: formDataObj.academic_subsession_id,
+                    chapter_id: formDataObj.chapter_id,
+                    class_id: formDataObj.class_id,
+                    content_type: formDataObj.content_type,
+                    description: formDataObj.description
+                },
+                success: function(response) {
+                    if (response.success) {
+                        showAlert('success', 'Success', 'File uploaded successfully');
+                        $('#addMaterialModal').modal('hide');
+                        loadContent();
+                    } else {
+                        showAlert('danger', 'Error', response.message || 'Failed to finish upload');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error finishing upload:', error);
+                    showAlert('danger', 'Error', 'Failed to finish upload');
+                },
+                complete: function() {
+                    $submitBtn.prop('disabled', false).html(originalBtnText);
+                }
+            });
+        }
     }
 });

@@ -178,120 +178,165 @@ $teachers = $stmt->fetchAll();
     </div>
 <?php endif; ?>
 
-<!-- Filters -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="GET" class="row g-3">
-            <div class="col-md-3">
-                <label for="status" class="form-label">Status</label>
-                <select class="form-control" id="status" name="status">
-                    <option value="">All Status</option>
-                    <option value="open" <?php echo $status_filter == 'open' ? 'selected' : ''; ?>>Open</option>
-                    <option value="in_progress" <?php echo $status_filter == 'in_progress' ? 'selected' : ''; ?>>In Progress</option>
-                    <option value="resolved" <?php echo $status_filter == 'resolved' ? 'selected' : ''; ?>>Resolved</option>
-                    <option value="closed" <?php echo $status_filter == 'closed' ? 'selected' : ''; ?>>Closed</option>
-                </select>
+<!-- Enhanced Responsive Content Section -->
+<div class="row g-3 g-md-4">
+    <div class="col-12 mb-3 mb-md-4">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center">
+            <h4 class="mb-2 mb-sm-0 fw-bold text-dark">
+                <i class="fas fa-ticket-alt me-2 text-primary"></i>Support Tickets
+            </h4>
+        </div>
+    </div>
+    
+    <!-- Enhanced Responsive Filters -->
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header p-3 p-md-4 bg-transparent">
+                <h5 class="mb-0 fw-bold"><i class="fas fa-filter me-2"></i>Filters</h5>
             </div>
-            <div class="col-md-3">
-                <label for="category" class="form-label">Category</label>
-                <select class="form-control" id="category" name="category">
-                    <option value="">All Categories</option>
-                    <?php foreach ($categories as $category): ?>
-                        <option value="<?php echo $category['id']; ?>" <?php echo $category_filter == $category['id'] ? 'selected' : ''; ?>>
-                            <?php echo htmlspecialchars($category['name']); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+            <div class="card-body p-3 p-md-4">
+                <form method="GET" class="row g-3">
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <label for="status" class="form-label fw-bold">Status</label>
+                        <select class="form-control" id="status" name="status">
+                            <option value="">All Status</option>
+                            <option value="open" <?php echo $status_filter == 'open' ? 'selected' : ''; ?>>Open</option>
+                            <option value="in_progress" <?php echo $status_filter == 'in_progress' ? 'selected' : ''; ?>>In Progress</option>
+                            <option value="resolved" <?php echo $status_filter == 'resolved' ? 'selected' : ''; ?>>Resolved</option>
+                            <option value="closed" <?php echo $status_filter == 'closed' ? 'selected' : ''; ?>>Closed</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <label for="category" class="form-label fw-bold">Category</label>
+                        <select class="form-control" id="category" name="category">
+                            <option value="">All Categories</option>
+                            <?php foreach ($categories as $category): ?>
+                                <option value="<?php echo $category['id']; ?>" <?php echo $category_filter == $category['id'] ? 'selected' : ''; ?>>
+                                    <?php echo htmlspecialchars($category['name']); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-12 col-md-6">
+                        <label class="form-label">&nbsp;</label>
+                        <div class="d-flex flex-column flex-sm-row gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg-md">
+                                <i class="fas fa-filter me-2"></i>
+                                <span class="d-none d-sm-inline">Apply Filters</span>
+                                <span class="d-sm-none">Filter</span>
+                            </button>
+                            <a href="tickets.php" class="btn btn-secondary btn-lg-md">
+                                <i class="fas fa-times me-2"></i>
+                                <span class="d-none d-sm-inline">Clear Filters</span>
+                                <span class="d-sm-none">Clear</span>
+                            </a>
+                        </div>
+                    </div>
+                </form>
             </div>
-            <div class="col-md-3">
-                <label class="form-label">&nbsp;</label>
-                <div>
-                    <button type="submit" class="btn btn-primary">Filter</button>
-                    <a href="tickets.php" class="btn btn-secondary">Clear</a>
+        </div>
+    </div>
+
+    <!-- Enhanced Responsive Tickets List -->
+    <div class="col-12">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header p-3 p-md-4">
+                <h5 class="mb-0 fw-bold"><i class="fas fa-list me-2"></i>Tickets List</h5>
+            </div>
+            <div class="card-body p-0 p-md-3">
+                <div class="table-responsive">
+                    <table class="table table-striped datatable mb-0">
+                        <thead>
+                            <tr>
+                                <th class="px-3">Title</th>
+                                <th class="px-3 d-none d-md-table-cell">Category</th>
+                                <th class="px-3 d-none d-lg-table-cell">Created By</th>
+                                <th class="px-3 d-none d-lg-table-cell">Assigned To</th>
+                                <th class="px-3">Priority</th>
+                                <th class="px-3">Status</th>
+                                <th class="px-3 d-none d-sm-table-cell">Responses</th>
+                                <th class="px-3 d-none d-md-table-cell">Created</th>
+                                <th class="px-3 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($tickets as $ticket): ?>
+                                <tr>
+                                    <td class="px-3">
+                                        <div class="d-flex flex-column">
+                                            <strong class="text-primary"><?php echo htmlspecialchars($ticket['title']); ?></strong>
+                                            <small class="text-muted d-md-none">
+                                                <?php echo htmlspecialchars($ticket['category_name']); ?> • 
+                                                <?php echo htmlspecialchars($ticket['created_by_name']); ?>
+                                            </small>
+                                        </div>
+                                    </td>
+                                    <td class="px-3 d-none d-md-table-cell"><?php echo htmlspecialchars($ticket['category_name']); ?></td>
+                                    <td class="px-3 d-none d-lg-table-cell"><?php echo htmlspecialchars($ticket['created_by_name']); ?></td>
+                                    <td class="px-3 d-none d-lg-table-cell"><?php echo htmlspecialchars($ticket['assigned_to_name'] ?: 'Unassigned'); ?></td>
+                                    <td class="px-3">
+                                        <?php
+                                        $priority_colors = [
+                                            'low' => 'bg-secondary',
+                                            'medium' => 'bg-warning',
+                                            'high' => 'bg-danger',
+                                            'urgent' => 'bg-dark'
+                                        ];
+                                        $color = $priority_colors[$ticket['priority']] ?? 'bg-secondary';
+                                        ?>
+                                        <span class="badge <?php echo $color; ?>">
+                                            <i class="fas fa-flag me-1"></i><?php echo ucfirst($ticket['priority']); ?>
+                                        </span>
+                                    </td>
+                                    <td class="px-3">
+                                        <?php
+                                        $status_colors = [
+                                            'open' => 'bg-danger',
+                                            'in_progress' => 'bg-warning',
+                                            'resolved' => 'bg-success',
+                                            'closed' => 'bg-secondary'
+                                        ];
+                                        $color = $status_colors[$ticket['status']] ?? 'bg-secondary';
+                                        ?>
+                                        <span class="badge <?php echo $color; ?>">
+                                            <i class="fas fa-circle me-1"></i><?php echo ucfirst(str_replace('_', ' ', $ticket['status'])); ?>
+                                        </span>
+                                    </td>
+                                    <td class="px-3 d-none d-sm-table-cell">
+                                        <span class="badge bg-info">
+                                            <i class="fas fa-comments me-1"></i><?php echo $ticket['response_count']; ?>
+                                        </span>
+                                    </td>
+                                    <td class="px-3 d-none d-md-table-cell"><?php echo date('M j, Y', strtotime($ticket['created_at'])); ?></td>
+                                    <td class="px-3">
+                                        <div class="d-flex justify-content-center gap-1 flex-wrap">
+                                            <a href="#" class="btn btn-primary view-ticket-btn" 
+                                               data-ticket-id="<?php echo $ticket['id']; ?>" 
+                                               data-bs-toggle="modal" 
+                                               data-bs-target="#ticketModal"
+                                               title="View Ticket">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <button onclick="confirmDelete('?delete=<?php echo $ticket['id']; ?>', 'Are you sure you want to delete this ticket?')" 
+                                                    class="btn btn-danger" 
+                                                    title="Delete Ticket">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
                 </div>
             </div>
-        </form>
-    </div>
-</div>
-
-<!-- Tickets List -->
-<div class="card">
-    <div class="card-header">
-        <h5 class="mb-0">Tickets List</h5>
-    </div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-striped datatable">
-                <thead>
-                    <tr>
-                        <th>Ticket #</th>
-                        <th>Title</th>
-                        <th>Category</th>
-                        <th>Created By</th>
-                        <th>Assigned To</th>
-                        <th>Priority</th>
-                        <th>Status</th>
-                        <th>Responses</th>
-                        <th>Created</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($tickets as $ticket): ?>
-                        <tr>
-                            <td><code><?php echo htmlspecialchars($ticket['ticket_number']); ?></code></td>
-                            <td><?php echo htmlspecialchars($ticket['title']); ?></td>
-                            <td><?php echo htmlspecialchars($ticket['category_name']); ?></td>
-                            <td><?php echo htmlspecialchars($ticket['created_by_name']); ?></td>
-                            <td><?php echo htmlspecialchars($ticket['assigned_to_name'] ?: 'Unassigned'); ?></td>
-                            <td>
-                                <?php
-                                $priority_colors = [
-                                    'low' => 'bg-secondary',
-                                    'medium' => 'bg-warning',
-                                    'high' => 'bg-danger',
-                                    'urgent' => 'bg-dark'
-                                ];
-                                $color = $priority_colors[$ticket['priority']] ?? 'bg-secondary';
-                                ?>
-                                <span class="badge <?php echo $color; ?>"><?php echo ucfirst($ticket['priority']); ?></span>
-                            </td>
-                            <td>
-                                <?php
-                                $status_colors = [
-                                    'open' => 'bg-danger',
-                                    'in_progress' => 'bg-warning',
-                                    'resolved' => 'bg-success',
-                                    'closed' => 'bg-secondary'
-                                ];
-                                $color = $status_colors[$ticket['status']] ?? 'bg-secondary';
-                                ?>
-                                <span class="badge <?php echo $color; ?>"><?php echo ucfirst(str_replace('_', ' ', $ticket['status'])); ?></span>
-                            </td>
-                            <td>
-                                <span class="badge bg-info"><?php echo $ticket['response_count']; ?></span>
-                            </td>
-                            <td><?php echo date('M j, Y', strtotime($ticket['created_at'])); ?></td>
-                            <td>
-                                <a href="#" class="btn btn-sm btn-outline-primary view-ticket-btn" data-ticket-id="<?php echo $ticket['id']; ?>" data-bs-toggle="modal" data-bs-target="#ticketModal">
-                                    <i class="fas fa-eye"></i>
-                                </a>
-                                <button onclick="confirmDelete('?delete=<?php echo $ticket['id']; ?>', 'Are you sure you want to delete this ticket?')" 
-                                        class="btn btn-sm btn-outline-danger">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
         </div>
     </div>
 </div>
 
-<!-- Ticket Details Modal (فارغ، سيتم ملؤه عبر AJAX) -->
+<!-- Enhanced Responsive Ticket Details Modal -->
 <div class="modal fade" id="ticketModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-body text-center p-5">
                 <span class="loading"></span> Loading...
@@ -299,6 +344,387 @@ $teachers = $stmt->fetchAll();
         </div>
     </div>
 </div>
+
+<!-- Enhanced Responsive CSS Styles -->
+<style>
+    /* Mobile-first responsive utilities */
+    .btn-lg-md {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+    }
+    
+    @media (min-width: 768px) {
+        .btn-lg-md {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+        }
+    }
+    
+    /* Enhanced responsive styles for tickets */
+    .table th {
+        font-weight: 600;
+        color: #495057;
+        border-bottom: 2px solid #dee2e6;
+        white-space: nowrap;
+    }
+    
+    .table td {
+        vertical-align: middle;
+        border-bottom: 1px solid #dee2e6;
+    }
+    
+    .table tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.05);
+    }
+    
+    /* Enhanced Table Responsiveness - Matching classes.php */
+    .table-responsive {
+        border-radius: 0.375rem;
+        overflow: hidden;
+    }
+    
+    .table th, .table td {
+        vertical-align: middle;
+        border-top: none;
+    }
+    
+    .table thead th {
+        background-color: var(--background-light);
+        border-bottom: 2px solid var(--border-color);
+        font-weight: 600;
+        color: var(--text-dark);
+        font-size: 0.9rem;
+    }
+    
+    .table tbody tr:hover {
+        background-color: rgba(0, 0, 0, 0.02);
+    }
+    
+    /* Mobile Table Optimizations */
+    @media (max-width: 767.98px) {
+        .table th, .table td {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.85rem;
+        }
+        
+        .table thead th {
+            font-size: 0.8rem;
+            padding: 0.5rem;
+        }
+        
+        /* Hide less important columns on mobile */
+        .d-none.d-md-table-cell {
+            display: none !important;
+        }
+        
+        /* Show mobile-friendly content */
+        .d-md-none {
+            display: block !important;
+        }
+        
+        /* Better mobile spacing */
+        .card-header, .card-body {
+            padding: 1rem !important;
+        }
+    }
+    
+    /* Extra Small Mobile Table Optimizations */
+    @media (max-width: 575.98px) {
+        .d-none.d-sm-table-cell {
+            display: none !important;
+        }
+        
+        .d-sm-none {
+            display: block !important;
+        }
+    }
+    
+    /* Badge enhancements - Matching classes.php */
+    .badge {
+        font-size: 0.7rem;
+        padding: 0.35em 0.65em;
+    }
+    
+    @media (max-width: 575.98px) {
+        .badge {
+            font-size: 0.65rem;
+            padding: 0.25em 0.5em;
+        }
+    }
+    
+    /* Priority badge colors */
+    .badge.bg-secondary {
+        background-color: #6c757d !important;
+    }
+    
+    .badge.bg-warning {
+        background-color: #ffc107 !important;
+        color: #212529 !important;
+    }
+    
+    .badge.bg-danger {
+        background-color: #dc3545 !important;
+    }
+    
+    .badge.bg-dark {
+        background-color: #212529 !important;
+    }
+    
+    .badge.bg-info {
+        background-color: #0dcaf0 !important;
+        color: #212529 !important;
+    }
+    
+    /* Status badge colors */
+    .badge.bg-success {
+        background-color: #198754 !important;
+    }
+    
+    /* Button enhancements - Matching classes.php */
+    .btn {
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+    
+    .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    /* Form controls */
+    .form-control {
+        border-radius: 0.5rem;
+        border: 1px solid #dee2e6;
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+    
+    .form-control:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+    }
+    
+    .form-label {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.5rem;
+    }
+    
+    /* Card enhancements - Matching classes.php */
+    .card {
+        border: none;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        transition: all 0.2s ease;
+    }
+    
+    .card:hover {
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+    
+    .card-header {
+        background-color: var(--background-card);
+        border-bottom: 1px solid var(--border-color);
+        font-weight: 600;
+    }
+    
+    /* Modal enhancements */
+    .modal-content {
+        border-radius: 0.75rem;
+        border: none;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+    
+    .modal-header {
+        border-bottom: 1px solid #dee2e6;
+        background-color: #f8f9fa;
+    }
+    
+    .modal-footer {
+        border-top: 1px solid #dee2e6;
+        background-color: #f8f9fa;
+    }
+    
+    /* Loading animation */
+    .loading {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #0d6efd;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-right: 10px;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    /* Responsive table improvements */
+    @media (max-width: 767.98px) {
+        .table-responsive {
+            border: none;
+        }
+        
+        .table td, .table th {
+            padding: 0.75rem 0.5rem;
+        }
+        
+        .badge {
+            font-size: 0.7rem;
+            padding: 0.25rem 0.5rem;
+        }
+        
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+        }
+        
+        .card-body {
+            padding: 1rem;
+        }
+    }
+    
+    /* Enhanced mobile experience */
+    @media (max-width: 575.98px) {
+        .table td, .table th {
+            padding: 0.5rem 0.25rem;
+        }
+        
+        .badge {
+            font-size: 0.65rem;
+            padding: 0.2rem 0.4rem;
+        }
+        
+        .btn-sm {
+            padding: 0.2rem 0.4rem;
+            font-size: 0.7rem;
+        }
+        
+        .card-header, .card-body {
+            padding: 0.75rem;
+        }
+        
+        .row.g-3 > [class*="col-"] {
+            margin-bottom: 0.5rem;
+        }
+    }
+    
+    /* Filter form responsive */
+    @media (max-width: 767.98px) {
+        .form-control {
+            font-size: 0.875rem;
+        }
+        
+        .btn-lg-md {
+            width: 100%;
+            margin-bottom: 0.5rem;
+        }
+    }
+    
+    /* Accessibility improvements */
+    .form-control:focus,
+    .btn:focus {
+        outline: none;
+    }
+    
+    /* Smooth transitions */
+    * {
+        transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    
+    /* DataTable responsive enhancements */
+    .datatable {
+        width: 100% !important;
+    }
+    
+    .datatable thead th {
+        position: sticky;
+        top: 0;
+        background-color: #fff;
+        z-index: 10;
+    }
+    
+    /* Hover effects for better UX */
+    .table tbody tr {
+        transition: background-color 0.2s ease;
+    }
+    
+    .table tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.08);
+    }
+    
+    /* Code element styling */
+    code {
+        background-color: #f8f9fa;
+        color: #e83e8c;
+        padding: 0.2rem 0.4rem;
+        border-radius: 0.25rem;
+        font-size: 0.875em;
+    }
+    
+    /* Text utilities for mobile */
+    .text-muted {
+        color: #6c757d !important;
+    }
+    
+    .fw-bold {
+        font-weight: 600 !important;
+    }
+    
+    /* Gap utilities */
+    .gap-1 {
+        gap: 0.25rem !important;
+    }
+    
+    .gap-2 {
+        gap: 0.5rem !important;
+    }
+    
+    /* Enhanced Typography - Matching classes.php */
+    .text-primary {
+        color: var(--primary-color) !important;
+    }
+    
+    /* Responsive Spacing - Matching classes.php */
+    .g-3.g-md-4 {
+        --bs-gutter-x: 1rem;
+        --bs-gutter-y: 1rem;
+    }
+    
+    @media (min-width: 768px) {
+        .g-3.g-md-4 {
+            --bs-gutter-x: 1.5rem;
+            --bs-gutter-y: 1.5rem;
+        }
+    }
+    
+    /* Enhanced Shadows - Matching classes.php */
+    .shadow-sm {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+    }
+    
+    /* Responsive Padding - Matching classes.php */
+    .p-3.p-md-4 {
+        padding: 1rem !important;
+    }
+    
+    @media (min-width: 768px) {
+        .p-3.p-md-4 {
+            padding: 1.5rem !important;
+        }
+    }
+    
+    .p-0.p-md-3 {
+        padding: 0 !important;
+    }
+    
+    @media (min-width: 768px) {
+        .p-0.p-md-3 {
+            padding: 1rem !important;
+        }
+    }
+</style>
 <script>
 document.querySelectorAll('.view-ticket-btn').forEach(btn => {
     btn.addEventListener('click', function(e) {

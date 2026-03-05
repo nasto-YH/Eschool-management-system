@@ -28,6 +28,31 @@ if (isset($_SESSION['user_id'])) {
 $error = '';
 $success = '';
 
+function loginUserAndRedirect($db, array $user, string $role, string $redirectPath): void {
+    $_SESSION['user_id'] = $user['id'];
+    $_SESSION['username'] = $user['username'];
+    $_SESSION['role'] = $role;
+    $_SESSION['first_name'] = $user['first_name'];
+    $_SESSION['last_name'] = $user['last_name'];
+
+    $db->query(
+        "UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?",
+        [$user['id']]
+    );
+
+    $ip_address = $_SERVER['REMOTE_ADDR'] ?? '';
+    $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+
+    $db->query(
+        "INSERT INTO user_logs (user_id, action, description, ip_address, user_agent)
+         VALUES (?, 'login', 'User logged in successfully', ?, ?)",
+        [$user['id'], $ip_address, $user_agent]
+    );
+
+    header("Location: {$redirectPath}");
+    exit();
+}
+
 // Handle login form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
@@ -51,53 +76,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (password_verify($password, $user['password_hash'])) {
                     // Collect all roles
                     $role_names = array_column($roles, 'role_name');
+
                     // Allow login for all roles, redirect based on role
-                    if (in_array('admin', $role_names) || in_array('super_admin', $role_names)) {
-                        $_SESSION['user_id'] = $user['id'];
-                        $_SESSION['username'] = $user['username'];
-                        $_SESSION['role'] = in_array('admin', $role_names) ? 'admin' : 'super_admin';
-                        $_SESSION['first_name'] = $user['first_name'];
-                        $_SESSION['last_name'] = $user['last_name'];
-                        $db->query("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", [$user['id']]);
-                        header('Location: admin/');
-                        exit();
-                    } elseif (in_array('teacher', $role_names)) {
-                        $_SESSION['user_id'] = $user['id'];
-                        $_SESSION['username'] = $user['username'];
-                        $_SESSION['role'] = 'teacher';
-                        $_SESSION['first_name'] = $user['first_name'];
-                        $_SESSION['last_name'] = $user['last_name'];
-                        $db->query("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", [$user['id']]);
-                        header('Location: teacher/');
-                        exit();
-                    } elseif (in_array('student', $role_names)) {
-                        $_SESSION['user_id'] = $user['id'];
-                        $_SESSION['username'] = $user['username'];
-                        $_SESSION['role'] = 'student';
-                        $_SESSION['first_name'] = $user['first_name'];
-                        $_SESSION['last_name'] = $user['last_name'];
-                        $db->query("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", [$user['id']]);
-                        header('Location: student/');
-                        exit();
-                    } elseif (in_array('parent', $role_names)) {
-                        $_SESSION['user_id'] = $user['id'];
-                        $_SESSION['username'] = $user['username'];
-                        $_SESSION['role'] = 'parent';
-                        $_SESSION['first_name'] = $user['first_name'];
-                        $_SESSION['last_name'] = $user['last_name'];
-                        $db->query("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", [$user['id']]);
-                        header('Location: student/'); // Parents access student portal
-                        exit();
+                    if (in_array('admin', $role_names, true) || in_array('super_admin', $role_names, true)) {
+                        $role = in_array('admin', $role_names, true) ? 'admin' : 'super_admin';
+                        loginUserAndRedirect($db, $user, $role, 'admin/');
+                    } elseif (in_array('teacher', $role_names, true)) {
+                        loginUserAndRedirect($db, $user, 'teacher', 'teacher/');
+                    } elseif (in_array('student', $role_names, true)) {
+                        loginUserAndRedirect($db, $user, 'student', 'student/');
+                    } elseif (in_array('parent', $role_names, true)) {
+                        loginUserAndRedirect($db, $user, 'parent', 'student/'); // Parents access student portal
                     } else {
                         // Custom role: redirect to a custom dashboard in admin
-                        $_SESSION['user_id'] = $user['id'];
-                        $_SESSION['username'] = $user['username'];
-                        $_SESSION['role'] = $role_names[0];
-                        $_SESSION['first_name'] = $user['first_name'];
-                        $_SESSION['last_name'] = $user['last_name'];
-                        $db->query("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", [$user['id']]);
-                        header('Location: admin/custom_dashboard.php');
-                        exit();
+                        $customRole = $role_names[0] ?? '';
+                        loginUserAndRedirect($db, $user, $customRole, 'admin/custom_dashboard.php');
                     }
                 } else {
                     $error = 'Invalid username or password.';
@@ -362,7 +355,7 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
         document.getElementById('togglePassword').addEventListener('click', function() {
             const passwordInput = document.getElementById('password');
             const icon = this.querySelector('i');
-            
+
             if (passwordInput.type === 'password') {
                 passwordInput.type = 'text';
                 icon.classList.remove('fa-eye');
@@ -373,27 +366,6 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
                 icon.classList.add('fa-eye');
             }
         });
-        
-        // Form validation
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
-            const selectedRole = document.getElementById('selectedRole').value;
-            
-            if (!selectedRole) {
-                e.preventDefault();
-                alert('Please select a role.');
-                return false;
-            }
-        });
-        
-        // Auto-select role if provided in URL
-        const urlParams = new URLSearchParams(window.location.search);
-        const role = urlParams.get('role');
-        if (role) {
-            const roleCard = document.querySelector(`[data-role="${role}"]`);
-            if (roleCard) {
-                roleCard.click();
-            }
-        }
     </script>
 </body>
 </html>

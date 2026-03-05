@@ -3,15 +3,33 @@ session_start();
 require_once 'config/database.php';
 
 // Get platform settings
-$db = getDB();
-$settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
+$stmt = $pdo->prepare("SELECT * FROM platform_settings WHERE id = 1");
+$stmt->execute();
+$settings = $stmt->fetch();
+
+// If no settings exist, use defaults
+if (!$settings) {
+    $settings = [
+        'school_name' => 'Scratch E-School',
+        'school_tagline' => 'Empowering education through technology',
+        'logo_url' => '/assets/images/logo.png',
+        'primary_color' => '#007bff',
+        'secondary_color' => '#6c757d',
+        'home_page_content' => 'A comprehensive digital learning platform that connects students, teachers, and parents in a seamless educational experience.',
+        'about_us_content' => 'We are committed to providing a modern, efficient, and user-friendly educational management system that enhances the learning experience for everyone involved.',
+        'contact_address' => '123 Education Street, Learning City, LC 12345',
+        'contact_phone' => '+1 (555) 123-4567',
+        'contact_email' => 'info@scratcheschool.com',
+        'contact_email_support' => 'support@scratcheschool.com'
+    ];
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scratch E-School - Welcome</title>
+    <title><?php echo htmlspecialchars($settings['school_name']); ?> - Welcome</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -99,7 +117,7 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
                 <?php if ($settings['logo_url']): ?>
                     <img src="<?php echo htmlspecialchars($settings['logo_url']); ?>" alt="Logo" height="40" class="me-2">
                 <?php endif; ?>
-                Scratch E-School
+                <?php echo htmlspecialchars($settings['school_name']); ?>
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
@@ -154,15 +172,19 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
         <div class="container">
             <div class="row align-items-center">
                 <div class="col-lg-6">
-                    <h1 class="display-4 fw-bold mb-4">Welcome to Scratch E-School</h1>
-                    <p class="lead mb-4">A comprehensive digital learning platform that connects students, teachers, and parents in a seamless educational experience.</p>
+                    <h1 class="display-4 fw-bold mb-4"><?php echo htmlspecialchars($settings['school_name']); ?></h1>
+                    <p class="lead mb-4"><?php echo htmlspecialchars($settings['home_page_content']); ?></p>
                     <div class="d-flex gap-3">
                         <a href="login.php" class="btn btn-light btn-lg">Get Started</a>
                         <a href="#features" class="btn btn-outline-light btn-lg">Learn More</a>
                     </div>
                 </div>
                 <div class="col-lg-6 text-center">
-                    <i class="fas fa-graduation-cap" style="font-size: 8rem; opacity: 0.8;"></i>
+                    <?php if ($settings['logo_url']): ?>
+                        <img src="<?php echo htmlspecialchars($settings['logo_url']); ?>" alt="Logo" style="max-height: 200px; max-width: 300px; object-fit: contain;">
+                    <?php else: ?>
+                        <i class="fas fa-graduation-cap" style="font-size: 8rem; opacity: 0.8;"></i>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -172,7 +194,7 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
     <section id="features" class="py-5">
         <div class="container">
             <div class="text-center mb-5">
-                <h2 class="display-5 fw-bold">Why Choose Scratch E-School?</h2>
+                <h2 class="display-5 fw-bold">Why Choose <?php echo htmlspecialchars($settings['school_name']); ?>?</h2>
                 <p class="lead text-muted">Discover the features that make learning better</p>
             </div>
             <div class="row g-4">
@@ -271,9 +293,8 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
         <div class="container">
             <div class="row align-items-center">
                 <div class="col-lg-6">
-                    <h2 class="display-5 fw-bold mb-4">About Scratch E-School</h2>
-                    <p class="lead mb-4">We are committed to providing a modern, efficient, and user-friendly educational management system that enhances the learning experience for everyone involved.</p>
-                    <p class="mb-4">Our platform offers comprehensive tools for academic management, communication, and progress tracking, making education more accessible and effective.</p>
+                    <h2 class="display-5 fw-bold mb-4">About <?php echo htmlspecialchars($settings['school_name']); ?></h2>
+                    <p class="lead mb-4"><?php echo htmlspecialchars($settings['about_us_content']); ?></p>
                     <div class="row">
                         <div class="col-6">
                             <h5><i class="fas fa-check text-success me-2"></i>Easy to Use</h5>
@@ -305,17 +326,17 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
                         <div class="col-md-4 text-center mb-4">
                             <i class="fas fa-map-marker-alt feature-icon"></i>
                             <h5>Address</h5>
-                            <p>123 Education Street<br>Learning City, LC 12345</p>
+                            <p><?php echo nl2br(htmlspecialchars($settings['contact_address'])); ?></p>
                         </div>
                         <div class="col-md-4 text-center mb-4">
                             <i class="fas fa-phone feature-icon"></i>
                             <h5>Phone</h5>
-                            <p>+1 (555) 123-4567<br>+1 (555) 987-6543</p>
+                            <p><?php echo htmlspecialchars($settings['contact_phone']); ?></p>
                         </div>
                         <div class="col-md-4 text-center mb-4">
                             <i class="fas fa-envelope feature-icon"></i>
                             <h5>Email</h5>
-                            <p>info@scratcheschool.com<br>support@scratcheschool.com</p>
+                            <p><?php echo htmlspecialchars($settings['contact_email']); ?><br><?php echo htmlspecialchars($settings['contact_email_support']); ?></p>
                         </div>
                     </div>
                 </div>
@@ -328,8 +349,8 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
         <div class="container">
             <div class="row">
                 <div class="col-md-6">
-                    <h5>Scratch E-School</h5>
-                    <p>Empowering education through technology</p>
+                    <h5><?php echo htmlspecialchars($settings['school_name']); ?></h5>
+                    <p><?php echo htmlspecialchars($settings['school_tagline']); ?></p>
                 </div>
                 <div class="col-md-6 text-md-end">
                     <div class="social-links">
@@ -343,7 +364,7 @@ $settings = $db->fetch("SELECT * FROM platform_settings LIMIT 1");
             <hr class="my-4">
             <div class="row">
                 <div class="col-md-6">
-                    <p>&copy; 2024 Scratch E-School. All rights reserved.</p>
+                    <p>&copy; <?php echo date('Y'); ?> <?php echo htmlspecialchars($settings['school_name']); ?>. All rights reserved.</p>
                 </div>
                 <div class="col-md-6 text-md-end">
                     <a href="#" class="text-white me-3">Privacy Policy</a>

@@ -1,30 +1,79 @@
 <?php
+// Set PHP configuration for larger file uploads
+ini_set('upload_max_filesize', '20M');
+ini_set('post_max_size', '20M');
+ini_set('memory_limit', '256M');
+ini_set('max_execution_time', 300);
+ini_set('max_input_time', 300);
+
+// Enable error reporting for debugging
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
 session_start();
 require_once '../../config/database.php';
 
-// Check if user is logged in and is a teacher
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'teacher') {
+// Set proper headers
+header('Content-Type: application/json');
+
+// Log session and request data for debugging
+error_log('Upload Material API - Session data: ' . print_r($_SESSION, true));
+error_log('Upload Material API - Request method: ' . $_SERVER['REQUEST_METHOD']);
+error_log('Upload Material API - POST data: ' . print_r($_POST, true));
+error_log('Upload Material API - FILES data: ' . print_r($_FILES, true));
+error_log('Upload Material API - Content length: ' . ($_SERVER['CONTENT_LENGTH'] ?? 'Not set'));
+error_log('Upload Material API - Content type: ' . ($_SERVER['CONTENT_TYPE'] ?? 'Not set'));
+error_log('Upload Material API - Upload max filesize: ' . ini_get('upload_max_filesize'));
+error_log('Upload Material API - Post max size: ' . ini_get('post_max_size'));
+
+// Check if user is logged in
+if (!isset($_SESSION['user_id'])) {
     header('HTTP/1.1 401 Unauthorized');
-    echo json_encode(['success' => false, 'message' => 'Unauthorized access']);
+    echo json_encode(['success' => false, 'message' => 'User not logged in']);
+    exit();
+}
+
+// Check if user has teacher role
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'teacher') {
+    header('HTTP/1.1 403 Forbidden');
+    echo json_encode(['success' => false, 'message' => 'Access denied. Teacher role required.']);
     exit();
 }
 
 // Get teacher ID
 $teacher_id = $_SESSION['user_id'];
+global $pdo;
 $teacher = $pdo->prepare("SELECT id FROM teachers WHERE user_id = ?");
 $teacher->execute([$teacher_id]);
 $teacher = $teacher->fetch();
 
 if (!$teacher) {
     header('HTTP/1.1 403 Forbidden');
-    echo json_encode(['success' => false, 'message' => 'Teacher not found']);
+    echo json_encode(['success' => false, 'message' => 'Teacher profile not found']);
     exit();
 }
 
-// Validate request
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_FILES['material_file'])) {
+// Validate request method
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('HTTP/1.1 405 Method Not Allowed');
+    echo json_encode(['success' => false, 'message' => 'Only POST method is allowed']);
+    exit();
+}
+
+// Check if file was uploaded
+if (!isset($_FILES['material_file']) || $_FILES['material_file']['error'] === UPLOAD_ERR_NO_FILE) {
+    // Check if the request was too large
+    $content_length = intval($_SERVER['CONTENT_LENGTH'] ?? 0);
+    $post_max_size = intval(ini_get('post_max_size')) * 1024 * 1024; // Convert to bytes
+    
+    if ($content_length > $post_max_size) {
+        header('HTTP/1.1 413 Payload Too Large');
+        echo json_encode(['success' => false, 'message' => 'Request too large. Maximum allowed size is 20M']);
+        exit();
+    }
+    
     header('HTTP/1.1 400 Bad Request');
-    echo json_encode(['success' => false, 'message' => 'Invalid request']);
+    echo json_encode(['success' => false, 'message' => 'No file uploaded']);
     exit();
 }
 
@@ -34,6 +83,8 @@ $description = trim($_POST['description'] ?? '');
 $subject_id = intval($_POST['subject_id'] ?? 0);
 $academic_subsession_id = intval($_POST['academic_subsession_id'] ?? 0);
 $content_type = in_array($_POST['content_type'] ?? '', ['lesson', 'exercises']) ? $_POST['content_type'] : 'lesson';
+$chapter_id = !empty($_POST['chapter_id']) ? intval($_POST['chapter_id']) : null;
+$class_id = !empty($_POST['class_id']) ? intval($_POST['class_id']) : null;
 
 // Validate required fields
 if (empty($title) || $subject_id <= 0 || $academic_subsession_id <= 0) {
@@ -228,9 +279,6 @@ try {
     
     $academic_session_id = $session_result['session_id'];
     
-    // Get class_id from form submission
-    $class_id = !empty($_POST['class_id']) ? intval($_POST['class_id']) : null;
-    
     // If a specific class is selected, verify the teacher has access to it
     if ($class_id) {
         $class_check = $pdo->prepare("
@@ -252,6 +300,7 @@ try {
             title, 
             description, 
             subject_id, 
+            chapter_id,
             class_id, 
             teacher_id, 
             academic_session_id, 
@@ -260,12 +309,13 @@ try {
             file_type, 
             content_type, 
             is_published
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
     
     $result = $stmt->execute([
         $title,
         $description,
         $subject_id,
+        $chapter_id,
         $class_id,
         $teacher['id'],
         $academic_session_id,

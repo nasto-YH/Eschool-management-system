@@ -89,6 +89,86 @@
             $('.alert').fadeOut('slow');
         }, 5000);
     </script>
+    
+    <!-- Mobile Navigation JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Enhanced Sidebar Toggle for Mobile
+            const navbarToggler = document.querySelector('.navbar-toggler');
+            const sidebar = document.querySelector('.sidebar');
+            const sidebarOverlay = document.querySelector('.sidebar-overlay');
+            const sidebarCloseBtn = document.querySelector('.sidebar-close-btn');
+
+            if (navbarToggler && sidebar && sidebarOverlay && sidebarCloseBtn) {
+                // Function to open sidebar
+                function openSidebar() {
+                    sidebar.classList.add('show');
+                    sidebarOverlay.classList.add('show');
+                    document.body.classList.add('sidebar-open');
+                }
+
+                // Function to close sidebar
+                function closeSidebar() {
+                    sidebar.classList.remove('show');
+                    sidebarOverlay.classList.remove('show');
+                    document.body.classList.remove('sidebar-open');
+                }
+
+                // Open sidebar when navbar toggler is clicked
+                navbarToggler.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openSidebar();
+                });
+
+                // Close sidebar when close button is clicked
+                sidebarCloseBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeSidebar();
+                });
+
+                // Close sidebar when overlay is clicked
+                sidebarOverlay.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeSidebar();
+                });
+
+                // Close sidebar when clicking outside on small screens
+                document.addEventListener('click', (event) => {
+                    if (!sidebar.contains(event.target) && !navbarToggler.contains(event.target) && sidebar.classList.contains('show')) {
+                        closeSidebar();
+                    }
+                });
+
+                // Close sidebar on window resize if screen becomes larger
+                window.addEventListener('resize', () => {
+                    if (window.innerWidth >= 768 && sidebar.classList.contains('show')) {
+                        closeSidebar();
+                    }
+                });
+
+                // Close sidebar when pressing Escape key
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && sidebar.classList.contains('show')) {
+                        closeSidebar();
+                    }
+                });
+
+                // Close sidebar when a navigation link is clicked (mobile only)
+                const sidebarLinks = sidebar.querySelectorAll('.nav-link');
+                sidebarLinks.forEach(link => {
+                    link.addEventListener('click', () => {
+                        if (window.innerWidth < 768) {
+                            closeSidebar();
+                        }
+                    });
+                });
+            }
+        });
+    </script>
+    
     <style>
         .swal2-modern {
             border-radius: var(--border-radius-card); /* Use card radius for modals */

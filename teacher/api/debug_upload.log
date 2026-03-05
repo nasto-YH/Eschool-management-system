@@ -1,0 +1,114 @@
+2025-08-29 00:40:07 - DEBUG UPLOAD
+REQUEST_METHOD: POST
+POST data: Array
+(
+)
+
+FILES data: Array
+(
+)
+
+Headers: Array
+(
+    [X-Https] => 1
+    [Cookie] => roundcube_cookies=enabled; PHPSESSID=01459f298917ea7acc641bfbd027e7b0; timezone=Africa/Lagos; cpsession=weultcom%3aDaBFSFJsfPexvsS9%2c42aed65355351f76b1080a2cb8584659
+    [Accept-Encoding] => gzip, deflate, br, zstd
+    [Referer] => https://weult.com/Scratch_Eschoo/teacher/courses.php
+    [Sec-Fetch-Dest] => empty
+    [Sec-Fetch-Mode] => cors
+    [Sec-Fetch-Site] => same-origin
+    [Origin] => https://weult.com
+    [Accept-Language] => en-US,en;q=0.5
+    [Sec-Gpc] => 1
+    [Sec-Ch-Ua-Mobile] => ?0
+    [Content-Type] => multipart/form-data; boundary=----WebKitFormBoundarypuFeaHb1gp464haW
+    [Sec-Ch-Ua] => "Not;A=Brand";v="99", "Brave";v="139", "Chromium";v="139"
+    [Accept] => application/json, text/javascript, */*; q=0.01
+    [User-Agent] => Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36
+    [X-Requested-With] => XMLHttpRequest
+    [Sec-Ch-Ua-Platform] => "Windows"
+    [Cache-Control] => no-cache
+    [Pragma] => no-cache
+    [Content-Length] => 10547152
+    [Connection] => keep-alive
+    [Host] => weult.com
+)
+
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundarypuFeaHb1gp464haW
+Content-Length: 10547152
+2025-08-29 00:41:39 - DEBUG UPLOAD
+REQUEST_METHOD: POST
+POST data: Array
+(
+)
+
+FILES data: Array
+(
+)
+
+Headers: Array
+(
+    [X-Https] => 1
+    [Cookie] => roundcube_cookies=enabled; PHPSESSID=01459f298917ea7acc641bfbd027e7b0; timezone=Africa/Lagos; cpsession=weultcom%3aDaBFSFJsfPexvsS9%2c42aed65355351f76b1080a2cb8584659
+    [Accept-Encoding] => gzip, deflate, br, zstd
+    [Referer] => https://weult.com/Scratch_Eschoo/teacher/courses.php
+    [Sec-Fetch-Dest] => empty
+    [Sec-Fetch-Mode] => cors
+    [Sec-Fetch-Site] => same-origin
+    [Origin] => https://weult.com
+    [Accept-Language] => en-US,en;q=0.5
+    [Sec-Gpc] => 1
+    [Sec-Ch-Ua-Mobile] => ?0
+    [Content-Type] => multipart/form-data; boundary=----WebKitFormBoundaryzl25MCZGBYNUbKSz
+    [Sec-Ch-Ua] => "Not;A=Brand";v="99", "Brave";v="139", "Chromium";v="139"
+    [Accept] => application/json, text/javascript, */*; q=0.01
+    [User-Agent] => Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36
+    [X-Requested-With] => XMLHttpRequest
+    [Sec-Ch-Ua-Platform] => "Windows"
+    [Cache-Control] => no-cache
+    [Pragma] => no-cache
+    [Content-Length] => 10547056
+    [Connection] => keep-alive
+    [Host] => weult.com
+)
+
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundaryzl25MCZGBYNUbKSz
+Content-Length: 10547056
+2025-08-29 00:44:11 - DEBUG UPLOAD
+REQUEST_METHOD: POST
+POST data: Array
+(
+)
+
+FILES data: Array
+(
+)
+
+Headers: Array
+(
+    [X-Https] => 1
+    [Cookie] => roundcube_cookies=enabled; PHPSESSID=01459f298917ea7acc641bfbd027e7b0; timezone=Africa/Lagos; cpsession=weultcom%3aDaBFSFJsfPexvsS9%2c42aed65355351f76b1080a2cb8584659
+    [Accept-Encoding] => gzip, deflate, br, zstd
+    [Referer] => https://weult.com/Scratch_Eschoo/teacher/courses.php
+    [Sec-Fetch-Dest] => empty
+    [Sec-Fetch-Mode] => cors
+    [Sec-Fetch-Site] => same-origin
+    [Origin] => https://weult.com
+    [Accept-Language] => en-US,en;q=0.5
+    [Sec-Gpc] => 1
+    [Sec-Ch-Ua-Mobile] => ?0
+    [Content-Type] => multipart/form-data; boundary=----WebKitFormBoundaryTFcnc44iSDDb7Vft
+    [Sec-Ch-Ua] => "Not;A=Brand";v="99", "Brave";v="139", "Chromium";v="139"
+    [Accept] => application/json, text/javascript, */*; q=0.01
+    [User-Agent] => Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36
+    [X-Requested-With] => XMLHttpRequest
+    [Sec-Ch-Ua-Platform] => "Windows"
+    [Cache-Control] => no-cache
+    [Pragma] => no-cache
+    [Content-Length] => 10547054
+    [Connection] => keep-alive
+    [Host] => weult.com
+)
+
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundaryTFcnc44iSDDb7Vft
+Content-Length: 10547054

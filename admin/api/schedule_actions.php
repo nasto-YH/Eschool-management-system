@@ -78,7 +78,9 @@ try {
 }
 
 function handleSaveSchedule($pdo) {
-    // error_log("Handling save schedule");
+    // Debug logging
+    error_log("=== SAVE SCHEDULE DEBUG ===");
+    error_log("POST data: " . print_r($_POST, true));
     
     $class_id = $_POST['class_id'] ?? null;
     $subject_id = $_POST['subject_id'] ?? null;
@@ -92,6 +94,9 @@ function handleSaveSchedule($pdo) {
     $start_time = $_POST['start_time'] ?? null;
     $end_time = $_POST['end_time'] ?? null;
     $schedule_date = $_POST['schedule_date'] ?? null;
+
+    error_log("Parsed data: class_id=$class_id, subject_id=$subject_id, teacher_id=$teacher_id, salle_id=$salle_id, day=$day_of_week, start=$start_time, end=$end_time, date=$schedule_date");
+    error_log("Session: $academic_session_id, Subsession: " . ($academic_subsession_id ?? 'NULL') . ", Schedule ID: " . ($schedule_id ?? 'NULL'));
 
     // error_log("Received data: class_id=$class_id, subject_id=$subject_id, teacher_id=$teacher_id, salle_id=$salle_id, day=$day_of_week, start=$start_time, end=$end_time");
 
@@ -120,6 +125,10 @@ function handleSaveSchedule($pdo) {
     $stmt->execute([$day_of_week, $start_time, $end_time]);
     $time_slot = $stmt->fetch();
 
+    // Debug logging
+    error_log("Time slot search - day: $day_of_week, start: $start_time, end: $end_time");
+    error_log("Time slot found: " . ($time_slot ? 'YES' : 'NO'));
+
     if (!$time_slot) {
         // Create new time slot
         $stmt = $pdo->prepare("
@@ -128,35 +137,41 @@ function handleSaveSchedule($pdo) {
         ");
         $stmt->execute([$day_of_week, $start_time, $end_time]);
         $time_slot_id = $pdo->lastInsertId();
-        // error_log("Created new time slot: $time_slot_id");
+        error_log("Created new time slot: $time_slot_id");
     } else {
         $time_slot_id = $time_slot['id'];
-        // error_log("Using existing time slot: $time_slot_id");
+        error_log("Using existing time slot: $time_slot_id");
     }
 
     // Check for schedule conflicts
     $stmt = $pdo->prepare("
         SELECT COUNT(*) FROM class_schedules 
-        WHERE class_id = ? AND time_slot_id = ? AND academic_session_id = ?
-        " . ($academic_subsession_id ? "AND academic_subsession_id = ?" : "AND (academic_subsession_id IS NULL OR academic_subsession_id = ?)")
+        WHERE class_id = ? AND time_slot_id = ? AND academic_session_id = ? AND schedule_date = ?
+        " . ($academic_subsession_id ? "AND academic_subsession_id = ?" : "AND academic_subsession_id IS NULL")
         . ($schedule_id ? " AND id != ?" : "")
     );
     
+    // Debug logging
+    error_log("Conflict check - class_id: $class_id, time_slot_id: $time_slot_id, academic_session_id: $academic_session_id, schedule_date: $schedule_date, academic_subsession_id: " . ($academic_subsession_id ?? 'NULL') . ", schedule_id: " . ($schedule_id ?? 'NULL'));
+    
     if ($schedule_id) {
         if ($academic_subsession_id) {
-            $stmt->execute([$class_id, $time_slot_id, $academic_session_id, $academic_subsession_id, $schedule_id]);
+            $stmt->execute([$class_id, $time_slot_id, $academic_session_id, $schedule_date, $academic_subsession_id, $schedule_id]);
         } else {
-            $stmt->execute([$class_id, $time_slot_id, $academic_session_id, $academic_subsession_id, $schedule_id]);
+            $stmt->execute([$class_id, $time_slot_id, $academic_session_id, $schedule_date, $schedule_id]);
         }
     } else {
         if ($academic_subsession_id) {
-            $stmt->execute([$class_id, $time_slot_id, $academic_session_id, $academic_subsession_id]);
+            $stmt->execute([$class_id, $time_slot_id, $academic_session_id, $schedule_date, $academic_subsession_id]);
         } else {
-            $stmt->execute([$class_id, $time_slot_id, $academic_session_id, $academic_subsession_id]);
+            $stmt->execute([$class_id, $time_slot_id, $academic_session_id, $schedule_date]);
         }
     }
     
-    if ($stmt->fetchColumn() > 0) {
+    $conflict_count = $stmt->fetchColumn();
+    error_log("Conflict count: $conflict_count");
+    
+    if ($conflict_count > 0) {
         echo json_encode(['success' => false, 'message' => 'Schedule conflict: This class already has a schedule for this time slot.']);
         return;
     }
@@ -164,22 +179,22 @@ function handleSaveSchedule($pdo) {
     // Check for teacher conflicts
     $stmt = $pdo->prepare("
         SELECT COUNT(*) FROM class_schedules 
-        WHERE teacher_id = ? AND time_slot_id = ? AND academic_session_id = ?
-        " . ($academic_subsession_id ? "AND academic_subsession_id = ?" : "AND (academic_subsession_id IS NULL OR academic_subsession_id = ?)")
+        WHERE teacher_id = ? AND time_slot_id = ? AND academic_session_id = ? AND schedule_date = ?
+        " . ($academic_subsession_id ? "AND academic_subsession_id = ?" : "AND academic_subsession_id IS NULL")
         . ($schedule_id ? " AND id != ?" : "")
     );
     
     if ($schedule_id) {
         if ($academic_subsession_id) {
-            $stmt->execute([$teacher_id, $time_slot_id, $academic_session_id, $academic_subsession_id, $schedule_id]);
+            $stmt->execute([$teacher_id, $time_slot_id, $academic_session_id, $schedule_date, $academic_subsession_id, $schedule_id]);
         } else {
-            $stmt->execute([$teacher_id, $time_slot_id, $academic_session_id, $academic_subsession_id, $schedule_id]);
+            $stmt->execute([$teacher_id, $time_slot_id, $academic_session_id, $schedule_date, $schedule_id]);
         }
     } else {
         if ($academic_subsession_id) {
-            $stmt->execute([$teacher_id, $time_slot_id, $academic_session_id, $academic_subsession_id]);
+            $stmt->execute([$teacher_id, $time_slot_id, $academic_session_id, $schedule_date, $academic_subsession_id]);
         } else {
-            $stmt->execute([$teacher_id, $time_slot_id, $academic_session_id, $academic_subsession_id]);
+            $stmt->execute([$teacher_id, $time_slot_id, $academic_session_id, $schedule_date]);
         }
     }
     
@@ -191,22 +206,22 @@ function handleSaveSchedule($pdo) {
     // Check for salle conflicts
     $stmt = $pdo->prepare("
         SELECT COUNT(*) FROM class_schedules 
-        WHERE salle_id = ? AND time_slot_id = ? AND academic_session_id = ?
-        " . ($academic_subsession_id ? "AND academic_subsession_id = ?" : "AND (academic_subsession_id IS NULL OR academic_subsession_id = ?)")
+        WHERE salle_id = ? AND time_slot_id = ? AND academic_session_id = ? AND schedule_date = ?
+        " . ($academic_subsession_id ? "AND academic_subsession_id = ?" : "AND academic_subsession_id IS NULL")
         . ($schedule_id ? " AND id != ?" : "")
     );
     
     if ($schedule_id) {
         if ($academic_subsession_id) {
-            $stmt->execute([$salle_id, $time_slot_id, $academic_session_id, $academic_subsession_id, $schedule_id]);
+            $stmt->execute([$salle_id, $time_slot_id, $academic_session_id, $schedule_date, $academic_subsession_id, $schedule_id]);
         } else {
-            $stmt->execute([$salle_id, $time_slot_id, $academic_session_id, $academic_subsession_id, $schedule_id]);
+            $stmt->execute([$salle_id, $time_slot_id, $academic_session_id, $schedule_date, $schedule_id]);
         }
     } else {
         if ($academic_subsession_id) {
-            $stmt->execute([$salle_id, $time_slot_id, $academic_session_id, $academic_subsession_id]);
+            $stmt->execute([$salle_id, $time_slot_id, $academic_session_id, $schedule_date, $academic_subsession_id]);
         } else {
-            $stmt->execute([$salle_id, $time_slot_id, $academic_session_id, $academic_subsession_id]);
+            $stmt->execute([$salle_id, $time_slot_id, $academic_session_id, $schedule_date]);
         }
     }
     

@@ -93,6 +93,12 @@ try {
             $response['message'] = 'Linked user is not a teacher';
         }
     }
+
+    // If this is an expired QR token with a generated API token attached, return it for the TV app
+    if ($tokenData['status'] === 'expired' && !empty($tokenData['linked_api_token'])) {
+        $response['api_token'] = $tokenData['linked_api_token'];
+        $response['message'] = 'QR token expired - API token generated';
+    }
     
     echo json_encode($response);
     

@@ -6,7 +6,7 @@ require_once 'includes/header.php';
 $session_id = isset($_GET['session_id']) ? (int)$_GET['session_id'] : 0;
 
 if (!$session_id) {
-    echo '<div class="alert alert-danger">No session ID provided.</div>';
+    echo '<script>showError("No session ID provided.");</script>';
     require_once 'includes/footer.php';
     exit;
 }
@@ -17,7 +17,7 @@ $stmt->execute([$session_id]);
 $session = $stmt->fetch();
 
 if (!$session) {
-    echo '<div class="alert alert-danger">Session not found.</div>';
+    echo '<script>showError("Session not found.");</script>';
     require_once 'includes/footer.php';
     exit;
 }
@@ -116,29 +116,33 @@ $subsessions = $stmt->fetchAll();
     <script>showError("<?php echo htmlspecialchars($error_message); ?>");</script>
 <?php endif; ?>
 
-<!-- Header with session info -->
-<div class="row mb-4">
+<!-- Enhanced Responsive Header with session info -->
+<div class="row g-3 g-md-4 mb-3 mb-md-4">
     <div class="col-12">
-        <div class="card bg-primary text-white">
-            <div class="card-body py-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h4 class="mb-1">
+        <div class="card bg-primary text-white shadow-sm">
+            <div class="card-body p-3 p-md-4">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center">
+                    <div class="mb-2 mb-sm-0">
+                        <h5 class="mb-1 mb-md-2 fw-bold">
                             <i class="fas fa-calendar-alt me-2"></i>
                             Sub Sessions for <span class="fw-bold"><?php echo htmlspecialchars($session['name']); ?></span>
-                        </h4>
-                        <p class="mb-0 small">
+                        </h5>
+                        <small class="text-white-75 d-block d-sm-inline">
                             <i class="far fa-calendar-alt me-1"></i>
                             <?php echo date('M j, Y', strtotime($session['start_date'])); ?> - 
                             <?php echo date('M j, Y', strtotime($session['end_date'])); ?>
-                        </p>
+                        </small>
                     </div>
-                    <div class="d-flex align-items-center">
-                        <a href="academic_sessions.php" class="btn btn-light btn-sm me-2">
-                            <i class="fas fa-arrow-left me-1"></i> Back to Sessions
+                    <div class="d-flex flex-column flex-sm-row gap-2">
+                        <a href="academic_sessions.php" class="btn btn-light btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i>
+                            <span class="d-none d-sm-inline">Back to Sessions</span>
+                            <span class="d-sm-none">Back</span>
                         </a>
                         <button type="button" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#academicSubSessionModal" id="addNewSubSessionBtn">
-                            <i class="fas fa-plus me-1"></i> Add
+                            <i class="fas fa-plus me-1"></i>
+                            <span class="d-none d-sm-inline">Add New Sub Session</span>
+                            <span class="d-sm-none">Add Sub</span>
                         </button>
                     </div>
                 </div>
@@ -147,30 +151,31 @@ $subsessions = $stmt->fetchAll();
     </div>
 </div>
 
-<div class="row">
+<!-- Enhanced Responsive Content Section -->
+<div class="row g-3 g-md-4">
     <div class="col-12">
-        <div class="card h-100">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Sub Sessions List</h5>
+        <div class="card h-100 shadow-sm">
+            <div class="card-header p-3 p-md-4">
+                <h5 class="mb-0 fw-bold"><i class="fas fa-list me-2"></i>Sub Sessions List</h5>
             </div>
-            <div class="card-body">
+            <div class="card-body p-0 p-md-3">
                 <?php if (empty($subsessions)): ?>
-                    <div class="text-center py-4">
+                    <div class="text-center py-4 px-3">
                         <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
                         <h5 class="text-muted">No Sub Sessions Found</h5>
                         <p class="text-muted">No sub sessions have been created for this academic session yet.</p>
                     </div>
                 <?php else: ?>
                     <div class="table-responsive">
-                        <table class="table table-striped datatable">
+                        <table class="table table-striped datatable mb-0">
                             <thead>
                                 <tr>
-                                    <th>Name</th>
-                                    <th>Start Date</th>
-                                    <th>End Date</th>
-                                    <th>Duration</th>
-                                    <th>Status</th>
-                                    <th class="text-center">Actions</th>
+                                    <th class="px-3">Name</th>
+                                    <th class="px-3 d-none d-md-table-cell">Start Date</th>
+                                    <th class="px-3 d-none d-md-table-cell">End Date</th>
+                                    <th class="px-3">Duration</th>
+                                    <th class="px-3">Status</th>
+                                    <th class="px-3 text-center">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -181,23 +186,42 @@ $subsessions = $stmt->fetchAll();
                                     $duration = $start->diff($end)->days + 1;
                                     ?>
                                     <tr>
-                                        <td>
-                                            <strong><?php echo htmlspecialchars($subsession['name']); ?></strong>
+                                        <td class="px-3">
+                                            <div class="d-flex flex-column">
+                                                <strong class="text-primary"><?php echo htmlspecialchars($subsession['name']); ?></strong>
+                                                <small class="text-muted d-md-none">
+                                                    <?php echo date('M j, Y', strtotime($subsession['start_date'])); ?> - 
+                                                    <?php echo date('M j, Y', strtotime($subsession['end_date'])); ?>
+                                                </small>
+                                            </div>
                                         </td>
-                                        <td><?php echo date('M j, Y', strtotime($subsession['start_date'])); ?></td>
-                                        <td><?php echo date('M j, Y', strtotime($subsession['end_date'])); ?></td>
-                                        <td>
-                                            <span class="badge bg-info"><?php echo $duration; ?> days</span>
+                                        <td class="px-3 d-none d-md-table-cell"><?php echo date('M j, Y', strtotime($subsession['start_date'])); ?></td>
+                                        <td class="px-3 d-none d-md-table-cell"><?php echo date('M j, Y', strtotime($subsession['end_date'])); ?></td>
+                                        <td class="px-3">
+                                            <span class="badge bg-info">
+                                                <i class="fas fa-clock me-1"></i>
+                                                <span class="d-none d-sm-inline"><?php echo $duration; ?> days</span>
+                                                <span class="d-sm-none"><?php echo $duration; ?>d</span>
+                                            </span>
                                         </td>
-                                        <td>
+                                        <td class="px-3">
                                             <?php if ($subsession['is_active']): ?>
-                                                <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Active</span>
+                                                <span class="badge bg-success">
+                                                    <i class="fas fa-check-circle me-1"></i>
+                                                    <span class="d-none d-sm-inline">Active</span>
+                                                    <span class="d-sm-none">✓</span>
+                                                </span>
                                             <?php else: ?>
-                                                <span class="badge bg-secondary"><i class="fas fa-minus-circle me-1"></i>Inactive</span>
+                                                <span class="badge bg-secondary">
+                                                    <i class="fas fa-minus-circle me-1"></i>
+                                                    <span class="d-none d-sm-inline">Inactive</span>
+                                                    <span class="d-sm-none">-</span>
+                                                </span>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="text-center">
-                                            <button class="btn btn-sm btn-primary edit-subsession-btn me-1" 
+                                        <td class="px-3">
+                                                                                    <div class="d-flex justify-content-center gap-1 flex-wrap">
+                                            <button class="btn btn-primary edit-subsession-btn" 
                                                     data-id="<?php echo $subsession['id']; ?>"
                                                     data-name="<?php echo htmlspecialchars($subsession['name']); ?>"
                                                     data-start_date="<?php echo $subsession['start_date']; ?>"
@@ -207,13 +231,14 @@ $subsessions = $stmt->fetchAll();
                                                 <i class="fas fa-edit"></i>
                                             </button>
                                             <a href="schedules.php?session_id=<?php echo $session_id; ?>&subsession_id=<?php echo $subsession['id']; ?>" 
-                                               class="btn btn-sm btn-info me-1" title="Manage Schedules">
+                                               class="btn btn-info" title="Manage Schedules">
                                                 <i class="fas fa-calendar-week"></i>
                                             </a>
                                             <button onclick="confirmDelete('?delete=<?php echo $subsession['id']; ?>&session_id=<?php echo $session_id; ?>', 'Are you sure you want to delete this sub session? This action cannot be undone.')" 
-                                                    class="btn btn-sm btn-danger" title="Delete Sub Session">
+                                                    class="btn btn-danger" title="Delete Sub Session">
                                                 <i class="fas fa-trash"></i>
                                             </button>
+                                        </div>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -228,26 +253,31 @@ $subsessions = $stmt->fetchAll();
 
 <!-- Academic Sub Session Modal -->
 <div class="modal fade" id="academicSubSessionModal" tabindex="-1" aria-labelledby="academicSubSessionModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-md">
         <div class="modal-content">
             <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="academicSubSessionModalLabel"><i class="fas fa-plus me-2"></i>Add New Sub Session</h5>
+                <h5 class="modal-title" id="academicSubSessionModalLabel">
+                    <i class="fas fa-plus me-2"></i>
+                    <span class="d-none d-sm-inline">Add New Sub Session</span>
+                    <span class="d-sm-none">Add Sub</span>
+                </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" id="academicSubSessionForm">
                 <input type="hidden" name="session_id" value="<?php echo $session_id; ?>">
-                <div class="modal-body">
+                <div class="modal-body p-3 p-md-4">
                     <input type="hidden" name="action" id="formAction" value="add">
                     <input type="hidden" name="id" id="subSessionId">
                     
                     <div class="mb-3">
-                        <label for="name" class="form-label form-label-sm">Sub Session Name</label>
-                        <input type="text" class="form-control form-control-sm" id="name" name="name" required>
+                        <label for="name" class="form-label form-label-sm fw-bold">Sub Session Name</label>
+                        <input type="text" class="form-control form-control-sm" id="name" name="name" required 
+                               placeholder="e.g., First Term, Second Term">
                         <small class="form-text text-muted">e.g., First Term, Second Term, Summer Session</small>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="start_date" class="form-label form-label-sm">Start Date</label>
+                        <label for="start_date" class="form-label form-label-sm fw-bold">Start Date</label>
                         <input type="date" class="form-control form-control-sm" id="start_date" name="start_date" 
                                min="<?php echo $session['start_date']; ?>" 
                                max="<?php echo $session['end_date']; ?>" 
@@ -256,7 +286,7 @@ $subsessions = $stmt->fetchAll();
                     </div>
                     
                     <div class="mb-3">
-                        <label for="end_date" class="form-label form-label-sm">End Date</label>
+                        <label for="end_date" class="form-label form-label-sm fw-bold">End Date</label>
                         <input type="date" class="form-control form-control-sm" id="end_date" name="end_date" 
                                min="<?php echo $session['start_date']; ?>" 
                                max="<?php echo $session['end_date']; ?>" 
@@ -267,16 +297,22 @@ $subsessions = $stmt->fetchAll();
                     <div class="mb-3">
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" id="is_active" name="is_active" role="switch">
-                            <label class="form-check-label" for="is_active">
+                            <label class="form-check-label fw-bold" for="is_active">
                                 Active Sub Session
                             </label>
                         </div>
                         <small class="form-text text-muted">Only one sub session can be active per main session</small>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"><i class="fas fa-times-circle me-2"></i>Close</button>
-                    <button type="submit" class="btn btn-primary btn-sm" id="submitModalBtn"><i class="fas fa-save me-2"></i>Add Sub Session</button>
+                <div class="modal-footer p-3 p-md-4">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+                        <i class="fas fa-times-circle me-2"></i>Close
+                    </button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="submitModalBtn">
+                        <i class="fas fa-save me-2"></i>
+                        <span class="d-none d-sm-inline">Add Sub Session</span>
+                        <span class="d-sm-none">Save</span>
+                    </button>
                 </div>
             </form>
         </div>
